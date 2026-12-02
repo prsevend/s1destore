@@ -173,15 +173,12 @@
   /* ---------------- rendering ----------------------------------------- */
 
   function icon(app, extra) {
-    return (
-      '<span class="icon ' +
-      (extra || "") +
-      '" style="--icon-tint:' +
-      esc(app.tint) +
-      '" aria-hidden="true">' +
-      esc(app.glyph) +
-      "</span>"
-    );
+    var iconUrl = app.iconURL || null;
+    var useGlyph = !iconUrl;
+    var iconHtml = useGlyph
+      ? '<span class="icon ' + (extra || "") + '" style="--icon-tint:' + esc(app.tint) + '" aria-hidden="true">' + esc(app.glyph) + "</span>"
+      : '<img class="icon ' + (extra || "") + '" style="--icon-tint:' + esc(app.tint) + '" src="' + iconUrl + '" alt="" aria-hidden="true" width="52" height="52" loading="lazy" onerror="this.style.display=\'none\';var s=document.createElement(\'span\');s.className=\'icon\';s.classList.add(\'icon-fallback\');s.textContent=\'' + esc(app.glyph) + '\';this.parentNode.insertBefore(s,this.nextSibling);"/>';
+    return iconHtml;
   }
 
   function shot(tint, extra) {
