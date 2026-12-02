@@ -28,7 +28,7 @@ host that served the page.
 One command, from anywhere on the device:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh | sh
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh)"
 ```
 
 That downloads the page into `~/sidestorewasm` (override with
