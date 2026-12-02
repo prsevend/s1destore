@@ -53,13 +53,19 @@ done
 
 chmod 755 "$DIR/sidestore"
 
-# rootshell starts a #!/bin/sh file by exec'ing dash, which it does not ship,
-# so run the launcher through sh rather than executing it.
-if sh "$DIR/sidestore" install; then
+# Source the launcher instead of starting a new shell: some iOS shells ship
+# no sh/dash to run a script file, and `sh` may be a wrapper for a missing
+# dash. Sourcing uses the shell that is already running this installer.
+if ( SIDESTORE_SELF="$DIR/sidestore"; set -- install; . "$DIR/sidestore" ); then
   say ""
   say "Installed. Type sidestore and press Return to open the store."
+  # rootshell reads ~/.rootshellrc when it starts a tab; sourcing it here also
+  # puts the new function in this tab, so the next line typed works.
+  if [ -f "$HOME/.rootshellrc" ]; then
+    . "$HOME/.rootshellrc" 2>/dev/null || true
+  fi
 else
   err "The page is in $DIR, but the sidestore command was not linked."
-  err "Try: sudo sh $DIR/sidestore install"
+  err "Try: . $DIR/sidestore install"
   exit 1
 fi

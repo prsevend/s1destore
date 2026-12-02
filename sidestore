@@ -44,7 +44,7 @@ EOF
 }
 
 # --- locate the site folder (follow symlinks, so `sidestore install` is fine) ---
-SELF=$0
+SELF=${SIDESTORE_SELF:-$0}
 case $SELF in
   */*) ;;
   *) SELF=$(command -v -- "$SELF" 2>/dev/null || printf '%s' "$0") ;;
@@ -151,33 +151,81 @@ case $CMD in
     ;;
 
   install)
+    # rootshell reads functions from ~/.rootshellrc, the way BariStore sets up
+    # `baristore`. A function needs no shebang, no `sh`, and no writable bin
+    # directory, none of which a sandboxed iOS shell has.
+    _rc="$HOME/.rootshellrc"
+    _start="# >>> sidestorewasm >>>"
+    _end="# <<< sidestorewasm <<<"
+    _kept=
+    _ours=0
+    if [ -f "$_rc" ]; then
+      while IFS= read -r _line || [ -n "$_line" ]; do
+        case $_line in
+          "$_start"*) _ours=1 ;;
+          "$_end"*) _ours=0 ;;
+          *) [ "$_ours" = 1 ] || _kept="$_kept$_line
+" ;;
+        esac
+      done < "$_rc"
+    fi
+    [ -n "$_kept" ] && _kept="$_kept
+"
+    if {
+      [ -n "$_kept" ] && printf '%s' "$_kept"
+      printf '%s (%s)\n' "$_start" "https://github.com/prsevend/sidestorewasm"
+      printf 'sidestore() { ( SIDESTORE_SELF="%s"; . "%s" ); }\n' "$SELF" "$SELF"
+      printf '%s\n' "$_end"
+    } > "$_rc" 2>/dev/null; then
+      _hooked=1
+      say "installed command: sidestore (in $_rc)"
+    else
+      _hooked=0
+      err "could not write $_rc"
+    fi
+
+    # Best effort for shells that do not read ~/.rootshellrc: a symlink in an
+    # existing writable bin dir, or one we make under $HOME.
     _target=
     for _d in "${PREFIX:-/nonexistent}/bin" /var/jb/usr/bin /usr/local/bin /usr/bin "$HOME/bin"; do
       [ -d "$_d" ] && [ -w "$_d" ] || continue
       _target=$_d/sidestore
       break
     done
-    [ -n "$_target" ] || { err "no writable bin directory (try: sudo sidestore install)"; exit 1; }
-    if [ -e "$_target" ] && [ "$_target" -ef "$SELF" ]; then
-      say "already installed at $_target"
-      exit 0
+    if [ -z "$_target" ] && [ "$_hooked" = 0 ]; then
+      for _d in "$HOME/.local/bin" "$HOME/bin"; do
+        mkdir -p "$_d" 2>/dev/null || continue
+        [ -w "$_d" ] || continue
+        _target=$_d/sidestore
+        break
+      done
     fi
-    ln -sf "$SELF" "$_target" 2>/dev/null || cp "$SELF" "$_target"
-    chmod +x "$_target" 2>/dev/null
-    say "installed: $_target -> $SELF"
-    _bindir=${_target%/*}
-    case ":$PATH:" in
-      *":$_bindir:"*) ;;
-      *)
-        say "note: $_bindir is not on PATH"
-        for _rc in "$HOME/.profile" "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.zshrc"; do
-          [ -f "$_rc" ] || touch "$_rc" 2>/dev/null || continue
-          grep -q "sidestorewasm" "$_rc" 2>/dev/null && continue
-          printf '\nexport PATH="%s:$PATH"\n' "$_bindir" >> "$_rc" 2>/dev/null
-          say "added $_bindir to PATH in $_rc"
-        done
-        ;;
-    esac
+    if [ -n "$_target" ]; then
+      if [ -e "$_target" ] && [ "$_target" -ef "$SELF" ]; then
+        say "already linked at $_target"
+      else
+        ln -sf "$SELF" "$_target" 2>/dev/null || cp "$SELF" "$_target"
+        chmod +x "$_target" 2>/dev/null
+        say "linked: $_target -> $SELF"
+      fi
+      _bindir=${_target%/*}
+      case ":$PATH:" in
+        *":$_bindir:"*) ;;
+        *)
+          say "note: $_bindir is not on PATH"
+          for _rc2 in "$HOME/.profile" "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.zshrc"; do
+            [ -f "$_rc2" ] || touch "$_rc2" 2>/dev/null || continue
+            grep -q "sidestorewasm" "$_rc2" 2>/dev/null && continue
+            printf '\nexport PATH="%s:$PATH"\n' "$_bindir" >> "$_rc2" 2>/dev/null
+            say "added $_bindir to PATH in $_rc2"
+          done
+          ;;
+      esac
+    fi
+    if [ "$_hooked" = 0 ] && [ -z "$_target" ]; then
+      err "could not set up the sidestore command (no writable ~/.rootshellrc or bin directory)"
+      exit 1
+    fi
     ;;
 
   serve)

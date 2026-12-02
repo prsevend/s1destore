@@ -35,26 +35,18 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/mai
 ```
 
 That downloads the page into `~/sidestorewasm` (override with
-`SIDESTORE_DIR=/some/path`) and runs `sidestore install`, so the next thing you
-type is `sidestore`. There is no archive: it fetches the page's files and icons
-one at a time with `curl`, falling back to jsDelivr per file when
+`SIDESTORE_DIR=/some/path`) and sets up the `sidestore` command the way
+BariStore sets up `baristore`: it writes a `sidestore()` function into
+`~/.rootshellrc` and sources it, so the next thing you type is `sidestore`. A
+function needs no `#!/bin/sh`, which is what makes it work in rootshell — a
+script run with `sh` there starts `dash`, and rootshell does not ship `dash`
+(`dash: command not found`). There is no archive: it fetches the page's files
+and icons one at a time with `curl`, falling back to jsDelivr per file when
 `raw.githubusercontent.com` is blocked. So it needs no `tar`, `python3` or
 `unzip` — a stock rootshell has none of those — and it never asks `command -v`,
-which rootshell's `sh -c` does not answer normally. If no bin dir is writable
-it tells you to run it with `sudo` instead.
-
-It ends by running the command's own installer through `sh` rather than
-executing the script, because rootshell starts a `#!/bin/sh` file by exec'ing
-`dash`, which it does not ship: running `~/sidestorewasm/sidestore` directly
-there prints `dash: command not found`. Use `sh ~/sidestorewasm/sidestore …`
-in rootshell.
-
-Already have a checkout? The same download can be skipped:
-
-```sh
-git clone https://github.com/prsevend/sidestorewasm.git ~/sidestorewasm
-~/sidestorewasm/sidestore install
-```
+which rootshell's `sh -c` does not answer normally. Where a bin directory is
+writable (a jailbroken device), it also links `sidestore` there and adds it to
+PATH.
 
 There is a `sidestore` command next to the page. It serves this folder on
 `127.0.0.1:8787` and opens it — `uiopen` in rootshell, `open`/`xdg-open`
