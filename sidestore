@@ -1,4 +1,4 @@
-#!/bin/sh
+
 # sidestore - serve the SideStore-styled BariStore page from this folder.
 #
 #   sidestore                 serve on 127.0.0.1:8787 and open it
