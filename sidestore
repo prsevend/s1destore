@@ -1,0 +1,244 @@
+#!/bin/sh
+# sidestore - serve the SideStore-styled BariStore page from this folder.
+#
+#   sidestore                 serve on 127.0.0.1:8787 and open it
+#   sidestore --port 9000     serve on another port
+#   sidestore --no-open       serve without opening a browser
+#   sidestore status          is it running?
+#   sidestore stop            stop the server for this port
+#   sidestore install         symlink into the first writable bin dir on PATH
+#   sidestore --help
+#
+# The little server answers POST .../api/use with 204, the same contract
+# BariStore's web host uses (src/web.rs, v1.2.4), so the page's idle keepalive
+# stays on instead of switching itself off after one failed request.
+#
+# Env: SIDESTORE_PORT (default 8787), SIDESTORE_NO_OPEN=1.
+
+set -u
+
+PORT=${SIDESTORE_PORT:-8787}
+OPEN=1
+CMD=serve
+
+say() { printf '%s\n' "$*"; }
+err() { printf 'sidestore: %s\n' "$*" >&2; }
+
+usage() {
+  cat <<'EOF'
+sidestore - BariStore page with SideStore's UI, served locally
+
+usage:
+  sidestore [--port N] [--no-open]   serve and open (default port 8787)
+  sidestore status                   show whether it is running
+  sidestore stop                     stop the server for this port
+  sidestore install                  symlink this script into a bin dir on PATH
+
+options:
+  -p, --port N    port to listen on (default 8787, or $SIDESTORE_PORT)
+  -n, --no-open   do not open a browser
+  -h, --help      this text
+
+The page is served from the folder this script lives in, on 127.0.0.1 only.
+EOF
+}
+
+# --- locate the site folder (follow symlinks, so `sidestore install` is fine) ---
+SELF=$0
+case $SELF in
+  */*) ;;
+  *) SELF=$(command -v -- "$SELF" 2>/dev/null || printf '%s' "$0") ;;
+esac
+while [ -h "$SELF" ]; do
+  _dir=$(cd -P "$(dirname "$SELF")" && pwd)
+  _link=$(readlink "$SELF")
+  case $_link in
+    /*) SELF=$_link ;;
+    *) SELF=$_dir/$_link ;;
+  esac
+done
+SITE_DIR=$(cd -P "$(dirname "$SELF")" && pwd)
+SELF=$SITE_DIR/$(basename "$SELF")
+[ -f "$SITE_DIR/index.html" ] || { err "no index.html next to $SELF"; exit 1; }
+
+RUNDIR=${TMPDIR:-/tmp}
+[ -d "$RUNDIR" ] && [ -w "$RUNDIR" ] || RUNDIR=/tmp
+PIDFILE=$RUNDIR/sidestore.$PORT.pid
+LOGFILE=$RUNDIR/sidestore.$PORT.log
+URL=http://127.0.0.1:$PORT/
+
+# --- arguments ---
+while [ $# -gt 0 ]; do
+  case $1 in
+    -p|--port)
+      [ $# -ge 2 ] || { err "--port needs a number"; exit 1; }
+      PORT=$2; shift 2
+      PIDFILE=$RUNDIR/sidestore.$PORT.pid
+      LOGFILE=$RUNDIR/sidestore.$PORT.log
+      URL=http://127.0.0.1:$PORT/
+      ;;
+    --port=*) PORT=${1#*=}; shift
+      PIDFILE=$RUNDIR/sidestore.$PORT.pid
+      LOGFILE=$RUNDIR/sidestore.$PORT.log
+      URL=http://127.0.0.1:$PORT/
+      ;;
+    -n|--no-open) OPEN=0; shift ;;
+    -h|--help) usage; exit 0 ;;
+    serve|start) CMD=serve; shift ;;
+    stop) CMD=stop; shift ;;
+    status) CMD=status; shift ;;
+    install) CMD=install; shift ;;
+    *) err "unknown argument: $1 (try --help)"; exit 1 ;;
+  esac
+done
+[ -n "${SIDESTORE_NO_OPEN:-}" ] && OPEN=0
+
+running_pid() {
+  [ -f "$PIDFILE" ] || return 1
+  _pid=$(cat "$PIDFILE" 2>/dev/null) || return 1
+  [ -n "$_pid" ] || return 1
+  kill -0 "$_pid" 2>/dev/null || return 1
+  printf '%s' "$_pid"
+}
+
+open_url() {
+  for _o in uiopen open xdg-open termux-open; do
+    if command -v "$_o" >/dev/null 2>&1; then
+      "$_o" "$1" >/dev/null 2>&1 && return 0
+    fi
+  done
+  say "open this in Safari: $1"
+}
+
+port_open() {
+  command -v python3 >/dev/null 2>&1 || return 1
+  python3 - "$1" <<'PY' 2>/dev/null
+import socket, sys
+s = socket.socket()
+s.settimeout(0.25)
+try:
+    s.connect(("127.0.0.1", int(sys.argv[1])))
+except OSError:
+    sys.exit(1)
+PY
+}
+
+case $CMD in
+  status)
+    if _pid=$(running_pid); then
+      say "running (pid $_pid) at $URL"
+    else
+      say "not running on port $PORT"
+      exit 1
+    fi
+    ;;
+
+  stop)
+    if _pid=$(running_pid); then
+      kill "$_pid" 2>/dev/null
+      _n=0
+      while [ $_n -lt 25 ] && kill -0 "$_pid" 2>/dev/null; do
+        sleep 0.2 2>/dev/null || sleep 1
+        _n=$((_n + 1))
+      done
+      kill -9 "$_pid" 2>/dev/null
+      rm -f "$PIDFILE"
+      say "stopped (pid $_pid)"
+    else
+      rm -f "$PIDFILE"
+      say "not running on port $PORT"
+    fi
+    ;;
+
+  install)
+    _target=
+    for _d in "${PREFIX:-/nonexistent}/bin" /var/jb/usr/bin /usr/local/bin /usr/bin "$HOME/bin"; do
+      [ -d "$_d" ] && [ -w "$_d" ] || continue
+      _target=$_d/sidestore
+      break
+    done
+    [ -n "$_target" ] || { err "no writable bin directory (try: sudo sidestore install)"; exit 1; }
+    if [ -e "$_target" ] && [ "$_target" -ef "$SELF" ]; then
+      say "already installed at $_target"
+      exit 0
+    fi
+    ln -sf "$SELF" "$_target" 2>/dev/null || cp "$SELF" "$_target"
+    chmod +x "$_target" 2>/dev/null
+    say "installed: $_target -> $SELF"
+    case ":$PATH:" in
+      *":$(dirname "$_target"):"*) ;;
+      *) say "note: $(dirname "$_target") is not on PATH" ;;
+    esac
+    ;;
+
+  serve)
+    if _pid=$(running_pid); then
+      say "already serving (pid $_pid) at $URL"
+      [ "$OPEN" = 1 ] && open_url "$URL"
+      exit 0
+    fi
+    if port_open "$PORT"; then
+      err "port $PORT is already in use by something else"
+      exit 1
+    fi
+
+    if command -v python3 >/dev/null 2>&1; then
+      python3 - "$PORT" "$SITE_DIR" >>"$LOGFILE" 2>&1 <<'PY' &
+import http.server, os, sys
+from urllib.parse import urlparse
+
+port, root = int(sys.argv[1]), sys.argv[2]
+os.chdir(root)
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    server_version = "sidestore/1.0"
+
+    def do_POST(self):
+        # BariStore's contract: POST /api/use (also under /<key>/api/use) is a
+        # no-op 204 that says "the page is being used".
+        path = urlparse(self.path).path.rstrip("/")
+        if path == "/api/use" or path.endswith("/api/use"):
+            self.send_response(204)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        self.send_error(405, "only /api/use accepts POST")
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+    def log_message(self, fmt, *args):
+        sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
+
+
+http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+PY
+    elif command -v busybox >/dev/null 2>&1; then
+      # busybox httpd cannot answer POST; the page notices and turns /api/use off.
+      busybox httpd -f -p "127.0.0.1:$PORT" -h "$SITE_DIR" >>"$LOGFILE" 2>&1 &
+    else
+      err "need python3 or busybox to serve the page"
+      exit 1
+    fi
+    SRV=$!
+
+    _i=0
+    while [ $_i -lt 50 ]; do
+      if port_open "$PORT"; then break; fi
+      kill -0 "$SRV" 2>/dev/null || {
+        err "server exited; see $LOGFILE"
+        exit 1
+      }
+      sleep 0.2 2>/dev/null || sleep 1
+      _i=$((_i + 1))
+    done
+
+    printf '%s\n' "$SRV" >"$PIDFILE"
+    trap 'kill "$SRV" 2>/dev/null; rm -f "$PIDFILE"' EXIT INT TERM HUP
+    say "sidestore: serving $SITE_DIR at $URL"
+    [ "$OPEN" = 1 ] && open_url "$URL"
+    wait "$SRV"
+    ;;
+esac

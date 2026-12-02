@@ -1,0 +1,183 @@
+# sidestorewasm
+
+BariStore's store page, wearing SideStore's interface.
+
+BariStore is a ~4 MB WebAssembly program that runs inside the rootshell terminal
+app and serves its store as a web page Safari opens. Its UI is its own; this
+folder replaces that page with a SideStore-shaped one — same tab bar, same
+featured card, same lavender app rows and green `7 DAYS` pills, same News cards,
+same grouped Settings — written as plain CSS instead of UIKit.
+
+It also carries the two idle mechanisms the stores actually use: BariStore's own
+`/api/use` heartbeat, and siboot's silent-audio keepalive.
+
+```
+sidestorewasm/
+├── index.html          News · Browse · My Apps · Settings, sheets, idle overlay
+├── css/sidestore.css   SideStore's look: tokens, tab bar, cards, rows, switches
+├── js/data.js          Bundled demo store (sources, featured app, apps, news)
+├── js/app.js           Rendering, installation, /api/use, idle + keepalive
+└── README.md
+```
+
+No build step, no dependencies, no network calls except `POST /api/use` to the
+host that served the page.
+
+## Run it
+
+There is a `sidestore` command next to the page. It serves this folder on
+`127.0.0.1:8787` and opens it — `uiopen` in rootshell, `open`/`xdg-open`
+elsewhere:
+
+```sh
+./sidestore              # serve + open
+./sidestore --port 9000  # another port
+./sidestore status       # running?
+./sidestore stop         # stop it
+./sidestore install      # symlink into the first writable bin dir on PATH
+```
+
+`install` picks `${PREFIX}/bin`, then `/var/jb/usr/bin`, `/usr/local/bin`,
+`/usr/bin`, `~/bin` — whichever is writable. So on a jailbroken device:
+
+```sh
+cd /var/mobile/sidestorewasm
+sudo ./sidestore install
+sidestore                 # from anywhere
+```
+
+It is plain `sh` with no dependencies beyond `python3` (or `busybox httpd` as a
+fallback) and opens the URL with the first of `uiopen`, `open`, `xdg-open`,
+`termux-open` it finds. It only listens on loopback.
+
+The launcher's small server also answers `POST …/api/use` with **204**, the same
+contract BariStore's host has, so the idle keepalive below works locally instead
+of switching itself off after one failed request. `/api/use` under a
+`/<key>/api/use` path answers too; any other POST gets 405.
+
+Without the launcher, any static server works — the page just stops using
+`/api/use` once a request fails:
+
+```sh
+cd sidestorewasm
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+Or serve it from the Wasm host: the host needs to serve this directory at its
+store URL, exactly where it served its own page. The page's own addresses are
+relative, so it also works under BariStore's random `/<key>/` path.
+
+## Where the SideStore pieces came from
+
+| SideStore (UIKit) | Here (CSS) |
+| --- | --- |
+| `TabBarController` | `.tabbar` / `.tab` — News, Browse, My Apps, Settings; SF-ish inline SVGs, purple active tint |
+| `FeaturedViewController` | `.featured` — amber-tinted card, `FREE` badge, caption, screenshot strip |
+| `BrowseViewController` | `.banner` rows with a centred subtitle under each, plus a search field behind the nav magnifier |
+| `AppBannerView` | `.banner`, `.icon`, `.pill-free` (navy pill in both themes, like SideStore) |
+| `PillButton` | `.btn-primary`, `.btn-activate`, `.expiry`, `.updates-pill` |
+| `MyAppsViewController` | `.large-title`, `.updates-pill`, Active rows with purple gradient, Inactive rows with `ACTIVATE` |
+| `NewsViewController` | `.news-card` — tinted header block, body, art, date |
+| `SettingsViewController` | `.group` / `.row` / `.switch` / `.select` — iOS grouped inset list |
+| App detail sheet | `.sheet` — slides up with a grabber, install pill, screenshots, info grid, changelog |
+
+Design notes:
+
+- Tint is SideStore's own `#A405FA` (from `sidestore.io/apps-v2.json`), with
+  `#B45CFF` for links and the active tab.
+- Dark mode is the default; `data-theme="light"` gives the white page with
+  lavender rows and the cream featured card. **Settings › Appearance** switches
+  between Automatic, Dark and Light, and Automatic follows
+  `prefers-color-scheme`.
+- Type is the system stack (`-apple-system` → SF Pro in Safari).
+- Screenshot tiles are drawn in CSS, not shipped as images: nothing to download,
+  nothing to break offline.
+- Above 520 px the page is centred in a phone-sized frame; on a phone it is
+  full-bleed.
+
+## Idling longer: the real mechanisms
+
+### 1. BariStore's `/api/use` (copied from v1.2.4, `src/web.rs`)
+
+```rust
+const IDLE: Duration = Duration::from_secs(180);
+
+// A tap or a key on the page (sent at most every 20 s): in use.
+("POST", "/api/use") => { used(); ... }
+```
+
+`quit_when_idle` wakes every 5 s, counts a running task as use, and ends the
+store once `LAST_USE` is 180 s old. **Nothing else resets that timer** — a page
+that never posts `/api/use` gets quit 3 minutes after the last tap, whatever its
+own clock says.
+
+So this page:
+
+- POSTs `api/use` (relative, so it works under `/<key>/`) on every tap, key or
+  scroll, throttled to one every 20 s — exactly BariStore's own rule;
+- while the chosen idle timeout is longer than 3 minutes (or **Never**), it
+  keeps POSTing every 20 s while visible, so the 3-minute quit never lands;
+- stops on **Quit session**, on the idle overlay, and whenever the page is
+  hidden — no timers and no requests in the background;
+- switches itself off after one non-OK answer, so a plain static server doesn't
+  get a stream of failed requests.
+
+| Setting | Idle before the session ends | `/api/use` |
+| --- | --- | --- |
+| 3 minutes (BariStore) | 180 000 ms | on each tap only |
+| 15 minutes | 900 000 ms | every 20 s while visible |
+| **30 minutes (default)** | 1 800 000 ms | every 20 s while visible |
+| 1 hour | 3 600 000 ms | every 20 s while visible |
+| Never | no idle quit | every 20 s while visible |
+
+Consumption stays low: one `setTimeout` for the page's own clock, one 20 s
+interval only while visible and only for windows over 3 minutes, and a 30 s
+repaint. Nothing runs when hidden; elapsed time is worked out from a single
+timestamp on return. Optional `navigator.wakeLock` only with **Keep screen
+awake**.
+
+The page also announces `{type:"session.keepalive", idleMs}` on boot/resume/
+change (via `postMessage`, a `CustomEvent` and `window.BariStore.session()`), so
+a host that would rather enforce the window itself can. That is extra; `/api/use`
+is the part BariStore already understands.
+
+### 2. siboot's keepalive (copied from `minis/src/keepalive.rs`)
+
+siboot keeps Open Minis alive behind Settings while pairing by playing silence
+through the host's background audio:
+
+- `PAIRING_SECONDS = 16 * 60` — sixteen minutes;
+- an 8 kHz, 8-bit unsigned mono PCM WAV, every sample `0x80`, ~470 KB a minute;
+- replayed if the player stops.
+
+**Settings › Background keepalive** generates the same WAV (7.7 MB, in memory),
+loops it through an `<audio>` element, and resumes it when the page comes back
+to the front. It is off by default: it only helps a host that keeps background
+audio (Open Minis did; rootshell uses Location Diary Mode instead), and it costs
+battery. It has to start from a tap, so a page opened with it already on waits
+for the first tap.
+
+## Actions
+
+- Tabs switch screens; Browse has search, sources and app detail.
+- **Install** adds the app to My Apps with a 7-day profile; **Activate** on an
+  expired row signs it again; **Refresh All** renews every active profile
+  without re-downloading anything (as BariStore does).
+- Settings persists appearance, idle timeout, keep-awake and keepalive in
+  `localStorage`.
+- State is demo state: `js/data.js` is the bundled stand-in for the Wasm side.
+  Replace the reads with host calls to drive the same views from real data.
+
+## Not included
+
+- No signing, pairing or Apple ID logic — that stays in the host.
+- No service worker: the page has no runtime assets to cache, and caching is the
+  host's call.
+- Screenshots and app metadata are illustrative; publisher URLs are not
+  downloaded from this page.
+
+BariStore is MIT, by [barismd](https://github.com/barismd/BariStore). SideStore
+is AGPL-3.0, by the SideStore team. siboot is by
+[FrizzleM](https://github.com/FrizzleM/siboot). This is an interface port, not
+affiliated with any of them or with Apple.
