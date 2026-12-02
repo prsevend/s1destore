@@ -25,6 +25,24 @@ host that served the page.
 
 ## Run it
 
+One command, from anywhere on the device:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh | sh
+```
+
+That downloads the page into `~/sidestorewasm` (override with
+`SIDESTORE_DIR=/some/path`) and runs `sidestore install`, so the next thing you
+type is `sidestore`. It needs `curl` and `tar`; if no bin dir is writable it
+tells you to run it with `sudo` instead.
+
+Already have a checkout? The same download can be skipped:
+
+```sh
+git clone https://github.com/prsevend/sidestorewasm.git ~/sidestorewasm
+~/sidestorewasm/sidestore install
+```
+
 There is a `sidestore` command next to the page. It serves this folder on
 `127.0.0.1:8787` and opens it — `uiopen` in rootshell, `open`/`xdg-open`
 elsewhere:
