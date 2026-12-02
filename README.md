@@ -33,7 +33,10 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/mai
 
 That downloads the page into `~/sidestorewasm` (override with
 `SIDESTORE_DIR=/some/path`) and runs `sidestore install`, so the next thing you
-type is `sidestore`. It needs `curl` and `tar`; if no bin dir is writable it
+type is `sidestore`. It tries `curl`, `wget`, `busybox wget`, `python3` and
+`git` in turn to download, and `tar`, `busybox tar` or `python3` to unpack — it
+never asks whether one is installed, because some shells (rootshell's `sh -c`
+among them) do not answer `command -v` normally. If no bin dir is writable it
 tells you to run it with `sudo` instead.
 
 Already have a checkout? The same download can be skipped:
