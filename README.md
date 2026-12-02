@@ -33,11 +33,12 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/mai
 
 That downloads the page into `~/sidestorewasm` (override with
 `SIDESTORE_DIR=/some/path`) and runs `sidestore install`, so the next thing you
-type is `sidestore`. It tries `curl`, `wget`, `busybox wget`, `python3` and
-`git` in turn to download, and `tar`, `busybox tar` or `python3` to unpack — it
-never asks whether one is installed, because some shells (rootshell's `sh -c`
-among them) do not answer `command -v` normally. If no bin dir is writable it
-tells you to run it with `sudo` instead.
+type is `sidestore`. There is no archive: it fetches the seven files one at a
+time with `curl`, falling back to jsDelivr per file when
+`raw.githubusercontent.com` is blocked. So it needs no `tar`, `python3` or
+`unzip` — a stock rootshell has none of those — and it never asks `command -v`,
+which rootshell's `sh -c` does not answer normally. If no bin dir is writable
+it tells you to run it with `sudo` instead.
 
 Already have a checkout? The same download can be skipped:
 
