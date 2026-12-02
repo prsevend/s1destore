@@ -40,6 +40,12 @@ time with `curl`, falling back to jsDelivr per file when
 which rootshell's `sh -c` does not answer normally. If no bin dir is writable
 it tells you to run it with `sudo` instead.
 
+It ends by running the command's own installer through `sh` rather than
+executing the script, because rootshell starts a `#!/bin/sh` file by exec'ing
+`dash`, which it does not ship: running `~/sidestorewasm/sidestore` directly
+there prints `dash: command not found`. Use `sh ~/sidestorewasm/sidestore …`
+in rootshell.
+
 Already have a checkout? The same download can be skipped:
 
 ```sh
