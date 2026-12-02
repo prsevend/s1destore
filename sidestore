@@ -50,15 +50,15 @@ case $SELF in
   *) SELF=$(command -v -- "$SELF" 2>/dev/null || printf '%s' "$0") ;;
 esac
 while [ -h "$SELF" ]; do
-  _dir=$(cd -P "$(dirname "$SELF")" && pwd)
+  _dir=$(cd -P "${SELF%/*}" && pwd)
   _link=$(readlink "$SELF")
   case $_link in
     /*) SELF=$_link ;;
     *) SELF=$_dir/$_link ;;
   esac
 done
-SITE_DIR=$(cd -P "$(dirname "$SELF")" && pwd)
-SELF=$SITE_DIR/$(basename "$SELF")
+SITE_DIR=$(cd -P "${SELF%/*}" && pwd)
+SELF=$SITE_DIR/${SELF##*/}
 [ -f "$SITE_DIR/index.html" ] || { err "no index.html next to $SELF"; exit 1; }
 
 RUNDIR=${TMPDIR:-/tmp}
@@ -165,9 +165,18 @@ case $CMD in
     ln -sf "$SELF" "$_target" 2>/dev/null || cp "$SELF" "$_target"
     chmod +x "$_target" 2>/dev/null
     say "installed: $_target -> $SELF"
+    _bindir=${_target%/*}
     case ":$PATH:" in
-      *":$(dirname "$_target"):"*) ;;
-      *) say "note: $(dirname "$_target") is not on PATH" ;;
+      *":$_bindir:"*) ;;
+      *)
+        say "note: $_bindir is not on PATH"
+        for _rc in "$HOME/.profile" "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.zshrc"; do
+          [ -f "$_rc" ] || touch "$_rc" 2>/dev/null || continue
+          grep -q "sidestorewasm" "$_rc" 2>/dev/null && continue
+          printf '\nexport PATH="%s:$PATH"\n' "$_bindir" >> "$_rc" 2>/dev/null
+          say "added $_bindir to PATH in $_rc"
+        done
+        ;;
     esac
     ;;
 
