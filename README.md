@@ -17,6 +17,9 @@ sidestorewasm/
 ├── css/sidestore.css   SideStore's look: tokens, tab bar, cards, rows, switches
 ├── js/data.js          Bundled demo store (sources, featured app, apps, news)
 ├── js/app.js           Rendering, installation, /api/use, idle + keepalive
+├── assets/icons/       App and source icons, from each project's own repository
+├── sidestore           Serve this folder and run the install command
+├── install.sh          One-command download (what the line below runs)
 └── README.md
 ```
 
@@ -33,8 +36,8 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/mai
 
 That downloads the page into `~/sidestorewasm` (override with
 `SIDESTORE_DIR=/some/path`) and runs `sidestore install`, so the next thing you
-type is `sidestore`. There is no archive: it fetches the seven files one at a
-time with `curl`, falling back to jsDelivr per file when
+type is `sidestore`. There is no archive: it fetches the page's files and icons
+one at a time with `curl`, falling back to jsDelivr per file when
 `raw.githubusercontent.com` is blocked. So it needs no `tar`, `python3` or
 `unzip` — a stock rootshell has none of those — and it never asks `command -v`,
 which rootshell's `sh -c` does not answer normally. If no bin dir is writable
@@ -126,7 +129,7 @@ Design notes:
 
 ## Idling longer: the real mechanisms
 
-### 1. BariStore's `/api/use` (copied from v1.2.4, `src/web.rs`)
+### 1. BariStore's `/api/use` (copied from v1.2, `src/web.rs`)
 
 ```rust
 const IDLE: Duration = Duration::from_secs(180);
@@ -200,8 +203,8 @@ for the first tap.
 ## Not included
 
 - No signing, pairing or Apple ID logic — that stays in the host.
-- No service worker: the page has no runtime assets to cache, and caching is the
-  host's call.
+- No service worker: the page's only runtime assets are the bundled icons, and
+  caching is the host's call.
 - Screenshots and app metadata are illustrative; publisher URLs are not
   downloaded from this page.
 

@@ -10,7 +10,7 @@
 #   sidestore --help
 #
 # The little server answers POST .../api/use with 204, the same contract
-# BariStore's web host uses (src/web.rs, v1.2.4), so the page's idle keepalive
+# BariStore's web host uses (src/web.rs, v1.2), so the page's idle keepalive
 # stays on instead of switching itself off after one failed request.
 #
 # Env: SIDESTORE_PORT (default 8787), SIDESTORE_NO_OPEN=1.

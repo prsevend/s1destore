@@ -479,11 +479,17 @@
           '<button class="source-row" data-source="' +
           esc(source.id) +
           '">' +
-          '<span class="icon icon--sm" style="--icon-tint:' +
-          esc(source.iconTint) +
-          '">' +
-          esc(source.name.charAt(0)) +
-          "</span>" +
+          (source.iconURL
+            ? '<img class="icon icon--sm" style="--icon-tint:' +
+              esc(source.iconTint) +
+              '" src="' +
+              esc(source.iconURL) +
+              '" alt="" aria-hidden="true" width="38" height="38" loading="lazy" />'
+            : '<span class="icon icon--sm" style="--icon-tint:' +
+              esc(source.iconTint) +
+              '">' +
+              esc(source.name.charAt(0)) +
+              "</span>") +
           '<span class="source-text">' +
           '<span class="source-name">' +
           esc(source.name) +
