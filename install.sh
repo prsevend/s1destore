@@ -48,12 +48,10 @@ mkdir -p "$DIR" "$HOME/.baristore" 2>/dev/null || trouble "Can't write in $shown
 PATH="$DIR:$PATH"
 export PATH
 
-# rootshell holds this tab's ifconfig, curl and mkdir while a program in
-# another tab keeps running (a Shortcut opens a tab each time): then only
-# `--join` runs, to open the page of the store already running.
-if [ -f "$HOME/.baristore/live" ] && [ -f "$WASM" ]; then
-  if sidestore.wasm --join install; then exit 0; fi
-fi
+# No `--join` here: its `install` sets up the command and answers success
+# without serving, so the line would end having run nothing. The command
+# below runs it: `--join` there opens a store already running, and the
+# program starts one otherwise.
 
 # Some shells' wc pads the count with spaces ("  4301110"): keep only the
 # number, so a complete file is not taken for a broken one.
