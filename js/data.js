@@ -15,7 +15,7 @@
         name: "SideStore Official",
         subtitle: "sidestore.io",
         url: "https://sidestore.io/apps-v2.json",
-        iconURL: "assets/icons/sidestore.png",
+        iconURL: "https://cdn.jsdelivr.net/gh/prsevend/sidestorewasm@main/assets/icons/sidestore.png",
         iconTint: "#A405FA",
         installed: true,
         appCount: 2
@@ -25,7 +25,7 @@
         name: "LiveContainer",
         subtitle: "github.com/LiveContainer",
         url: "https://github.com/LiveContainer/LiveContainer",
-        iconURL: "assets/icons/livecontainer.png",
+        iconURL: "https://cdn.jsdelivr.net/gh/prsevend/sidestorewasm@main/assets/icons/livecontainer.png",
         iconTint: "#3B82F6",
         installed: true,
         appCount: 1
@@ -35,7 +35,7 @@
         name: "AltStore",
         subtitle: "altstore.io",
         url: "https://apps.altstore.io",
-        iconURL: "assets/icons/altstore.png",
+        iconURL: "https://cdn.jsdelivr.net/gh/prsevend/sidestorewasm@main/assets/icons/altstore.png",
         iconTint: "#22C55E",
         installed: true,
         appCount: 3
@@ -45,7 +45,7 @@
         name: "BariStore Sources",
         subtitle: "barismd.github.io/BariStore",
         url: "https://barismd.github.io/BariStore/",
-        iconURL: "assets/icons/baristore.svg",
+        iconURL: "https://cdn.jsdelivr.net/gh/prsevend/sidestorewasm@main/assets/icons/baristore.svg",
         iconTint: "#F5B83D",
         installed: false,
         appCount: 0
@@ -96,7 +96,7 @@
         category: "Utilities",
         tint: "#A405FA",
         glyph: "SS",
-        iconURL: "assets/icons/sidestore.png",
+        iconURL: "https://cdn.jsdelivr.net/gh/prsevend/sidestorewasm@main/assets/icons/sidestore.png",
         subtitle: "Untethered sideloading, no computer.",
         description:
           "SideStore installs and refreshes sideloaded apps with just your Apple ID. It resigns apps with your personal development certificate and uses a local VPN to hand them to iOS, then keeps refreshing them in the background so the 7-day window never closes.",
@@ -119,7 +119,7 @@
         category: "Utilities",
         tint: "#3B82F6",
         glyph: "LC",
-        iconURL: "assets/icons/livecontainer.png",
+        iconURL: "https://cdn.jsdelivr.net/gh/prsevend/sidestorewasm@main/assets/icons/livecontainer.png",
         subtitle: "Run many apps in one slot.",
         description:
           "LiveContainer runs sideloaded apps inside a single container, so three free-account slots go a lot further. Apps keep their own data, and the container refreshes as one app instead of many.",
@@ -138,7 +138,7 @@
         category: "Emulators",
         tint: "#2F6FED",
         glyph: "PV",
-        iconURL: "assets/icons/provenance.png",
+        iconURL: "https://cdn.jsdelivr.net/gh/prsevend/sidestorewasm@main/assets/icons/provenance.png",
         subtitle: "Multi-emulator frontend for iOS & tvOS.",
         description:
           "Provenance brings together a long list of classic consoles in one frontend, with controller support, save states and artwork scraping. It supports JIT, which BariStore can hand it at launch.",
@@ -157,7 +157,7 @@
         category: "Emulators",
         tint: "#F5C542",
         glyph: "DO",
-        iconURL: "assets/icons/dolphinos.png",
+        iconURL: "https://cdn.jsdelivr.net/gh/prsevend/sidestorewasm@main/assets/icons/dolphinos.png",
         subtitle: "GameCube and Wii on iOS.",
         description:
           "DolphinOS is the iOS build of the Dolphin emulator for GameCube and Wii games. It needs JIT to run well, and gives you per-game settings, memory cards and controller mapping.",
@@ -177,7 +177,7 @@
         category: "Utilities",
         tint: "#22C55E",
         glyph: "UT",
-        iconURL: "assets/icons/utmse.png",
+        iconURL: "https://cdn.jsdelivr.net/gh/prsevend/sidestorewasm@main/assets/icons/utmse.png",
         subtitle: "Run virtual machines, no JIT needed.",
         description:
           "UTM SE runs virtual machines on iPhone and iPad using a slower, JIT-free backend. Good for Linux and DOS guests, with an on-screen keyboard and external display support.",
@@ -196,7 +196,7 @@
         category: "Emulators",
         tint: "#E64545",
         glyph: "PP",
-        iconURL: "assets/icons/ppsspp.png",
+        iconURL: "https://cdn.jsdelivr.net/gh/prsevend/sidestorewasm@main/assets/icons/ppsspp.png",
         subtitle: "A PSP in your pocket.",
         description:
           "PPSSPP is a fast PlayStation Portable emulator with Vulkan support, save states, cheats and a big list of resolution options. It runs well on recent Apple silicon.",
@@ -215,7 +215,7 @@
         category: "Developer",
         tint: "#8E8E93",
         glyph: "iSH",
-        iconURL: "assets/icons/ish.png",
+        iconURL: "https://cdn.jsdelivr.net/gh/prsevend/sidestorewasm@main/assets/icons/ish.png",
         subtitle: "A Linux shell, on your phone.",
         description:
           "iSH is an x86 Linux shell for iOS with a package manager and a working userspace. Handy for scripting, SSH and small command-line tools while you are away from a computer.",
@@ -234,7 +234,7 @@
         category: "Emulators",
         tint: "#5E5CE6",
         glyph: "Δ",
-        iconURL: "assets/icons/delta.png",
+        iconURL: "https://cdn.jsdelivr.net/gh/prsevend/sidestorewasm@main/assets/icons/delta.png",
         subtitle: "Nintendo classics, done nicely.",
         description:
           "Delta plays NES, SNES, N64, Game Boy, GBA and DS games with a clean controller skin, save states, fast-forward and cheat support.",
@@ -253,7 +253,7 @@
         category: "Media",
         tint: "#17B2E7",
         glyph: "K",
-        iconURL: "assets/icons/kodi.png",
+        iconURL: "https://cdn.jsdelivr.net/gh/prsevend/sidestorewasm@main/assets/icons/kodi.png",
         subtitle: "Your media, from your own server.",
         description:
           "Kodi is a full media centre for local and network libraries, with add-ons, subtitles and hardware decoding. Point it at a folder or a share and it builds the library for you.",

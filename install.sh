@@ -22,11 +22,7 @@ DIR=${SIDESTORE_DIR:-$HOME/sidestorewasm}
 
 RAW="https://raw.githubusercontent.com/$OWNER/$REPO/$REF"
 CDN="https://cdn.jsdelivr.net/gh/$OWNER/$REPO@$REF"
-FILES="index.html css/sidestore.css js/data.js js/app.js sidestore README.md install.sh
-assets/icons/altstore.png assets/icons/baristore.svg assets/icons/delta.png
-assets/icons/dolphinos.png assets/icons/ish.png assets/icons/kodi.png
-assets/icons/livecontainer.png assets/icons/ppsspp.png assets/icons/provenance.png
-assets/icons/sidestore.png assets/icons/utmse.png"
+FILES="index.html css/sidestore.css js/data.js js/app.js sidestore README.md install.sh"
 
 # siboot's install screen: a coloured ✓ (or ▲, ✗) in front of each line,
 # with the line redrawn in place. NO_COLOR or a dumb terminal keeps the
@@ -61,7 +57,7 @@ for file in $FILES; do
   total=$((total + 1))
 done
 
-if ! mkdir -p "$DIR/css" "$DIR/js" "$DIR/assets/icons" 2>/dev/null; then
+if ! mkdir -p "$DIR/css" "$DIR/js" 2>/dev/null; then
   trouble "Can't write in $shown: run the line with sudo, or set SIDESTORE_DIR to a writable folder."
 fi
 
