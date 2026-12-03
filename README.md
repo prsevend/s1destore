@@ -56,8 +56,15 @@ opens the store as described below.
 It follows BariStore's own rootshell installer, line by line. It downloads the
 program into `~/bin` as `sidestore.wasm` (override with `SIDESTORE_DIR=/some/path`),
 where rootshell looks for commands and where the bare name `sidestore.wasm`
-resolves; it checks the byte count, and runs the program's own `install` step,
-which writes `baristore`'s command in the startup file.
+resolves; it checks the byte count, and runs the program's own `install` step.
+
+That step is BariStore's, so it writes BariStore's `baristore` command in the
+startup file and reports v1.2.4 as the published build. Neither is kept: this
+line captures the step's words, and removes BariStore's block from the startup
+file (it re-writes the file keeping only the lines outside both blocks), so the
+command here is `sidestore` and only `sidestore`. v1.2.4 is the a-Shell build,
+so the pinned v1.2.3 is the newest one rootshell can run — that is why the
+program calls it "not the published build".
 
 Then it writes `sidestore` there the way BariStore writes its own command — one
 line, so rootshell's line-by-line fallback reads it too:

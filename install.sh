@@ -99,9 +99,12 @@ case $check in
 esac
 step ✓ '1;32' "sidestore.wasm runs ($check)"
 
-# The program's own `install` (the install line's step, not for typing): it
-# writes BariStore's `baristore` command in the startup file.
-sidestore.wasm install || trouble "sidestore.wasm install failed: run the line again."
+# The program's own `install` (the install line's step, not for typing):
+# it writes BariStore's `baristore` command in the startup file, and
+# reports 1.2.4 as the published build — that one is a-Shell's, not a
+# rootshell build. Both are BariStore's names; this line prints and keeps
+# only `sidestore`, so its words are kept out of here.
+_setup=$(sidestore.wasm install 2>&1) || trouble "sidestore.wasm install failed: ${_setup:-run the line again.}"
 
 # ~/.rootshellrc, as BariStore writes its own command there: one line, so
 # rootshell's line-by-line fallback reads it too; `--join` first, so a store
@@ -116,8 +119,8 @@ _ours=0
 if [ -f "$RC" ]; then
   while IFS= read -r _line0 || [ -n "$_line0" ]; do
     case $_line0 in
-      "$_start"*) _ours=1 ;;
-      "$_end"*) _ours=0 ;;
+      '# >>> BariStore >>>'* | '# >>> sidestorewasm >>>'*) _ours=1 ;;
+      '# <<< BariStore <<<'* | '# <<< sidestorewasm <<<'*) _ours=0 ;;
       *) [ "$_ours" = 1 ] || _kept="$_kept$_line0
 " ;;
     esac
