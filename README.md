@@ -39,8 +39,10 @@ to a-Shell) — with its own name replaced by `sidestore`, letter for letter:
 `BariStore` and `sidestore` are both nine bytes, so the replacement keeps every
 length and offset the same. That is why the program's own splash reads
 `sidestore 1.2.3` and `▶ Open sidestore`, and why its page's title does too.
-The program is in this repository, `sidestore-1.2.3.wasm`, and the line
-downloads it from there.
+The program is in this repository, `sidestore-v1.2.3.wasm`, and the line
+downloads it from there. Both spellings are replaced, upper and lower case, so
+the program's own state folder is `~/.sidestore`, the command it writes is
+`sidestore()`, and every line it prints says sidestore.
 
 Its page is WebAssembly, and rootshell used to run these: the program serves the
 page on this iPhone's loopback and Safari opens it. Nothing else can do that —
@@ -64,18 +66,20 @@ program into `~/bin` as `sidestore.wasm` (override with `SIDESTORE_DIR=/some/pat
 where rootshell looks for commands and where the bare name `sidestore.wasm`
 resolves; and it checks the byte count.
 
-Nothing is read back. rootshell's shell runs a script line by line, and a loop
-that reads the startup file is a line it may not take — one that stops there
-leaves the program installed, the command unwritten and the store unstarted. So
-what is installed is two marker files in `~/.baristore`: `installed-1.2.3` after
-a good download, `command-1.2.3` after the command is added. A run again finds
-them and adds no second copy of the command.
+Nothing is read back, and the startup file is not written here either:
+rootshell's shell prints such a write and then fails on it (`couldn't write
+…/.rootshellrc`), and the tab then has no `sidestore` command at all. BariStore
+never writes that file from a shell — its program does, in its own install step
+— so this line runs `sidestore.wasm install`, which is the step BariStore's own
+line runs, and sources what it wrote. When the file is not there, the program
+runs in the tab directly, which opens the store just the same. What is
+installed is a marker file, `~/.sidestore/installed-v1.2.3`.
 
 Then it writes `sidestore` there the way BariStore writes its own command — one
 line, so rootshell's line-by-line fallback reads it too:
 
 ```sh
-sidestore() { cd ~ || return 1; if [ -f .baristore/live ] && "$HOME/bin/sidestore.wasm" --join "$@"; then return 0; fi; [ -d .baristore ] || mkdir .baristore; ifconfig > .baristore/ifconfig.txt 2>/dev/null; "$HOME/bin/sidestore.wasm" "$@"; }
+sidestore() { cd ~ || return 1; if [ -f .sidestore/live ] && sidestore.wasm --join "$@"; then return 0; fi; [ -d .sidestore ] || mkdir .sidestore; ifconfig > .sidestore/ifconfig.txt 2>/dev/null; sidestore.wasm "$@"; }
 ```
 
 Three details in it are the ones that matter on a device. `--join` first: when a
@@ -83,19 +87,19 @@ store already runs in another rootshell tab (a Shortcut opens one each time),
 rootshell holds the new tab's `mkdir` and `ifconfig` until that one ends, so the
 command opens the running store's page instead of starting a second one.
 `ifconfig`'s output saved before the start: a WebAssembly program cannot run a
-command, and BariStore reads `~/.baristore/ifconfig.txt` for whether the device
-is on Wi-Fi and for the address pairing announces. And the program's full path
-in the function (`$HOME/bin/sidestore.wasm`), since not every rootshell puts
-`~/bin` on the path.
+command, and the program reads `~/.sidestore/ifconfig.txt` for whether the device
+is on Wi-Fi and for the address pairing announces. And the program by name
+(`sidestore.wasm`), never by path: rootshell runs a command it finds through
+`~/bin` on the path, and a path is handed to `exec` instead.
 
 Then it sources the startup file and runs `sidestore`: the store is served and
 opens in Safari, and quits by itself when it is idle, with ⏻ on its page or with
 Ctrl-C.
 
-Every line says `sidestore`: the install's steps, the store's own splash and its
-page. Only the lower-case names inside the program stay as BariStore's — the
-state folder `~/.baristore`, which the program reads and writes — because those
-are its own file names, not words it prints.
+Every line says `sidestore`: the install's steps, the store's own splash, its
+page, and the command and state folder inside the program. An older
+`~/.baristore` is moved to `~/.sidestore` before anything starts, so the
+pairing, the apps and the certificate carry over.
 
 BariStore's page is compiled into that program, so the page in this repository
 (the SideStore-styled one described below) is not what the command opens: it is
