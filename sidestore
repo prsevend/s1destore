@@ -44,20 +44,31 @@ EOF
 }
 
 # --- locate the site folder (follow symlinks, so `sidestore install` is fine) ---
+# No `cd -P` or `pwd` here: rootshell's local shell runs `cd` as a utility
+# that does not take -P (it fails with "cd: -P: No such file or directory"),
+# and `pwd` is a utility too. Parameter expansion and $PWD need neither, so
+# this also stays in the shell that is already running.
 SELF=${SIDESTORE_SELF:-$0}
 case $SELF in
   */*) ;;
   *) SELF=$(command -v -- "$SELF" 2>/dev/null || printf '%s' "$0") ;;
 esac
+case $SELF in
+  /*) ;;
+  *)
+    _pwd=${PWD:-}
+    [ -n "$_pwd" ] || _pwd=$(pwd 2>/dev/null) || _pwd=.
+    SELF=$_pwd/$SELF
+    ;;
+esac
 while [ -h "$SELF" ]; do
-  _dir=$(cd -P "${SELF%/*}" && pwd)
-  _link=$(readlink "$SELF")
+  _link=$(readlink "$SELF" 2>/dev/null) || break
   case $_link in
     /*) SELF=$_link ;;
-    *) SELF=$_dir/$_link ;;
+    *) SELF=${SELF%/*}/$_link ;;
   esac
 done
-SITE_DIR=$(cd -P "${SELF%/*}" && pwd)
+SITE_DIR=${SELF%/*}
 SELF=$SITE_DIR/${SELF##*/}
 [ -f "$SITE_DIR/index.html" ] || { err "no index.html next to $SELF"; exit 1; }
 
