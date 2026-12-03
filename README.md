@@ -34,7 +34,8 @@ One command, from anywhere on the device:
 sh -c "$(curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh)"
 ```
 
-That is BariStore's own program (MIT, `baristore.wasm` v1.2.4, 4.4 MB). Its page
+That is BariStore's own program: the last build rootshell runs (MIT,
+`baristore.wasm` v1.2.3, 4.3 MB; 1.2.4 is the a-Shell one). Its page
 is WebAssembly, and rootshell used to run these: the program serves the page on
 this iPhone's loopback and Safari opens it. Nothing else can do that in rootshell
 — the shell ships no `python3`, no `busybox httpd` and no `sh` for a script — so
@@ -52,12 +53,32 @@ and stops with the reason, instead of leaving a `sidestore` command that cannot
 work, when the shell does not run it. On a rootshell that does, it installs and
 opens the store as described below.
 
-It downloads the program into `~/sidestorewasm` as `sidestore.wasm` (override
-with `SIDESTORE_DIR=/some/path`), checks its size, and sets up the `sidestore`
-command the way BariStore sets up `baristore`: a `sidestore()` function in
-`~/.rootshellrc`, sourced here too so the next thing you type works. Then it
-runs it: the store is served and opens in Safari, and quits by itself when it
-is idle, with ⏻ on its page or with Ctrl-C.
+It follows BariStore's own rootshell installer, line by line. It downloads the
+program into `~/bin` as `sidestore.wasm` (override with `SIDESTORE_DIR=/some/path`),
+where rootshell looks for commands and where the bare name `sidestore.wasm`
+resolves; it checks the byte count, and runs the program's own `install` step,
+which writes `baristore`'s command in the startup file.
+
+Then it writes `sidestore` there the way BariStore writes its own command — one
+line, so rootshell's line-by-line fallback reads it too:
+
+```sh
+sidestore() { cd ~ || return 1; if [ -f .baristore/live ] && "$HOME/bin/sidestore.wasm" --join "$@"; then return 0; fi; [ -d .baristore ] || mkdir .baristore; ifconfig > .baristore/ifconfig.txt 2>/dev/null; "$HOME/bin/sidestore.wasm" "$@"; }
+```
+
+Three details in it are the ones that matter on a device. `--join` first: when a
+store already runs in another rootshell tab (a Shortcut opens one each time),
+rootshell holds the new tab's `mkdir` and `ifconfig` until that one ends, so the
+command opens the running store's page instead of starting a second one.
+`ifconfig`'s output saved before the start: a WebAssembly program cannot run a
+command, and BariStore reads `~/.baristore/ifconfig.txt` for whether the device
+is on Wi-Fi and for the address pairing announces. And the program's full path
+in the function (`$HOME/bin/sidestore.wasm`), since not every rootshell puts
+`~/bin` on the path.
+
+Then it sources the startup file and runs `sidestore`: the store is served and
+opens in Safari, and quits by itself when it is idle, with ⏻ on its page or with
+Ctrl-C.
 
 BariStore's page is compiled into that program, so the page in this repository
 (the SideStore-styled one described below) is not what the command opens: it is
