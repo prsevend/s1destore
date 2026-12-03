@@ -87,6 +87,12 @@ Then it sources the startup file and runs `sidestore`: the store is served and
 opens in Safari, and quits by itself when it is idle, with ⏻ on its page or with
 Ctrl-C.
 
+Every line this install prints says `sidestore`. The splash the store prints when
+it starts — `BariStore 1.2.3`, `▶ Open BariStore` — is the program's own compiled
+text, like the store page itself: renaming it means rebuilding BariStore, which
+needs a Rust toolchain and the `wasm32-wasip1` target; this repository has
+neither, so the splash keeps BariStore's name.
+
 BariStore's page is compiled into that program, so the page in this repository
 (the SideStore-styled one described below) is not what the command opens: it is
 the interface study it was built from, and any static server serves it where
