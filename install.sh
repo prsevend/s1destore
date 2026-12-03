@@ -97,7 +97,9 @@ case $check in
     trouble "This shell doesn't run sidestore.wasm. BariStore needs rootshell 1.0.16 build 177 or newer (it says 'update rootshell first' otherwise), and 1.0.17 took the WebAssembly runtime out of its shell: use a 1.0.16 rootshell, or open BariStore's page in a-Shell (free): curl -fsSL https://barismd.github.io/BariStore/install.sh | sh"
     ;;
 esac
-step ✓ '1;32' "sidestore.wasm runs ($check)"
+# Its answer is "baristore 1.2.3": the name is BariStore's own, so this
+# line says only that the program runs; the store prints its version next.
+step ✓ '1;32' "sidestore.wasm runs"
 
 # The program's own `install` (the install line's step, not for typing):
 # it writes BariStore's `baristore` command in the startup file, and
