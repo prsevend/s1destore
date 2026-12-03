@@ -39,8 +39,8 @@ to a-Shell) — with its own name replaced by `sidestore`, letter for letter:
 `BariStore` and `sidestore` are both nine bytes, so the replacement keeps every
 length and offset the same. That is why the program's own splash reads
 `sidestore 1.2.3` and `▶ Open sidestore`, and why its page's title does too.
-The program is in this repository, `sidestore.wasm`, and the line downloads it
-from there.
+The program is in this repository, `sidestore-1.2.3.wasm`, and the line
+downloads it from there.
 
 Its page is WebAssembly, and rootshell used to run these: the program serves the
 page on this iPhone's loopback and Safari opens it. Nothing else can do that —
@@ -63,6 +63,13 @@ It follows BariStore's own rootshell installer, line by line. It downloads the
 program into `~/bin` as `sidestore.wasm` (override with `SIDESTORE_DIR=/some/path`),
 where rootshell looks for commands and where the bare name `sidestore.wasm`
 resolves; and it checks the byte count.
+
+Nothing is read back. rootshell's shell runs a script line by line, and a loop
+that reads the startup file is a line it may not take — one that stops there
+leaves the program installed, the command unwritten and the store unstarted. So
+what is installed is two marker files in `~/.baristore`: `installed-1.2.3` after
+a good download, `command-1.2.3` after the command is added. A run again finds
+them and adds no second copy of the command.
 
 Then it writes `sidestore` there the way BariStore writes its own command — one
 line, so rootshell's line-by-line fallback reads it too:
