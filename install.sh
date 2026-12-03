@@ -2,15 +2,16 @@
 # sidestorewasm: the store rootshell runs, named sidestore. It is BariStore
 # 1.2.3 — the last build rootshell runs (1.0.17 took the WebAssembly runtime
 # out of its shell; 1.2.4 moved to a-Shell) — with its own name replaced by
-# "sidestore", letter for letter, so its splash and page read sidestore. MIT,
-# by barismd; the program is in this repository (sidestore-1.2.3.wasm, 4.3 MB).
+# "sidestore", letter for letter, so its splash, its page and its own command
+# read sidestore. MIT, by barismd. The program is sidestore-v1.2.3.wasm here.
 #
 #   sh -c "$(curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh)"
 #
 # Puts the program in ~/bin/sidestore.wasm (where rootshell looks for
-# commands), the sidestore command in ~/.rootshellrc, and opens the store in
-# Safari. Run it again to update. `SIDESTORE_DIR=/some/path` puts the program
-# elsewhere; `SIDESTORE_NO_RUN=1` stops before starting it.
+# commands), has the program write the sidestore command in ~/.rootshellrc,
+# and opens the store in Safari. Run it again to update.
+# `SIDESTORE_DIR=/some/path` puts the program elsewhere; `SIDESTORE_NO_RUN=1`
+# stops before starting it.
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
   FANCY=1
@@ -32,10 +33,17 @@ cd ~ || exit 1
 
 DIR=${SIDESTORE_DIR:-$HOME/bin}
 WASM=$DIR/sidestore.wasm
-URL=https://raw.githubusercontent.com/prsevend/sidestorewasm/main/sidestore-1.2.3.wasm
+URL=https://raw.githubusercontent.com/prsevend/sidestorewasm/main/sidestore-v1.2.3.wasm
 SIZE=4301110
 RC=$HOME/.rootshellrc
-STATE=$HOME/.baristore
+STATE=$HOME/.sidestore
+
+# The program keeps its pairing, its apps and its ifconfig in ~/.sidestore.
+# An install from before the rename kept them in ~/.baristore: move that
+# folder over before anything is created, so nothing has to be paired again.
+if [ -d "$HOME/.baristore" ] && [ ! -d "$STATE" ]; then
+  mv "$HOME/.baristore" "$STATE" 2>/dev/null
+fi
 
 shown=$DIR
 case $shown in
@@ -44,19 +52,17 @@ esac
 
 mkdir -p "$DIR" "$STATE" 2>/dev/null || trouble "Can't write in $shown: set SIDESTORE_DIR to a writable folder."
 
-# rootshell looks for commands in ~/bin, and the program's page is served on
-# loopback: the bare name resolves and the address stays local.
+# rootshell runs a command it finds by name in ~/bin, as BariStore's own
+# command does: the program is never named by path.
 PATH="$DIR:$PATH"
 export PATH
 
-# What is installed is remembered by a marker file, never by reading anything
-# back: rootshell's shell runs a script line by line, so this line keeps to
-# plain ones.
-if [ -f "$WASM" ] && [ -f "$STATE/installed-1.2.3" ] && [ "$({ wc -c <"$WASM"; } 2>/dev/null)" -eq "$SIZE" ] 2>/dev/null; then
+# What is installed is remembered by a marker file, not by reading the
+# program back: rootshell's shell runs a script line by line.
+if [ -f "$WASM" ] && [ -f "$STATE/installed-v1.2.3" ] && [ "$({ wc -c <"$WASM"; } 2>/dev/null)" -eq "$SIZE" ] 2>/dev/null; then
   step ✓ '1;32' "sidestore.wasm is up to date"
 else
   step "…" '1;2m' "Downloading sidestore.wasm (4.3 MB)"
-  # curl counts what it wrote itself, the way the phone's curl does.
   got=$(curl -fsSL -o "$WASM.part" -w '%{size_download}' "$URL" 2>/dev/null) || got=
   case $got in
     '' | *[!0-9]*) got=$({ wc -c <"$WASM.part"; } 2>/dev/null) ;;
@@ -70,7 +76,7 @@ else
     trouble "The download stopped before the end ($got of $SIZE bytes): run the line again."
   fi
   mv "$WASM.part" "$WASM" || trouble "Could not put sidestore.wasm in $shown."
-  : >"$STATE/installed-1.2.3"
+  : >"$STATE/installed-v1.2.3"
   step ✓ '1;32' "sidestore.wasm downloaded into $shown (4.3 MB)"
 fi
 chmod 755 "$WASM" 2>/dev/null
@@ -78,44 +84,34 @@ chmod 755 "$WASM" 2>/dev/null
 # `SIDESTORE_NO_RUN=1` stops here, for a test of the download alone.
 [ -n "${SIDESTORE_NO_RUN:-}" ] && exit 0
 
-# A quick `--version` first: does this shell run the program at all? rootshell
-# 1.0.17 took the WebAssembly runtime out of its shell, and a shell without
-# it runs nothing, and says nothing.
+# A quick `--version` first: does this shell run the program at all?
 check=$(sidestore.wasm --version 2>&1) || check=
 case $check in
-  '' | *'not found'* | *'No such'* | *'denied'* | *'disabled'* | *'Exec format'*)
+  '' | *'not found'* | *'No such'* | *'denied'* | *'disabled'*)
     trouble "This shell doesn't run sidestore.wasm: it needs rootshell 1.0.16 build 177 or newer, and 1.0.17 took the WebAssembly runtime out of its shell: update rootshell to a build that runs WebAssembly, and run the line again."
     ;;
 esac
 step ✓ '1;32' "sidestore.wasm runs"
 
-# The command, as BariStore writes its own in ~/.rootshellrc: one line, so
-# rootshell's line-by-line fallback reads it too; `--join` first, so a store
-# in another tab is opened instead of started again; ifconfig's output saved
-# before the start, because a WebAssembly program cannot run ifconfig itself,
-# and pairing reads it for the device's address. Written once (the marker),
-# so a run again adds no second copy.
-_line="sidestore() { cd ~ || return 1; if [ -f .baristore/live ] && \"$WASM\" --join \"\$@\"; then return 0; fi; [ -d .baristore ] || mkdir .baristore; ifconfig > .baristore/ifconfig.txt 2>/dev/null; \"$WASM\" \"\$@\"; }"
-if [ ! -f "$STATE/command-1.2.3" ]; then
-  {
-    printf '%s\n' '# >>> sidestorewasm >>> (https://github.com/prsevend/sidestorewasm/)'
-    printf '%s\n' "$_line"
-    printf '%s\n' '# <<< sidestorewasm <<<'
-  } >>"$RC" 2>/dev/null && : >"$STATE/command-1.2.3"
-fi
-if [ -f "$STATE/command-1.2.3" ]; then
-  step ✓ '1;32' "sidestore command set up (in $RC)"
-else
-  step ▲ '1;33' "couldn't write $RC"
-fi
+# The command, written by the program itself — `sidestore.wasm install`, the
+# step BariStore's own install line runs. A WebAssembly program writes
+# ~/.rootshellrc where this shell may not: that file is rootshell's.
+sidestore.wasm install
 
-# The new command in this tab too, so the next line typed works.
-. ./.rootshellrc 2>/dev/null || true
-
-# Now, as BariStore's installer ends: the command runs the program, the
-# program serves its page on this iPhone, and Safari opens it.
+# The new command in this tab too, then the store: the program serves its
+# page on this iPhone and Safari opens it. Without the command (the write
+# above failed), the program runs here directly, which opens it just the same.
 printf '\n'
-sidestore
+# A `.` on a file that is not there ends a non-interactive shell, so look
+# first: without the file the program runs here instead, below.
+if [ -f "$RC" ]; then
+  . "$RC" 2>/dev/null || true
+fi
+if type sidestore >/dev/null 2>&1; then
+  sidestore
+else
+  sidestore.wasm
+fi
 code=$?
 if [ "$code" != 0 ]; then
   step ✗ '1;31' "sidestore stopped (status $code): its log:" >&2
