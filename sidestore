@@ -19,11 +19,8 @@ set -u
 
 VERSION=1.2
 PORT=${SIDESTORE_PORT:-8787}
-# The store as GitHub Pages serves it. BariStore's page comes from its host
-# too; this is what a phone without python3 or busybox opens.
-STORE_URL=${SIDESTORE_URL:-https://prsevend.github.io/sidestorewasm/}
 OPEN=1
-CMD=open
+CMD=serve
 
 say() { printf '%s\n' "$*"; }
 err() { printf 'sidestore: %s\n' "$*" >&2; }
@@ -55,49 +52,39 @@ ok() { mark ✓ '1;32' "$1"; }
 warn() { mark ▲ '1;33' "$1"; }
 fail() { mark ✗ '1;31' "$1" >&2; exit 1; }
 
-# BariStore's screen: the name and version, then open_page's ▶ with the
-# address as a link (it does not fit a line) and how to open it by hand.
+# siboot's start screen: the name and version, the author, then the page's
+# link with the hint that says how to open it by hand.
 header() {
   say "${BOLD}sidestore $VERSION${RESET}"
+  say "${DIM}an app by prsevend${RESET}"
 }
 
-open_link() {  # $1 the page's address
+open_link() {
   if [ -n "$FANCY" ]; then
     printf '%s▶%s %s\033]8;;%s\033\\Open sidestore\033]8;;\033\\%s\n' \
-      "$GREEN" "$RESET" "$BOLD" "$1" "$RESET"
+      "$GREEN" "$RESET" "$BOLD" "$URL" "$RESET"
   else
     say "▶ Open sidestore"
-    say "$1"
   fi
   say "${DIM}(no Safari? touch and hold it)${RESET}"
 }
 
-# What `sidestore` and the install line end with: the screen, then Safari.
-open_store() {
-  header
-  [ "$OPEN" = 1 ] && open_url "$STORE_URL"
-  open_link "$STORE_URL"
-}
-
 usage() {
   cat <<'EOF'
-sidestore - SideStore's look for the BariStore page, in Safari
+sidestore - BariStore page with SideStore's UI, served locally
 
 usage:
-  sidestore [--no-open]            open the store in Safari
-  sidestore serve [--port N]       serve this folder on 127.0.0.1 instead
-  sidestore status                 is the local server running?
-  sidestore stop                   stop the local server for this port
-  sidestore install                set up the sidestore command
+  sidestore [--port N] [--no-open]   serve and open (default port 8787)
+  sidestore status                   show whether it is running
+  sidestore stop                     stop the server for this port
+  sidestore install                  symlink this script into a bin dir on PATH
 
 options:
-  -p, --port N    serve locally on N (default 8787, or $SIDESTORE_PORT)
+  -p, --port N    port to listen on (default 8787, or $SIDESTORE_PORT)
   -n, --no-open   do not open a browser
   -h, --help      this text
 
-The store opens from https://prsevend.github.io/sidestorewasm/, so nothing
-runs on the device. The local server is for a shell that has python3 or
-busybox httpd.
+The page is served from the folder this script lives in, on 127.0.0.1 only.
 EOF
 }
 
@@ -141,13 +128,12 @@ while [ $# -gt 0 ]; do
   case $1 in
     -p|--port)
       [ $# -ge 2 ] || { err "--port needs a number"; exit 1; }
-      CMD=serve
       PORT=$2; shift 2
       PIDFILE=$RUNDIR/sidestore.$PORT.pid
       LOGFILE=$RUNDIR/sidestore.$PORT.log
       URL=http://127.0.0.1:$PORT/
       ;;
-    --port=*) CMD=serve; PORT=${1#*=}; shift
+    --port=*) PORT=${1#*=}; shift
       PIDFILE=$RUNDIR/sidestore.$PORT.pid
       LOGFILE=$RUNDIR/sidestore.$PORT.log
       URL=http://127.0.0.1:$PORT/
@@ -155,7 +141,6 @@ while [ $# -gt 0 ]; do
     -n|--no-open) OPEN=0; shift ;;
     -h|--help) usage; exit 0 ;;
     serve|start) CMD=serve; shift ;;
-    open) CMD=open; shift ;;
     stop) CMD=stop; shift ;;
     status) CMD=status; shift ;;
     install) CMD=install; shift ;;
@@ -194,10 +179,6 @@ PY
 }
 
 case $CMD in
-  open)
-    open_store
-    ;;
-
   status)
     if _pid=$(running_pid); then
       say "running (pid $_pid) at $URL"
@@ -300,13 +281,16 @@ case $CMD in
       fail "couldn't set up the sidestore command (no writable ~/.rootshellrc or bin directory)"
     fi
     say ""
-    open_store
+    header
+    say ""
+    say "Type sidestore and press Return to serve"
+    say "this folder on this iPhone."
     ;;
 
   serve)
     if _pid=$(running_pid); then
       say "${BOLD}sidestore is serving already.${RESET}"
-      open_link "$URL"
+      open_link
       [ "$OPEN" = 1 ] && open_url "$URL"
       exit 0
     fi
@@ -373,7 +357,7 @@ PY
     printf '%s\n' "$SRV" >"$PIDFILE"
     trap 'kill "$SRV" 2>/dev/null; rm -f "$PIDFILE"' EXIT INT TERM HUP
     [ "$OPEN" = 1 ] && open_url "$URL"
-    open_link "$URL"
+    open_link
     say ""
     say "sidestore runs in this tab. It quits"
     say "${DIM}with Ctrl-C, or with sidestore stop.${RESET}"

@@ -18,14 +18,13 @@ sidestorewasm/
 ├── js/data.js          Bundled demo store (sources, featured app, apps, news)
 ├── js/app.js           Rendering, installation, /api/use, idle + keepalive
 ├── assets/icons/       App and source icons, from each project's own repository
-│                       (the page loads these from jsDelivr, not install.sh)
 ├── sidestore           Serve this folder and run the install command
 ├── install.sh          One-command download (what the line below runs)
 └── README.md
 ```
 
-No build step, no dependencies. The page's only network calls are the app
-icons (from jsDelivr) and `POST /api/use` to the host that served the page.
+No build step, no dependencies, no network calls except `POST /api/use` to the
+host that served the page.
 
 ## Run it
 
@@ -35,33 +34,32 @@ One command, from anywhere on the device:
 sh -c "$(curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh)"
 ```
 
-That downloads the page into `~/sidestorewasm` (override with
-`SIDESTORE_DIR=/some/path`) and sets up the `sidestore` command the way
-BariStore sets up `baristore`: it writes a `sidestore()` function into
-`~/.rootshellrc` and sources it, so the next thing you type is `sidestore`. A
-function needs no `#!/bin/sh`, which is what makes it work in rootshell — a
-script run with `sh` there starts `dash`, and rootshell does not ship `dash`
-(`dash: command not found`). There is no archive: it fetches the page's files
-and icons one at a time with `curl`, falling back to jsDelivr per file when
-`raw.githubusercontent.com` is blocked. The icons are not downloaded: the page
-loads them from jsDelivr, so the install is seven short files.
- So it needs no `tar`, `python3` or
-`unzip` — a stock rootshell has none of those — and it never asks `command -v`,
-which rootshell's `sh -c` does not answer normally. Where a bin directory is
-writable (a jailbroken device), it also links `sidestore` there and adds it to
-PATH.
+That is BariStore's own program. Its page is WebAssembly, and rootshell runs
+these: the program serves the page on this iPhone's loopback and Safari opens
+it. Nothing else can do that in rootshell — the shell ships no `python3`, no
+`busybox httpd` and no `sh` for a script — so this install copies BariStore for
+rootshell (MIT, `baristore.wasm` v1.2.4, 4.4 MB) rather than pretending a shell
+script could serve a page there.
 
-`sidestore` opens the store in Safari. The page is static, so nothing has to
-run on the phone: it is the copy GitHub Pages serves,
-`https://prsevend.github.io/sidestorewasm/` — the way BariStore's page comes
-from its host. rootshell ships neither `python3` nor `busybox httpd`, so
-serving the folder from the phone cannot work there; the local server is for a
-shell that has one of them:
+It downloads the program into `~/sidestorewasm` as `sidestore.wasm` (override
+with `SIDESTORE_DIR=/some/path`), checks its size, and sets up the `sidestore`
+command the way BariStore sets up `baristore`: a `sidestore()` function in
+`~/.rootshellrc`, sourced here too so the next thing you type works. Then it
+runs it: the store is served and opens in Safari, and quits by itself when it
+is idle, with ⏻ on its page or with Ctrl-C.
+
+BariStore's page is compiled into that program, so the page in this repository
+(the SideStore-styled one described below) is not what the command opens: it is
+the interface study it was built from, and any static server serves it where
+one exists.
+
+There is a `sidestore` command next to the page. It serves this folder on
+`127.0.0.1:8787` and opens it — `uiopen` in rootshell, `open`/`xdg-open`
+elsewhere:
 
 ```sh
-./sidestore              # open the store in Safari
-./sidestore --no-open    # print the link, open nothing
-./sidestore --port 9000  # serve this folder on 127.0.0.1 instead
+./sidestore              # serve + open
+./sidestore --port 9000  # another port
 ./sidestore status       # running?
 ./sidestore stop         # stop it
 ./sidestore install      # symlink into the first writable bin dir on PATH
@@ -76,11 +74,9 @@ sudo ./sidestore install
 sidestore                 # from anywhere
 ```
 
-The launcher is plain `sh`, and its local server needs nothing beyond
-`python3` (or `busybox httpd` as a fallback); it only listens on loopback. It
-opens the page with the first of `uiopen`, `open`, `xdg-open`, `termux-open` it
-finds, and rootshell opens the link itself with Settings › Terminal › Open
-Links from Programs on.
+It is plain `sh` with no dependencies beyond `python3` (or `busybox httpd` as a
+fallback) and opens the URL with the first of `uiopen`, `open`, `xdg-open`,
+`termux-open` it finds. It only listens on loopback.
 
 The launcher's small server also answers `POST …/api/use` with **204**, the same
 contract BariStore's host has, so the idle keepalive below works locally instead
@@ -204,8 +200,8 @@ for the first tap.
 ## Not included
 
 - No signing, pairing or Apple ID logic — that stays in the host.
-- No service worker: the page's only runtime assets are the icons, which it
-  loads from jsDelivr, and caching is the host's call.
+- No service worker: the page's only runtime assets are the bundled icons, and
+  caching is the host's call.
 - Screenshots and app metadata are illustrative; publisher URLs are not
   downloaded from this page.
 
