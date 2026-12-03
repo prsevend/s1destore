@@ -54,19 +54,31 @@ esac
 
 mkdir -p "$DIR" 2>/dev/null || trouble "Can't write in $shown: run the line with sudo, or set SIDESTORE_DIR to a writable folder."
 
-have=$({ wc -c <"$WASM"; } 2>/dev/null || printf 0)
+# Some shells' wc pads the count with spaces ("  4380814"): keep only the
+# number, so a complete file is not taken for a broken one.
+size() {  # $1 a file
+  [ -f "$1" ] || { printf 0; return 0; }
+  set -- $({ wc -c <"$1"; } 2>/dev/null)
+  printf '%s' "${1:-0}"
+}
+
+have=$(size "$WASM")
 if [ "$have" = "$WASM_SIZE" ]; then
   step ✓ '1;32' "sidestore.wasm is up to date"
 else
   progress "Downloading sidestore.wasm (4.4 MB)"
-  if ! curl -fsSL -o "$WASM.part" "$WASM_URL"; then
+  # curl counts what it wrote itself, the way the phone's curl does.
+  got=$(curl -fsSL -o "$WASM.part" -w '%{size_download}' "$WASM_URL" 2>/dev/null) || got=
+  case $got in
+    '' | *[!0-9]*) got=$(size "$WASM.part") ;;
+  esac
+  if [ -z "$got" ] || [ "$got" = 0 ]; then
     rm -f "$WASM.part"
     trouble "Couldn't download sidestore.wasm: check the connection and run the line again."
   fi
-  have=$({ wc -c <"$WASM.part"; } 2>/dev/null || printf 0)
-  if [ "$have" != "$WASM_SIZE" ]; then
+  if [ "$got" != "$WASM_SIZE" ]; then
     rm -f "$WASM.part"
-    trouble "The download stopped before the end ($have of $WASM_SIZE bytes): run the line again."
+    trouble "The download stopped before the end ($got of $WASM_SIZE bytes): run the line again."
   fi
   mv "$WASM.part" "$WASM"
   step ✓ '1;32' "sidestore.wasm downloaded into $shown (4.4 MB)"
