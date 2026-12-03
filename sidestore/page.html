@@ -286,27 +286,37 @@ nav.tabs svg { width: 25px; height: 25px; margin-bottom: 2px; }
 .appcard-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px;
   border-top: .5px solid var(--line); }
 .appcard-foot .pill { padding: 5px 16px; font-size: 14px; }
-/* Settings: sidestore at the top, as SideStore's account header. */
-.prof { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 22px; padding: 14px;
-  margin: 6px 0 18px; box-shadow: var(--shadow), inset 0 0 0 .5px color-mix(in srgb, var(--line) 70%, transparent); }
-.prof img { width: 56px; height: 56px; border-radius: 14px; flex: none; }
-.prof-name { font-weight: 700; font-size: 17px; }
-/* My Apps' "+" (Add IPA), as SideStore's: a round button at the end of the nav bar. */
-header.top .plus { position: relative; z-index: 1; width: 32px; height: 32px; flex: none; border-radius: 50%;
-  display: grid; place-items: center; font-size: 23px; font-weight: 500; line-height: 1; padding: 0 0 2px;
-  background: var(--accent); color: #fff; box-shadow: 0 6px 14px rgba(164,5,250,.28);
-  transition: transform .2s var(--spring), background-color .2s; }
-header.top .plus:active { transform: scale(.94); }
-/* Settings, as SideStore's: sidestore's purple up from the top of the page, and the account in a purple card. */
-body[data-tab="options"] { background: linear-gradient(180deg, #F1E0FF 0, var(--bg) 360px) no-repeat; }
+/* My Apps' "+" (Add IPA), as SideStore's: a bare plus at the end of the nav bar. */
+header.top .plus { position: relative; z-index: 1; flex: none; width: 30px; height: 30px; padding: 0 0 2px;
+  display: grid; place-items: center; font-size: 27px; font-weight: 300; line-height: 1;
+  color: var(--accent); background: none; box-shadow: none; }
+header.top .plus:active { opacity: .45; }
+/* The logo beside a large title (My Apps), as SideStore's pages show the app's. */
+header.top.large .titlerow { display: flex; align-items: center; gap: 10px; min-width: 0; }
+header.top .navlogo { width: 34px; height: 34px; border-radius: 9px; flex: none; }
+/* Settings, as SideStore's: small capitals over groups of rows, a foot under them, and the page in purple. */
+body[data-tab="options"] { background: linear-gradient(180deg, #F0DEFF 0, #E6CCFF 50%, #F5EBFF 100%); }
 body[data-tab="options"] header.top.large { background: transparent; }
-.prof { background: linear-gradient(135deg, #6E11B8, #B23BFF 55%, #7A1FC8); color: #fff;
-  box-shadow: 0 14px 34px rgba(110,15,175,.30), inset 0 1px 0 rgba(255,255,255,.22); }
-.prof .muted { color: rgba(255,255,255,.78); }
-.prof img { box-shadow: 0 6px 16px rgba(0,0,0,.22); }
+body[data-tab="options"] .card { background: color-mix(in srgb, var(--card) 86%, #C46BFF); }
+body[data-tab="options"] .sec { color: color-mix(in srgb, var(--accent) 70%, var(--text)); }
+.sec { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted);
+  padding: 0 16px; margin: 22px 0 7px; }
+.foot { padding: 0 16px; margin: 7px 0 0; line-height: 1.35; }
+.srow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 11px 0;
+  text-align: left; border-top: .5px solid var(--line); }
+.card > .srow:first-child { border-top: 0; }
+.srow .val { flex: 0 1 auto; max-width: 64%; text-align: right; color: var(--muted); font-size: 15px; }
+.srow.bad .grow, .srow.bad .val { color: var(--bad); }
+.srow.center { justify-content: center; }
+.srow.center .grow { flex: 0 0 auto; font-weight: 600; letter-spacing: .02em; }
+.srow:active { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.seg.inline { width: 214px; flex: none; margin: 0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-tab="options"] {
-  background: linear-gradient(180deg, #2A1240 0, var(--bg) 360px) no-repeat; } }
-:root[data-theme="dark"] body[data-tab="options"] { background: linear-gradient(180deg, #2A1240 0, var(--bg) 360px) no-repeat; }
+  background: linear-gradient(180deg, #2B1240 0, #241035 50%, #190E24 100%); } }
+:root[data-theme="dark"] body[data-tab="options"] { background: linear-gradient(180deg, #2B1240 0, #241035 50%, #190E24 100%); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-tab="options"] .card {
+  background: color-mix(in srgb, var(--card) 84%, #7A1FC8); } }
+:root[data-theme="dark"] body[data-tab="options"] .card { background: color-mix(in srgb, var(--card) 84%, #7A1FC8); }
 </style>
 </head>
 <body>
@@ -449,10 +459,11 @@ const tabIcons = {
 const GEAR = tabIcons.options;
 /** The logo and the title; with buttons, they take the top row (as iOS's toolbars) and the title goes under them. */
 /** A nav bar with the title in it, as SideStore's compact one; `large` for its large-title pages (34 px). */
-function header(title, extra = "", large = false) {
+function header(title, extra = "", large = false, logo = false) {
+  const pic = logo ? `<img src="logo.png" alt="" class="navlogo">` : "";
   return large
-    ? `<header class="top large"><h1 class="large-title">${title}</h1><div class="grow"></div>${extra}</header>`
-    : `<header class="top"><h1 class="nav-title">${title}</h1><div class="grow"></div>${extra}</header>`;
+    ? `<header class="top large"><div class="titlerow">${pic}<h1 class="large-title">${title}</h1></div><div class="grow"></div>${extra}</header>`
+    : `<header class="top">${pic}<h1 class="nav-title">${title}</h1><div class="grow"></div>${extra}</header>`;
 }
 function toggleRow(id, label, note, on, disabled) {
   return `<div class="row"><div class="grow"><div>${label}</div><div class="muted small">${note}</div></div>
@@ -1309,7 +1320,7 @@ function myAppsView() {
   return `<div class="wrap">
     ${header("My Apps", `<button class="pill quiet" onclick="openSheet({kind:'updates'})">Updates${n ? `<span class="badge">${n}</span>` : ""}</button>
       ${list.length ? `<button class="pill" onclick="act('refresh_all')">Refresh all</button>` : ""}
-      <button class="plus" onclick="pickIpa()" aria-label="Add IPA" title="Add IPA">+</button>`, true)}
+      <button class="plus" onclick="pickIpa()" aria-label="Add IPA" title="Add IPA">+</button>`, true, true)}
     ${apps || `<div class="card"><div class="empty">Apps you install from sidestore appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div></div>`}
     ${freeTeam() ? `<div class="small muted" style="text-align:center;margin-bottom:6px">A free Apple ID can have 3 of these apps at a time. sidestore itself runs in ${APP} and does not count.</div>` : ""}
     ${found.length ? `<h2>On this device</h2>${found.map(foundCard).join("")}
@@ -1451,50 +1462,53 @@ function deleteApp(id, name) {
 }
 
 // ---------------------------------------------------------------- options
+/** A Settings section, as SideStore lays it out: its name in small capitals, its rows, and a foot under them. */
+function sec(title, rows, foot) {
+  return `<div class="sec">${title}</div><div class="card">${rows}</div>`
+    + (foot ? `<div class="foot small muted">${foot}</div>` : "");
+}
+/** One Settings row: its name, a value on the right, and a tap (`onclick`; without one it only reads). */
+function srow(label, value = "", onclick = "", cls = "") {
+  const inner = `<div class="grow ell">${label}</div>${value ? `<div class="val ell">${value}</div>` : ""}`;
+  return onclick ? `<button class="srow ${cls}" onclick="${onclick}">${inner}</button>`
+    : `<div class="srow ${cls}">${inner}</div>`;
+}
 function optionsView() {
   const st = S.setup, set = S.settings;
   const theme = set.theme || "system";
   const seg = (v, l) => `<button class="${theme === v ? "on" : ""}" data-v="${v}" onclick="setTheme(this.dataset.v)">${l}</button>`;
-  const anisette = `<div class="row"><button class="link grow" style="padding:0" onclick="openAnisette()">Anisette server</button>
-      <div class="muted small ell" style="max-width:55%">${esc(set.anisette ? set.anisette.replace(/^https?:\/\//, "") : "Automatic")}</div></div>`;
+  const anisette = esc(set.anisette ? set.anisette.replace(/^https?:\/\//, "") : "Automatic");
+  const account = st.enterprise
+    ? srow(esc(st.enterprise.team_name), "Enterprise") + srow("Certificate", `until ${esc(dateText(st.enterprise.expires, true))}`)
+      + srow("STOP USING IT", "", "ask({title:'Stop using it?', message:'sidestore forgets the enterprise certificate and signs with an Apple ID again. Installed apps stay.', ok:'Stop using it', danger:true, run:()=>act('enterprise_stop')})", "bad center")
+    : st.signed_in
+      ? srow("Apple ID", esc(st.email)) + srow("Team", esc(st.team_name || st.team)) + srow("Type", freeTeam() ? "Free" : "Paid")
+        + srow("Certificates", "", "openCertificates()") + srow("Anisette Server", anisette, "openAnisette()")
+        + srow("SIGN OUT", "", "ask({title:'Sign out?', message:'sidestore forgets this Apple ID session. Installed apps stay.', ok:'Sign out', danger:true, run:()=>act('sign_out')})", "bad center")
+      : srow("Sign in with your Apple ID", "", "act('settings',{settings:{setup_done:false}})")
+        + srow("Anisette Server", anisette, "openAnisette()");
+  const pairing = srow(st.paired ? "Paired with" : "Not paired", esc(st.device_name || ""))
+    + (st.paired ? srow("Export Pairing File", "", "exportPairing()") : "")
+    + srow(st.paired ? "Pair Another Device" : "Pair This Device", "", "startPairing()");
+  const display = `<div class="srow"><div class="grow">Appearance</div>`
+    + `<div class="seg inline">${seg("system", "System")}${seg("light", "Light")}${seg("dark", "Dark")}</div></div>`
+    + toggleRow("oled", "Black Background", "Dark mode on pure black, for OLED screens.", set.oled);
+  const installing = toggleRow("remove_extensions", "Remove Extensions", "Fewer App IDs: widgets and share sheets stop working.", set.remove_extensions)
+    + toggleRow("increased_memory", "Increased Memory Limit", "More memory for emulators and LiveContainer.", set.increased_memory);
+  const techy = srow("Error Log", "", "showLog()") + srow("Clear Cache", esc(mbText(cacheBytes)), "confirmClearCache()")
+    + srow("Clear Stored IPAs", esc(mbText(ipaBytes)), "confirmClearIpas()", "bad");
+  const about = srow("Version", `sidestore ${esc(S.version)}`) + srow("Update sidestore", "", "act('update')")
+    + srow("Shortcuts", "", "openSheet({kind:'shortcuts'})")
+    + srow("Reset sidestore", "", "ask({title:'Reset sidestore?', message:'sidestore forgets the Apple ID session, the pairing, sources, settings and its app list, and starts setup again. Apps stay on the device.', ok:'Reset', danger:true, run:reset})", "bad")
+    + srow("Quit sidestore", "", "quit()", "bad");
   return `<div class="wrap">
     ${header("Settings", "", true)}
-    <div class="prof"><img src="logo.png" alt="sidestore"><div class="grow"><div class="prof-name">sidestore</div>
-      <div class="muted small">${esc(st.signed_in ? st.email : st.enterprise ? st.enterprise.team_name : "Not signed in")}</div></div></div>
-    <h2>Apple ID</h2>
-    <div class="card">${st.enterprise ? `<div class="row"><div class="grow"><div class="ell">${esc(st.enterprise.team_name)}</div>
-        <div class="muted small">Enterprise certificate${st.enterprise.app_id.endsWith("*") ? "" : " · one app"} · until ${esc(dateText(st.enterprise.expires, true))}</div></div></div>
-      <div class="row"><button class="link bad" onclick="ask({title:'Stop using it?', message:'sidestore forgets the enterprise certificate and signs with an Apple ID again. Installed apps stay.', ok:'Stop using it', danger:true, run:()=>act('enterprise_stop')})">Stop using the enterprise certificate</button></div>`
-      : st.signed_in ? `<div class="row"><div class="grow"><div class="ell">${esc(st.email)}</div><div class="muted small">${esc(st.team_name || st.team)}</div></div></div>
-      <div class="row"><button class="link" onclick="openCertificates()">Certificates</button></div>
-      ${anisette}
-      <div class="row"><button class="link bad" onclick="ask({title:'Sign out?', message:'sidestore forgets this Apple ID session. Installed apps stay.', ok:'Sign out', danger:true, run:()=>act('sign_out')})">Sign out</button></div>`
-      : `<div class="row"><div class="grow muted">Not signed in.</div><button class="pill" onclick="act('settings',{settings:{setup_done:false}})">Sign in</button></div>${anisette}`}</div>
-    <h2>Pairing</h2>
-    <div class="card"><div class="row"><div class="grow"><div>${st.paired ? "Paired" : "Not paired"}</div>
-      <div class="muted small">${esc(st.device_name || "")}${st.devmode === false ? " · Developer Mode off" : ""}</div></div></div>
-      ${st.paired ? `<div class="row"><button class="link" onclick="exportPairing()">Export pairing file</button></div>` : ""}
-      <div class="row"><button class="link" onclick="startPairing()">Pair again</button></div></div>
-    <h2>Install options</h2>
-    <div class="card">
-      ${toggleRow("remove_extensions", "Remove extensions", "Default for new installs: fewer App IDs, no widgets.", set.remove_extensions)}
-      ${toggleRow("increased_memory", "Increased Memory Limit", "Default for new installs.", set.increased_memory)}
-    </div>
-    <h2>Appearance</h2>
-    <div class="seg">${seg("system", "System")}${seg("light", "Light")}${seg("dark", "Dark")}</div>
-    <div class="card">${toggleRow("oled", "Black background", "Dark mode on pure black, for OLED screens.", set.oled)}</div>
-    <h2>About</h2>
-    <div class="card">
-      <div class="row"><div class="grow">sidestore</div><div class="muted">${esc(S.version)}</div></div>
-      <div class="row"><button class="link" onclick="openSheet({kind:'shortcuts'})">Shortcuts</button></div>
-      <div class="row"><button class="link" onclick="act('update')">Update sidestore</button></div>
-      <div class="row"><button class="link" onclick="showLog()">Log</button></div>
-      <div class="row"><button class="link" onclick="confirmClearCache()">Clear cache${mbText(cacheBytes)}</button></div>
-      <div class="row"><button class="link bad" onclick="confirmClearIpas()">Clear stored IPAs${mbText(ipaBytes)}</button></div>
-      <div class="row"><button class="link bad" onclick="ask({title:'Reset sidestore?', message:'sidestore forgets the Apple ID session, the pairing, sources, settings and its app list, and starts setup again. Apps stay on the device.', ok:'Reset', danger:true, run:reset})">Reset sidestore</button></div>
-      <div class="row"><button class="link bad" onclick="quit()">Quit sidestore</button></div>
-    </div>
-    <p class="small muted" style="text-align:center">MIT licence. No accounts, no analytics: sidestore talks only to Apple, the anisette server and the sources you add.</p>
+    ${sec("ACCOUNT", account, st.signed_in || st.enterprise ? "" : "Sign in with your Apple ID to download apps from sidestore.")}
+    ${sec("PAIRING", pairing, "Developer Mode must be on: Settings \u203a Privacy & Security \u203a Developer Mode." + (st.devmode === false ? " It is off now." : ""))}
+    ${sec("DISPLAY", display, "Personalize your sidestore experience.")}
+    ${sec("INSTALLING APPS", installing, "Defaults for new installs.")}
+    ${sec("TECHY THINGS", techy, "Free up disk space: temporary files, cached IPAs and backups of apps you removed.")}
+    ${sec("ABOUT", about, "MIT licence. No accounts, no analytics: sidestore talks only to Apple, the anisette server and the sources you add.")}
   </div>`;
 }
 /** Options › About › Shortcuts (docs/shortcut.md), as on the website: buttons side by side pick a card, the cards
