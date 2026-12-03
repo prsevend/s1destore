@@ -291,6 +291,22 @@ nav.tabs svg { width: 25px; height: 25px; margin-bottom: 2px; }
   margin: 6px 0 18px; box-shadow: var(--shadow), inset 0 0 0 .5px color-mix(in srgb, var(--line) 70%, transparent); }
 .prof img { width: 56px; height: 56px; border-radius: 14px; flex: none; }
 .prof-name { font-weight: 700; font-size: 17px; }
+/* My Apps' "+" (Add IPA), as SideStore's: a round button at the end of the nav bar. */
+header.top .plus { position: relative; z-index: 1; width: 32px; height: 32px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; font-size: 23px; font-weight: 500; line-height: 1; padding: 0 0 2px;
+  background: var(--accent); color: #fff; box-shadow: 0 6px 14px rgba(164,5,250,.28);
+  transition: transform .2s var(--spring), background-color .2s; }
+header.top .plus:active { transform: scale(.94); }
+/* Settings, as SideStore's: sidestore's purple up from the top of the page, and the account in a purple card. */
+body[data-tab="options"] { background: linear-gradient(180deg, #F1E0FF 0, var(--bg) 360px) no-repeat; }
+body[data-tab="options"] header.top.large { background: transparent; }
+.prof { background: linear-gradient(135deg, #6E11B8, #B23BFF 55%, #7A1FC8); color: #fff;
+  box-shadow: 0 14px 34px rgba(110,15,175,.30), inset 0 1px 0 rgba(255,255,255,.22); }
+.prof .muted { color: rgba(255,255,255,.78); }
+.prof img { box-shadow: 0 6px 16px rgba(0,0,0,.22); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-tab="options"] {
+  background: linear-gradient(180deg, #2A1240 0, var(--bg) 360px) no-repeat; } }
+:root[data-theme="dark"] body[data-tab="options"] { background: linear-gradient(180deg, #2A1240 0, var(--bg) 360px) no-repeat; }
 </style>
 </head>
 <body>
@@ -826,7 +842,7 @@ function featuredView() {
   const present = new Set(C.apps.map(categoryOf));
   const chips = [["", "All"], ...CATEGORIES.filter(([k]) => present.has(k))];
   return `<div class="wrap">
-    ${header("Browse", `<button class="pill quiet" onclick="pickIpa()">Add IPA</button><button class="pill quiet" onclick="openSheet({kind:'sources'})">Sources</button>`, true)}
+    ${header("Browse", `<button class="pill quiet" onclick="openSheet({kind:'sources'})">Sources</button>`, true)}
     <input class="search" type="search" placeholder="Search apps" value="${esc(query)}" oninput="query=this.value;renderList()">
     <div class="cats">${chips.map(([k, l]) => `<button class="cat ${category === k ? "on" : ""}" data-c="${k}" onclick="pickCategory(this.dataset.c)">${l}</button>`).join("")}</div>
     <div id="list">${listHtml()}</div>
@@ -1256,8 +1272,31 @@ function installLocalToLc() {
 }
 
 // ---------------------------------------------------------------- my apps
+/** Apps on the device sidestore did not install, from the device's own app list (as SideStore finds
+ *  LiveContainer): My Apps shows them under its own, so an app that is installed once is not installed again.
+ *  Only apps installed with a profile are taken: App Store apps are on every device and none is one to renew. */
+const STORE_SIGNER = "Apple iPhone OS Application Signing";
+function detectedApps() {
+  const mine = new Set();
+  for (const i of S.installed || []) {
+    mine.add(i.bundle_id);
+    // An app under one of sidestore's App IDs is one of sidestore's (a reused App ID).
+    for (const id of Object.values(i.ids || {})) mine.add(id);
+  }
+  return (S.device_apps || [])
+    .filter((d) => d.bundle_id && d.name && !mine.has(d.bundle_id) && d.signer !== STORE_SIGNER)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+/** One app found on the device: its name, version and App ID (sidestore has no record of it to renew it). */
+function foundCard(d) {
+  return `<div class="appcard"><div class="appcard-top">${iconHtml(d)}<div class="grow">
+    <div class="ell appcard-name">${esc(d.name)}</div><div class="ell muted small">${esc(d.version || "–")}</div>
+    <div class="ell muted small">${esc(d.bundle_id)}</div></div></div>
+    <div class="appcard-foot"><span class="chip">Already installed · not sidestore's</span></div></div>`;
+}
 function myAppsView() {
   const list = (S.installed || []).slice().sort((a, b) => a.name.localeCompare(b.name));
+  const found = detectedApps();
   const apps = list.map((i) => {
     const left = timeLeft(i.expires);
     return `<div class="appcard"><div class="appcard-top">${iconHtml(i)}<div class="grow">
@@ -1269,9 +1308,12 @@ function myAppsView() {
   const n = (S.updates || []).length + (S.self_update ? 1 : 0);
   return `<div class="wrap">
     ${header("My Apps", `<button class="pill quiet" onclick="openSheet({kind:'updates'})">Updates${n ? `<span class="badge">${n}</span>` : ""}</button>
-      ${list.length ? `<button class="pill" onclick="act('refresh_all')">Refresh all</button>` : ""}`, true)}
+      ${list.length ? `<button class="pill" onclick="act('refresh_all')">Refresh all</button>` : ""}
+      <button class="plus" onclick="pickIpa()" aria-label="Add IPA" title="Add IPA">+</button>`, true)}
     ${apps || `<div class="card"><div class="empty">Apps you install from sidestore appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div></div>`}
     ${freeTeam() ? `<div class="small muted" style="text-align:center;margin-bottom:6px">A free Apple ID can have 3 of these apps at a time. sidestore itself runs in ${APP} and does not count.</div>` : ""}
+    ${found.length ? `<h2>On this device</h2>${found.map(foundCard).join("")}
+      <div class="small muted" style="text-align:center;margin-bottom:6px">Detected in the device's app list. Install it from sidestore to renew it.</div>` : ""}
     ${appIdsHtml()}
   </div>`;
 }
@@ -1898,6 +1940,7 @@ function retry() {
 function render() {
   if (!S) return;
   applyTheme();
+  document.body.dataset.tab = tab;   // Settings' purple, see the stylesheet
   const root = $("#root"), tabs = $("#tabs");
   const setup = needsSetup();
   // Leave a form alone while someone types in it.
