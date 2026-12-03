@@ -1,8 +1,9 @@
 #!/bin/sh
-# sidestorewasm: BariStore's store, installed the way BariStore installs it in
-# rootshell (docs/install.sh, v1.2.3 — the last build that runs there: 1.0.17
-# took the WebAssembly runtime out of rootshell's shell, and 1.2.4 moved to
-# a-Shell). MIT, baristore.wasm 4.3 MB, by barismd.
+# sidestorewasm: the store rootshell runs, named sidestore. It is BariStore
+# 1.2.3 — the last build rootshell runs (1.0.17 took the WebAssembly runtime
+# out of its shell; 1.2.4 moved to a-Shell) — with its own name replaced by
+# "sidestore", letter for letter, so its splash and page read sidestore. MIT,
+# by barismd; the program is in this repository (sidestore.wasm, 4.3 MB).
 #
 #   sh -c "$(curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh)"
 #
@@ -31,7 +32,7 @@ cd ~ || exit 1
 
 DIR=${SIDESTORE_DIR:-$HOME/bin}
 WASM=$DIR/sidestore.wasm
-URL=https://github.com/barismd/BariStore/releases/download/v1.2.3/baristore.wasm
+URL=https://raw.githubusercontent.com/prsevend/sidestorewasm/main/sidestore.wasm
 SIZE=4301110
 RC=$HOME/.rootshellrc
 
@@ -94,19 +95,13 @@ chmod 755 "$WASM" 2>/dev/null
 check=$(sidestore.wasm --version 2>&1) || check=
 case $check in
   '' | *'not found'* | *'No such'* | *'denied'* | *'disabled'* | *'Exec format'*)
-    trouble "This shell doesn't run sidestore.wasm. BariStore needs rootshell 1.0.16 build 177 or newer (it says 'update rootshell first' otherwise), and 1.0.17 took the WebAssembly runtime out of its shell: use a 1.0.16 rootshell, or open BariStore's page in a-Shell (free): curl -fsSL https://barismd.github.io/BariStore/install.sh | sh"
+    trouble "This shell doesn't run sidestore.wasm: it needs rootshell 1.0.16 build 177 or newer, and 1.0.17 took the WebAssembly runtime out of its shell: update rootshell to a build that runs WebAssembly, and run the line again."
     ;;
 esac
-# Its answer is "baristore 1.2.3": the name is BariStore's own, so this
-# line says only that the program runs; the store prints its version next.
+# Its answer is "sidestore 1.2.3": the program runs. (Its own `install`
+# step is not run: it would write a second command in the startup file,
+# and this line writes the only one.)
 step ✓ '1;32' "sidestore.wasm runs"
-
-# The program's own `install` (the install line's step, not for typing):
-# it writes BariStore's `baristore` command in the startup file, and
-# reports 1.2.4 as the published build — that one is a-Shell's, not a
-# rootshell build. Both are BariStore's names; this line prints and keeps
-# only `sidestore`, so its words are kept out of here.
-_setup=$(sidestore.wasm install 2>&1) || trouble "sidestore.wasm install failed: ${_setup:-run the line again.}"
 
 # ~/.rootshellrc, as BariStore writes its own command there: one line, so
 # rootshell's line-by-line fallback reads it too; `--join` first, so a store

@@ -34,12 +34,18 @@ One command, from anywhere on the device:
 sh -c "$(curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh)"
 ```
 
-That is BariStore's own program: the last build rootshell runs (MIT,
-`baristore.wasm` v1.2.3, 4.3 MB; 1.2.4 is the a-Shell one). Its page
-is WebAssembly, and rootshell used to run these: the program serves the page on
-this iPhone's loopback and Safari opens it. Nothing else can do that in rootshell
-— the shell ships no `python3`, no `busybox httpd` and no `sh` for a script — so
-this install copies BariStore rather than pretending a shell script could serve a
+It is BariStore 1.2.3 — the last build rootshell runs (MIT, 4.3 MB; 1.2.4 moved
+to a-Shell) — with its own name replaced by `sidestore`, letter for letter:
+`BariStore` and `sidestore` are both nine bytes, so the replacement keeps every
+length and offset the same. That is why the program's own splash reads
+`sidestore 1.2.3` and `▶ Open sidestore`, and why its page's title does too.
+The program is in this repository, `sidestore.wasm`, and the line downloads it
+from there.
+
+Its page is WebAssembly, and rootshell used to run these: the program serves the
+page on this iPhone's loopback and Safari opens it. Nothing else can do that —
+the shell ships no `python3`, no `busybox httpd` and no `sh` for a script — so
+this install runs the program rather than pretending a shell script could serve a
 page there.
 
 One thing changed under it: **rootshell 1.0.17, build 184 (2026-11-28), took the
@@ -56,15 +62,7 @@ opens the store as described below.
 It follows BariStore's own rootshell installer, line by line. It downloads the
 program into `~/bin` as `sidestore.wasm` (override with `SIDESTORE_DIR=/some/path`),
 where rootshell looks for commands and where the bare name `sidestore.wasm`
-resolves; it checks the byte count, and runs the program's own `install` step.
-
-That step is BariStore's, so it writes BariStore's `baristore` command in the
-startup file and reports v1.2.4 as the published build. Neither is kept: this
-line captures the step's words, and removes BariStore's block from the startup
-file (it re-writes the file keeping only the lines outside both blocks), so the
-command here is `sidestore` and only `sidestore`. v1.2.4 is the a-Shell build,
-so the pinned v1.2.3 is the newest one rootshell can run — that is why the
-program calls it "not the published build".
+resolves; and it checks the byte count.
 
 Then it writes `sidestore` there the way BariStore writes its own command — one
 line, so rootshell's line-by-line fallback reads it too:
@@ -87,11 +85,10 @@ Then it sources the startup file and runs `sidestore`: the store is served and
 opens in Safari, and quits by itself when it is idle, with ⏻ on its page or with
 Ctrl-C.
 
-Every line this install prints says `sidestore`. The splash the store prints when
-it starts — `BariStore 1.2.3`, `▶ Open BariStore` — is the program's own compiled
-text, like the store page itself: renaming it means rebuilding BariStore, which
-needs a Rust toolchain and the `wasm32-wasip1` target; this repository has
-neither, so the splash keeps BariStore's name.
+Every line says `sidestore`: the install's steps, the store's own splash and its
+page. Only the lower-case names inside the program stay as BariStore's — the
+state folder `~/.baristore`, which the program reads and writes — because those
+are its own file names, not words it prints.
 
 BariStore's page is compiled into that program, so the page in this repository
 (the SideStore-styled one described below) is not what the command opens: it is
