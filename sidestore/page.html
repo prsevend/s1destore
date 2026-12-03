@@ -262,6 +262,35 @@ nav.tabs svg { width: 25px; height: 25px; margin-bottom: 2px; }
 .view-enter > .wrap { animation: rise .4s var(--spring); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+/* Browse, as SideStore draws it: shelves of app cards that scroll sideways, one per source, the app's name
+   under its icon and GET under that. */
+.scard { flex: none; width: 148px; background: var(--card); border-radius: 22px; padding: 12px; display: flex;
+  flex-direction: column; cursor: pointer; transition: transform .2s var(--spring);
+  box-shadow: var(--shadow), inset 0 0 0 .5px color-mix(in srgb, var(--line) 70%, transparent); }
+.scard:active { transform: scale(.97); }
+.scard .icon { width: 76px; height: 76px; border-radius: 20px; font-size: 30px; margin-bottom: 8px; }
+.scard-name { font-weight: 600; font-size: 15px; margin-top: 2px; }
+.scard-sub { font-size: 12px; }
+.scard .pill { align-self: flex-start; margin-top: 10px; padding: 4px 16px; font-size: 13px; font-weight: 700; }
+.shelf-head { display: flex; align-items: baseline; gap: 10px; margin: 22px 0 10px; }
+.shelf-head h2 { margin: 0; flex: 1; font-size: 20px; }
+.shelf { display: flex; gap: 12px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px;
+  scroll-snap-type: x proximity; scrollbar-width: none; }
+.shelf::-webkit-scrollbar { display: none; }
+.shelf > * { scroll-snap-align: start; }
+/* My Apps, as SideStore: a card per app, its icon and days left, Refresh under them. */
+.appcard { background: var(--card); border-radius: 22px; padding: 14px; margin-bottom: 10px;
+  box-shadow: var(--shadow), inset 0 0 0 .5px color-mix(in srgb, var(--line) 70%, transparent); }
+.appcard-top { display: flex; align-items: center; gap: 12px; }
+.appcard-name { font-weight: 600; font-size: 16px; }
+.appcard-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px;
+  border-top: .5px solid var(--line); }
+.appcard-foot .pill { padding: 5px 16px; font-size: 14px; }
+/* Settings: sidestore at the top, as SideStore's account header. */
+.prof { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 22px; padding: 14px;
+  margin: 6px 0 18px; box-shadow: var(--shadow), inset 0 0 0 .5px color-mix(in srgb, var(--line) 70%, transparent); }
+.prof img { width: 56px; height: 56px; border-radius: 14px; flex: none; }
+.prof-name { font-weight: 700; font-size: 17px; }
 </style>
 </head>
 <body>
@@ -775,12 +804,17 @@ function shotUrl(u, size) { return "icon?s=" + size + "&u=" + encodeURIComponent
 function getButton(a) {
   return `<button class="pill" data-key="${esc(a.key)}" onclick="event.stopPropagation();openApp(this.dataset.key)">${isInstalled(a) ? "VIEW" : "GET"}</button>`;
 }
-function tile(a) {
-  const text = shortText(a);
-  return `<div class="tile" data-key="${esc(a.key)}" onclick="openApp(this.dataset.key)">
-    <div class="body"><div class="head">${iconHtml(a)}<div class="grow"><div class="ell" style="font-weight:600">${esc(a.name)}</div>
-      <div class="ell muted small">${esc(a.developer || versionsLabel(a))}</div></div></div>
-      ${text ? `<div class="desc">${esc(text)}</div>` : ""}${getButton(a)}</div></div>`;
+/** The shelf an app sits on: its source's name, as SideStore groups Browse by source. */
+function sourceOf(a) { return (a.versions && a.versions[0] && a.versions[0].source) || "Apps"; }
+/** One of SideStore's app cards: the icon, the name, the developer, GET. */
+function scard(a) {
+  return `<div class="scard" data-key="${esc(a.key)}" onclick="openApp(this.dataset.key)">
+    ${iconHtml(a)}<div class="ell scard-name">${esc(a.name)}</div>
+    <div class="ell muted scard-sub">${esc(a.developer || versionsLabel(a))}</div>${getButton(a)}</div>`;
+}
+/** A shelf: its title, then its cards scrolling sideways. */
+function shelf(title, apps) {
+  return `<div class="shelf-head"><h2>${esc(title)}</h2></div><div class="shelf">${apps.map(scard).join("")}</div>`;
 }
 function heroRow(a) {
   return `<div data-key="${esc(a.key)}" onclick="openApp(this.dataset.key)" style="cursor:pointer">
@@ -792,7 +826,7 @@ function featuredView() {
   const present = new Set(C.apps.map(categoryOf));
   const chips = [["", "All"], ...CATEGORIES.filter(([k]) => present.has(k))];
   return `<div class="wrap">
-    ${header("Browse", `<button class="pill quiet" onclick="pickIpa()">Add IPA</button><button class="pill quiet" onclick="openSheet({kind:'sources'})">Sources</button>`)}
+    ${header("Browse", `<button class="pill quiet" onclick="pickIpa()">Add IPA</button><button class="pill quiet" onclick="openSheet({kind:'sources'})">Sources</button>`, true)}
     <input class="search" type="search" placeholder="Search apps" value="${esc(query)}" oninput="query=this.value;renderList()">
     <div class="cats">${chips.map(([k, l]) => `<button class="cat ${category === k ? "on" : ""}" data-c="${k}" onclick="pickCategory(this.dataset.c)">${l}</button>`).join("")}</div>
     <div id="list">${listHtml()}</div>
@@ -814,11 +848,11 @@ function showMore() {
   const more = $("#more");
   if (!more) return;
   moreObserver.unobserve(more);
-  const apps = listedApps();
-  const next = apps.slice(shown, shown + BATCH);
   shown += BATCH;
-  more.previousElementSibling.insertAdjacentHTML("beforeend", next.map(tile).join(""));
-  if (shown >= apps.length) more.remove();
+  const list = $("#list");
+  if (!list) return;
+  list.innerHTML = listHtml();
+  hydrate(list);
   const root = $("#root");
   if (tab === "featured" && !needsSetup()) root.dataset.html = featuredView();
   hydrate(root);
@@ -827,15 +861,29 @@ function pickCategory(c) { category = c; shown = BATCH; render(); }
 function listHtml() {
   const searching = query.trim() !== "";
   const apps = listedApps();
-  // Recommended until it is installed.
-  const recommended = searching || category ? [] : C.apps.filter((a) => a.recommended && !isInstalled(a));
-  const title = searching ? "Results" : category ? CATEGORIES.find(([k]) => k === category)[1] : "All apps";
+  const batch = apps.slice(0, shown);
   // The errors of the fetch that ended, not while a new one runs.
   const errors = C.refreshing ? [] : C.sources.filter((s) => s.error);
-  return `${recommended.length ? `<h2>Recommended</h2><div class="hero">${recommended.map(heroRow).join("")}</div>` : ""}
-    <h2>${title} ${C.refreshing ? '<span class="muted small">updating…</span>' : ""}</h2>
-    ${apps.length ? `<div class="grid">${apps.slice(0, shown).map(tile).join("")}</div>${apps.length > shown ? '<div id="more" class="more"><span class="spin"></span></div>' : ""}`
-      : `<div class="card"><div class="empty">${C.refreshing ? "Loading sources…" : "No apps match."}</div></div>`}
+  let out = "";
+  if (searching) {
+    out = batch.length ? shelf("Results", batch) : `<div class="card"><div class="empty">No apps match.</div></div>`;
+  } else {
+    // Featured: what the catalog marks recommended, until it is installed.
+    const featured = C.apps.filter((a) => a.recommended && !isInstalled(a) && matches(a)
+      && (!category || categoryOf(a) === category));
+    const shownInFeatured = new Set(featured.map((a) => a.key));
+    const shelves = new Map();
+    for (const a of batch) {
+      if (shownInFeatured.has(a.key)) continue;   // it is already on Featured
+      const name = category ? CATEGORIES.find(([k]) => k === category)[1] : sourceOf(a);
+      if (!shelves.has(name)) shelves.set(name, []);
+      shelves.get(name).push(a);
+    }
+    out = (featured.length ? shelf("Featured", featured) : "")
+      + [...shelves].map(([name, list]) => shelf(name, list)).join("");
+    if (!out) out = `<div class="card"><div class="empty">${C.refreshing ? "Loading sources…" : "No apps match."}</div></div>`;
+  }
+  return `${out}${apps.length > shown ? '<div id="more" class="more"><span class="spin"></span></div>' : ""}
     ${errors.length ? `<div class="notice small">${errors.map((s) => `${esc(s.name)}: ${esc(s.error)}`).join("<br>")}</div>` : ""}`;
 }
 function renderList() { shown = BATCH; const l = $("#list"); if (l) { l.innerHTML = listHtml(); hydrate(l); } }
@@ -1212,17 +1260,17 @@ function myAppsView() {
   const list = (S.installed || []).slice().sort((a, b) => a.name.localeCompare(b.name));
   const apps = list.map((i) => {
     const left = timeLeft(i.expires);
-    return `<div class="row">${iconHtml(i)}<div class="grow"><div class="ell" style="font-weight:600">${esc(i.name)}</div>
-      <div class="ell muted small">${esc(i.version)}</div>
+    return `<div class="appcard"><div class="appcard-top">${iconHtml(i)}<div class="grow">
+      <div class="ell appcard-name">${esc(i.name)}</div><div class="ell muted small">${esc(i.version)}</div>
       ${left ? `<div class="ell left ${left.cls}">${left.short}</div>` : ""}</div>
-      <button class="pill" data-id="${esc(i.bundle_id)}" data-name="${esc(i.name)}" onclick="act('refresh',{bundle_id:this.dataset.id,name:this.dataset.name})">Refresh</button>
-      <button class="pill quiet" data-id="${esc(i.bundle_id)}" onclick="openSheet({kind:'appmenu',id:this.dataset.id})" aria-label="More">•••</button></div>`;
+      <button class="pill quiet" data-id="${esc(i.bundle_id)}" onclick="openSheet({kind:'appmenu',id:this.dataset.id})" aria-label="More">•••</button></div>
+      <div class="appcard-foot"><button class="pill" data-id="${esc(i.bundle_id)}" data-name="${esc(i.name)}" onclick="act('refresh',{bundle_id:this.dataset.id,name:this.dataset.name})">Refresh</button></div></div>`;
   }).join("");
   const n = (S.updates || []).length + (S.self_update ? 1 : 0);
   return `<div class="wrap">
     ${header("My Apps", `<button class="pill quiet" onclick="openSheet({kind:'updates'})">Updates${n ? `<span class="badge">${n}</span>` : ""}</button>
       ${list.length ? `<button class="pill" onclick="act('refresh_all')">Refresh all</button>` : ""}`, true)}
-    <div class="card">${apps || `<div class="empty">Apps you install from sidestore appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div>`}</div>
+    ${apps || `<div class="card"><div class="empty">Apps you install from sidestore appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div></div>`}
     ${freeTeam() ? `<div class="small muted" style="text-align:center;margin-bottom:6px">A free Apple ID can have 3 of these apps at a time. sidestore itself runs in ${APP} and does not count.</div>` : ""}
     ${appIdsHtml()}
   </div>`;
@@ -1369,6 +1417,8 @@ function optionsView() {
       <div class="muted small ell" style="max-width:55%">${esc(set.anisette ? set.anisette.replace(/^https?:\/\//, "") : "Automatic")}</div></div>`;
   return `<div class="wrap">
     ${header("Settings", "", true)}
+    <div class="prof"><img src="logo.png" alt="sidestore"><div class="grow"><div class="prof-name">sidestore</div>
+      <div class="muted small">${esc(st.signed_in ? st.email : st.enterprise ? st.enterprise.team_name : "Not signed in")}</div></div></div>
     <h2>Apple ID</h2>
     <div class="card">${st.enterprise ? `<div class="row"><div class="grow"><div class="ell">${esc(st.enterprise.team_name)}</div>
         <div class="muted small">Enterprise certificate${st.enterprise.app_id.endsWith("*") ? "" : " · one app"} · until ${esc(dateText(st.enterprise.expires, true))}</div></div></div>
