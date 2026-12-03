@@ -17,12 +17,57 @@
 
 set -u
 
+VERSION=1.2
 PORT=${SIDESTORE_PORT:-8787}
 OPEN=1
 CMD=serve
 
 say() { printf '%s\n' "$*"; }
 err() { printf 'sidestore: %s\n' "$*" >&2; }
+
+# siboot's screen: colour, the marks and a clickable link on a terminal only.
+# NO_COLOR or a dumb terminal keeps plain lines, and a piped run stays free
+# of escape sequences.
+FANCY=
+if [ -t 1 ] && [ "${TERM:-}" != dumb ] && [ -z "${NO_COLOR:-}" ]; then
+  FANCY=1
+fi
+BOLD= DIM= GREEN= RESET=
+if [ -n "$FANCY" ]; then
+  BOLD=$(printf '\033[1m')
+  DIM=$(printf '\033[2m')
+  GREEN=$(printf '\033[32m')
+  RESET=$(printf '\033[0m')
+fi
+
+# "  ✓ the line": siboot puts a coloured mark in front of each step.
+mark() {  # $1 mark, $2 colour, $3 text
+  if [ -z "$FANCY" ]; then
+    say "$3"
+    return 0
+  fi
+  printf '\r\033[2K  \033[%sm%s\033[0m %s\n' "$2" "$1" "$3"
+}
+ok() { mark ✓ '1;32' "$1"; }
+warn() { mark ▲ '1;33' "$1"; }
+fail() { mark ✗ '1;31' "$1" >&2; exit 1; }
+
+# siboot's start screen: the name and version, the author, then the page's
+# link with the hint that says how to open it by hand.
+header() {
+  say "${BOLD}sidestore $VERSION${RESET}"
+  say "${DIM}an app by prsevend${RESET}"
+}
+
+open_link() {
+  if [ -n "$FANCY" ]; then
+    printf '%s▶%s %s\033]8;;%s\033\\Open sidestore\033]8;;\033\\%s\n' \
+      "$GREEN" "$RESET" "$BOLD" "$URL" "$RESET"
+  else
+    say "▶ Open sidestore"
+  fi
+  say "${DIM}(no Safari? touch and hold it)${RESET}"
+}
 
 usage() {
   cat <<'EOF'
@@ -118,7 +163,6 @@ open_url() {
       "$_o" "$1" >/dev/null 2>&1 && return 0
     fi
   done
-  say "open this in Safari: $1"
 }
 
 port_open() {
@@ -189,10 +233,10 @@ case $CMD in
       printf '%s\n' "$_end"
     } > "$_rc" 2>/dev/null; then
       _hooked=1
-      say "installed command: sidestore (in $_rc)"
+      ok "sidestore command set up (in $_rc)"
     else
       _hooked=0
-      err "could not write $_rc"
+      warn "couldn't write $_rc"
     fi
 
     # Best effort for shells that do not read ~/.rootshellrc: a symlink in an
@@ -213,38 +257,45 @@ case $CMD in
     fi
     if [ -n "$_target" ]; then
       if [ -e "$_target" ] && [ "$_target" -ef "$SELF" ]; then
-        say "already linked at $_target"
+        ok "already linked at $_target"
       else
         ln -sf "$SELF" "$_target" 2>/dev/null || cp "$SELF" "$_target"
         chmod +x "$_target" 2>/dev/null
-        say "linked: $_target -> $SELF"
+        ok "linked: $_target -> $SELF"
       fi
       _bindir=${_target%/*}
       case ":$PATH:" in
         *":$_bindir:"*) ;;
         *)
-          say "note: $_bindir is not on PATH"
+          warn "$_bindir is not on PATH"
           for _rc2 in "$HOME/.profile" "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.zshrc"; do
             [ -f "$_rc2" ] || touch "$_rc2" 2>/dev/null || continue
             grep -q "sidestorewasm" "$_rc2" 2>/dev/null && continue
             printf '\nexport PATH="%s:$PATH"\n' "$_bindir" >> "$_rc2" 2>/dev/null
-            say "added $_bindir to PATH in $_rc2"
+            ok "added $_bindir to PATH in $_rc2"
           done
           ;;
       esac
     fi
     if [ "$_hooked" = 0 ] && [ -z "$_target" ]; then
-      err "could not set up the sidestore command (no writable ~/.rootshellrc or bin directory)"
-      exit 1
+      fail "couldn't set up the sidestore command (no writable ~/.rootshellrc or bin directory)"
     fi
+    say ""
+    header
+    say ""
+    say "Type sidestore and press Return to serve"
+    say "this folder on this iPhone."
     ;;
 
   serve)
     if _pid=$(running_pid); then
-      say "already serving (pid $_pid) at $URL"
+      say "${BOLD}sidestore is serving already.${RESET}"
+      open_link
       [ "$OPEN" = 1 ] && open_url "$URL"
       exit 0
     fi
+    header
+    say ""
     if port_open "$PORT"; then
       err "port $PORT is already in use by something else"
       exit 1
@@ -305,8 +356,12 @@ PY
 
     printf '%s\n' "$SRV" >"$PIDFILE"
     trap 'kill "$SRV" 2>/dev/null; rm -f "$PIDFILE"' EXIT INT TERM HUP
-    say "sidestore: serving $SITE_DIR at $URL"
     [ "$OPEN" = 1 ] && open_url "$URL"
+    open_link
+    say ""
+    say "sidestore runs in this tab. It quits"
+    say "${DIM}with Ctrl-C, or with sidestore stop.${RESET}"
+    say "${DIM}$URL${RESET}"
     wait "$SRV"
     ;;
 esac

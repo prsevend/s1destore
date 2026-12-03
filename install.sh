@@ -28,44 +28,69 @@ assets/icons/dolphinos.png assets/icons/ish.png assets/icons/kodi.png
 assets/icons/livecontainer.png assets/icons/ppsspp.png assets/icons/provenance.png
 assets/icons/sidestore.png assets/icons/utmse.png"
 
-say() { printf '%s\n' "$*"; }
-err() { printf 'install: %s\n' "$*" >&2; }
-
-say "sidestorewasm $VERSION"
-say "Installing into $DIR"
-
-if ! mkdir -p "$DIR/css" "$DIR/js" "$DIR/assets/icons" 2>/dev/null; then
-  err "Cannot write in $DIR."
-  err "Run the same line with sudo, or set SIDESTORE_DIR to a writable folder."
-  exit 1
+# siboot's install screen: a coloured ✓ (or ▲, ✗) in front of each line,
+# with the line redrawn in place. NO_COLOR or a dumb terminal keeps the
+# lines plain, and a piped run gets no escape sequences.
+FANCY=
+if [ -t 1 ] && [ "${TERM:-}" != dumb ] && [ -z "${NO_COLOR:-}" ]; then
+  FANCY=1
 fi
 
+step() {  # $1 mark, $2 colour, $3 text
+  if [ -z "$FANCY" ]; then
+    printf '%s\n' "$3"
+    return 0
+  fi
+  printf '\r\033[2K  \033[%sm%s\033[0m %s\n' "$2" "$1" "$3"
+}
+trouble() { step ✗ '1;31' "$1" >&2; exit 1; }
+
+# The one line that redraws while the files arrive, as siboot's bar does.
+progress() {
+  [ -n "$FANCY" ] || return 0
+  printf '\r\033[2K  \033[2m%s\033[0m' "$1"
+}
+
+shown=$DIR
+case $shown in
+  "$HOME"/*) shown="~/${shown#"$HOME"/}" ;;
+esac
+
+total=0
 for file in $FILES; do
+  total=$((total + 1))
+done
+
+if ! mkdir -p "$DIR/css" "$DIR/js" "$DIR/assets/icons" 2>/dev/null; then
+  trouble "Can't write in $shown: run the line with sudo, or set SIDESTORE_DIR to a writable folder."
+fi
+
+n=0
+mirror=
+for file in $FILES; do
+  n=$((n + 1))
+  progress "Downloading sidestorewasm $n/$total  $file"
   if curl -fsSL -o "$DIR/$file" "$RAW/$file" 2>/dev/null; then
-    say "  $file"
+    :
   elif curl -fsSL -o "$DIR/$file" "$CDN/$file" 2>/dev/null; then
-    say "  $file (jsDelivr)"
+    mirror=" from jsDelivr"
   else
-    err "Could not download $file. Check the connection and run the line again."
-    exit 1
+    trouble "Couldn't download $file: check the connection and run the line again."
   fi
 done
 
 chmod 755 "$DIR/sidestore"
+step ✓ '1;32' "sidestorewasm $VERSION downloaded$mirror into $shown ($total files)"
 
 # Source the launcher instead of starting a new shell: some iOS shells ship
 # no sh/dash to run a script file, and `sh` may be a wrapper for a missing
 # dash. Sourcing uses the shell that is already running this installer.
 if ( SIDESTORE_SELF="$DIR/sidestore"; set -- install; . "$DIR/sidestore" ); then
-  say ""
-  say "Installed. Type sidestore and press Return to open the store."
   # rootshell reads ~/.rootshellrc when it starts a tab; sourcing it here also
   # puts the new function in this tab, so the next line typed works.
   if [ -f "$HOME/.rootshellrc" ]; then
     . "$HOME/.rootshellrc" 2>/dev/null || true
   fi
 else
-  err "The page is in $DIR, but the sidestore command was not linked."
-  err "Try: . $DIR/sidestore install"
-  exit 1
+  trouble "The page is in $shown, but the sidestore command wasn't set up: run . $DIR/sidestore install"
 fi
