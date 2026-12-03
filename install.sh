@@ -81,6 +81,12 @@ else
     rm -f "$WASM.part"
     trouble "The download stopped before the end ($got of $SIZE bytes): run the line again."
   fi
+  # The same byte count can still be the older program (a cache serves an
+  # install line from before this build): the renamed one says its name.
+  if ! grep -q 'sidestore 1.2.3' "$WASM.part" 2>/dev/null; then
+    rm -f "$WASM.part"
+    trouble "That download is the older program, still cached: run the line again in five minutes."
+  fi
   mv "$WASM.part" "$WASM" || trouble "Could not put sidestore.wasm in $shown."
   step ✓ '1;32' "sidestore.wasm downloaded into $shown (4.3 MB)"
 fi
