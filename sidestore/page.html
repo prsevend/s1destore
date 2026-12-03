@@ -49,22 +49,29 @@ select.pick { appearance: none; -webkit-appearance: none; font: inherit; font-si
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 html, body { margin: 0; background: var(--bg); color: var(--text);
-  font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+  font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 body.locked { overflow: hidden; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 input { font: inherit; font-size: max(16px, 1em); color: var(--text); }
 .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; }
-header.top { padding: calc(14px + env(safe-area-inset-top)) 0 8px; display: flex; align-items: center; gap: 12px; }
-header.top img { width: 40px; height: 40px; }
-header.top h1 { flex: 1; min-width: 0; }
+header.top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; min-height: 44px;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--card) 88%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px);
+  border-bottom: .5px solid var(--line); }
+header.top img { width: 28px; height: 28px; border-radius: 8px; flex: none; }
+header.top .nav-title { position: absolute; left: 0; right: 0; bottom: 10px; margin: 0; text-align: center;
+  font-size: 17px; font-weight: 600; letter-spacing: -.01em; pointer-events: none; }
+header.top .grow, header.top .pill, header.top .gear { position: relative; z-index: 1; }
+header.top.large { position: static; min-height: 0; padding: calc(10px + env(safe-area-inset-top)) 16px 6px;
+  background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 0; }
+header.top.large .large-title { font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -.026em; }
 header.top .pill { padding: 6px 12px; font-size: 14px; }
-header.top img { border-radius: 11px; }
-header.top h1 { background: linear-gradient(100deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #FF8AE2));
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+header.top .nav-title { color: var(--text); }
 h1.large { margin: 2px 0 10px; }
-h1 { font-size: 30px; letter-spacing: -.02em; margin: 0; }
-h2 { font-size: 20px; margin: 24px 0 10px; letter-spacing: -.01em; }
+h1 { font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -.026em; margin: 0; }
+h2 { font-size: 22px; font-weight: 700; margin: 24px 0 10px; letter-spacing: -.02em; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .card { background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 4px 16px; margin-bottom: 12px; }
@@ -161,7 +168,7 @@ details summary { color: var(--accent); font-weight: 600; padding: 12px 0; curso
   background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 30;
   width: max-content; max-width: calc(100% - 32px); box-shadow: 0 6px 20px rgba(0,0,0,.25); animation: fade .2s; }
 a { color: var(--accent); }
-/* Featured: categories, a two-column grid of tiles, screenshots. */
+/* Browse: categories, a two-column grid of tiles, screenshots. */
 .cats { display: flex; gap: 8px; overflow-x: auto; margin: 12px -16px 0; padding: 0 16px 2px; scrollbar-width: none; }
 .cats::-webkit-scrollbar { display: none; }
 .cat { flex: none; padding: 7px 14px; border-radius: 999px; background: var(--chip); font-size: 14px; font-weight: 600; }
@@ -211,7 +218,7 @@ input.picker { position: fixed; left: -9999px; top: 0; opacity: 0; }
   --glass-shade: 0 10px 32px rgba(74,10,116,.20), 0 1px 3px rgba(74,10,116,.10); --spring: cubic-bezier(.2,.9,.25,1.12); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --glass-edge: rgba(255,255,255,.14); --glass-shade: 0 10px 32px rgba(0,0,0,.55); } }
 :root[data-theme="dark"] { --glass-edge: rgba(255,255,255,.14); --glass-shade: 0 10px 32px rgba(0,0,0,.55); }
-body { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+body { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
 .card, .tile { border-radius: 22px; }
 .card, .tile { box-shadow: var(--shadow), inset 0 0 0 .5px color-mix(in srgb, var(--line) 70%, transparent); }
 .hero { border-radius: 26px; box-shadow: 0 14px 34px rgba(110,15,175,.30), inset 0 1px 0 rgba(255,255,255,.22); }
@@ -225,24 +232,17 @@ body { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
 .seg { border-radius: 999px; padding: 3px; }
 .seg button { border-radius: 999px; }
 .search, .field { border-radius: 14px; }
-nav.tabs { left: 50%; right: auto; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-  width: min(420px, calc(100% - 32px)); padding: 6px; border: 0; border-radius: 999px; background: var(--glass);
-  backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%);
-  box-shadow: var(--glass-shade), inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-edge); justify-content: space-between; }
-nav.tabs button { flex: 1; position: relative; z-index: 1; padding: 6px 0 5px; border-radius: 999px; transition: color .3s; }
-nav.tabs button:active svg { transform: scale(.9); }
-nav.tabs svg { transition: transform .2s var(--spring); }
-/* The lens only slides; its look is a layer inside it, which grows while it is held (a scale on the lens itself
-   would scale its slide too: it overran the bar's right end, owner, alpha.3). */
-nav.tabs .lens { position: absolute; top: 6px; bottom: 6px; left: 0; width: 0; pointer-events: none;
-  transition: transform .5s var(--spring), width .5s var(--spring); }
-nav.tabs .lens::before { content: ""; position: absolute; inset: 0; border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--accent) 28%, transparent);
-  transition: transform .3s var(--spring), background-color .2s; }
-nav.tabs { touch-action: none; user-select: none; -webkit-user-select: none; }
-/* Held and slid, the lens follows the finger, a little bigger, as iOS 26's does. */
-nav.tabs.dragging .lens { transition: none; will-change: transform; }
-nav.tabs.dragging .lens::before { transform: scale(1.06); background-color: color-mix(in srgb, var(--accent) 20%, transparent); }
+/* SideStore's TabBarController: a bar across the bottom, a hairline, a blur, and a tab a third (or a quarter). */
+nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; transform: none; width: auto; gap: 0;
+  height: calc(50px + env(safe-area-inset-bottom)); padding: 0 0 env(safe-area-inset-bottom);
+  border: 0; border-top: .5px solid var(--line); border-radius: 0;
+  background: color-mix(in srgb, var(--card) 92%, transparent); box-shadow: none;
+  backdrop-filter: saturate(180%) blur(24px); -webkit-backdrop-filter: saturate(180%) blur(24px); justify-content: space-between; }
+nav.tabs button { flex: 1 1 0; position: relative; z-index: 1; padding: 0; border-radius: 0; gap: 2px;
+  font-size: 10px; letter-spacing: .01em; color: var(--muted); transition: color .15s ease, transform .12s ease; }
+nav.tabs button.on { color: var(--accent); }
+nav.tabs button:active { transform: scale(.94); }
+nav.tabs svg { width: 25px; height: 25px; margin-bottom: 2px; }
 .sheet-bg { background: rgba(0,0,0,.3); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
   padding: calc(28px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom)); }
 .sheet { border-radius: 30px; background: color-mix(in srgb, var(--raised) 86%, transparent);
@@ -256,7 +256,7 @@ nav.tabs.dragging .lens::before { transform: scale(1.06); background-color: colo
 .sheet-head, .sheet-foot { border-color: color-mix(in srgb, var(--line) 55%, transparent); }
 .sheet-foot { padding-bottom: 14px; }
 .toast { border-radius: 999px; padding: 10px 18px; background: color-mix(in srgb, var(--text) 80%, transparent);
-  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); bottom: calc(104px + env(safe-area-inset-bottom));
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); bottom: calc(66px + env(safe-area-inset-bottom));
   animation: pop .4s var(--spring); }
 @keyframes pop { from { opacity: 0; transform: translate(-50%, 12px) scale(.92); } }
 .view-enter > .wrap { animation: rise .4s var(--spring); }
@@ -327,7 +327,7 @@ function pic(url, dropBox) {
 }
 /** A few pictures at a time, those near the screen first: sidestore makes each one ready on the device, and
  *  dozens at once only made every one of them slow. Icons have a wider lane of their own: they are small and made
- *  ready after each catalog refresh, and Featured's short tiles show many at once. */
+ *  ready after each catalog refresh, and Browse's short tiles show many at once. */
 const LANES = { icon: { max: 8, busy: 0, queue: [] }, shot: { max: 3, busy: 0, queue: [] } };
 const laneOf = (img) => img.closest(".icon") ? LANES.icon : LANES.shot;
 const picObserver = new IntersectionObserver((entries) => {
@@ -365,7 +365,7 @@ function loadPic(img, then) {
   setTimeout(() => done(img.complete && img.naturalWidth > 0), 30000);
   img.src = img.dataset.src;
 }
-/** Hands the new pictures in `root` to the loader, and watches Featured's "more" row. */
+/** Hands the new pictures in `root` to the loader, and watches Browse's "more" row. */
 function hydrate(root) {
   root.querySelectorAll("img[data-src]:not([data-seen])").forEach((i) => {
     i.dataset.seen = "1";
@@ -395,16 +395,19 @@ function dateText(unix, year) {
 function freeTeam() { return !S.setup.enterprise && S.setup.free !== false; }
 /** Apps that read sidestore's pairing file (install.rs reads_pairing_file). */
 const PAIRING_KINDS = ["sidestore", "altstore", "livecontainer+sidestore", "stikdebug"];
+/* SideStore's TabBarController icons: Browse, My Apps, Settings. */
 const tabIcons = {
-  featured: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6-4.6-4.1 6.1-.6z"/></svg>',
-  apps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
-  options: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  featured: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 12h5.2"/><path d="M8.8 12c3.4 0 3-6.2 7-6.2h1.6"/><path d="M8.8 12c3.4 0 3 6.2 7 6.2h1.6"/><path d="M14.6 3.4 17.6 5.8l-3 2.4"/><path d="M14.6 14.2l3 2.4-3 2.4"/></svg>',
+  apps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8.2A3.2 3.2 0 0 1 8.2 5h7.6A3.2 3.2 0 0 1 19 8.2v7.6a3.2 3.2 0 0 1-3.2 3.2H8.2A3.2 3.2 0 0 1 5 15.8z"/><path d="M9 19.6h6"/></svg>',
+  options: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.5 13.4a7.7 7.7 0 0 0 0-2.8l1.9-1.5-2-3.4-2.3.9a7.6 7.6 0 0 0-2.4-1.4L14.2 2.6h-4.4l-.5 2.6a7.6 7.6 0 0 0-2.4 1.4l-2.3-.9-2 3.4 1.9 1.5a7.7 7.7 0 0 0 0 2.8l-1.9 1.5 2 3.4 2.3-.9a7.6 7.6 0 0 0 2.4 1.4l.5 2.6h4.4l.5-2.6a7.6 7.6 0 0 0 2.4-1.4l2.3.9 2-3.4z"/></svg>',
 };
 const GEAR = tabIcons.options;
 /** The logo and the title; with buttons, they take the top row (as iOS's toolbars) and the title goes under them. */
-function header(title, extra = "") {
-  return extra ? `<header class="top"><img src="logo.png" alt=""><div class="grow"></div>${extra}</header><h1 class="large">${title}</h1>`
-    : `<header class="top"><img src="logo.png" alt=""><h1>${title}</h1></header>`;
+/** A nav bar with the title in it, as SideStore's compact one; `large` for its large-title pages (34 px). */
+function header(title, extra = "", large = false) {
+  return large
+    ? `<header class="top large"><h1 class="large-title">${title}</h1><div class="grow"></div>${extra}</header>`
+    : `<header class="top"><h1 class="nav-title">${title}</h1><div class="grow"></div>${extra}</header>`;
 }
 function toggleRow(id, label, note, on, disabled) {
   return `<div class="row"><div class="grow"><div>${label}</div><div class="muted small">${note}</div></div>
@@ -789,13 +792,13 @@ function featuredView() {
   const present = new Set(C.apps.map(categoryOf));
   const chips = [["", "All"], ...CATEGORIES.filter(([k]) => present.has(k))];
   return `<div class="wrap">
-    ${header("Featured", `<button class="pill quiet" onclick="pickIpa()">Add IPA</button><button class="pill quiet" onclick="openSheet({kind:'sources'})">Sources</button>`)}
+    ${header("Browse", `<button class="pill quiet" onclick="pickIpa()">Add IPA</button><button class="pill quiet" onclick="openSheet({kind:'sources'})">Sources</button>`)}
     <input class="search" type="search" placeholder="Search apps" value="${esc(query)}" oninput="query=this.value;renderList()">
     <div class="cats">${chips.map(([k, l]) => `<button class="cat ${category === k ? "on" : ""}" data-c="${k}" onclick="pickCategory(this.dataset.c)">${l}</button>`).join("")}</div>
     <div id="list">${listHtml()}</div>
   </div>`;
 }
-/** Featured shows the list a batch at a time: the next one when its end comes near (scrolling), the first one
+/** Browse shows the list a batch at a time: the next one when its end comes near (scrolling), the first one
  *  again when the category or the search changes. Short tiles fit many on a screen (an iPad's more): 30. */
 const BATCH = 30;
 let shown = BATCH;
@@ -846,7 +849,7 @@ function sourcesSheet() {
       <button class="pill" data-url="${esc(s.url)}" onclick="addSource(this.dataset.url)">Add</button></div>`).join("");
   return {
     title: "Sources",
-    body: `<p class="muted small">AltSources (AltStore and SideStore format) whose apps appear in Featured.</p>
+    body: `<p class="muted small">AltSources (AltStore and SideStore format) whose apps appear in Browse.</p>
       <h2>Add a source</h2>
       <input class="field" id="srcurl" type="url" autocapitalize="none" spellcheck="false" placeholder="https://example.com/apps.json">
       <button class="btn" onclick="addSource($('#srcurl').value)">Add source</button>
@@ -862,7 +865,7 @@ async function addSource(url) {
   loadCatalog();
 }
 function removeSource(url, name) {
-  ask({ title: `Remove ${name}?`, message: "Its apps leave Featured. Installed apps stay.", ok: "Remove", danger: true,
+  ask({ title: `Remove ${name}?`, message: "Its apps leave Browse. Installed apps stay.", ok: "Remove", danger: true,
     run: async () => { await act("source_remove", { url }); loadCatalog(); openSheet({ kind: "sources" }); } });
 }
 
@@ -1218,7 +1221,7 @@ function myAppsView() {
   const n = (S.updates || []).length + (S.self_update ? 1 : 0);
   return `<div class="wrap">
     ${header("My Apps", `<button class="pill quiet" onclick="openSheet({kind:'updates'})">Updates${n ? `<span class="badge">${n}</span>` : ""}</button>
-      ${list.length ? `<button class="pill" onclick="act('refresh_all')">Refresh all</button>` : ""}`)}
+      ${list.length ? `<button class="pill" onclick="act('refresh_all')">Refresh all</button>` : ""}`, true)}
     <div class="card">${apps || `<div class="empty">Apps you install from sidestore appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div>`}</div>
     ${freeTeam() ? `<div class="small muted" style="text-align:center;margin-bottom:6px">A free Apple ID can have 3 of these apps at a time. sidestore itself runs in ${APP} and does not count.</div>` : ""}
     ${appIdsHtml()}
@@ -1365,7 +1368,7 @@ function optionsView() {
   const anisette = `<div class="row"><button class="link grow" style="padding:0" onclick="openAnisette()">Anisette server</button>
       <div class="muted small ell" style="max-width:55%">${esc(set.anisette ? set.anisette.replace(/^https?:\/\//, "") : "Automatic")}</div></div>`;
   return `<div class="wrap">
-    ${header("Options")}
+    ${header("Settings", "", true)}
     <h2>Apple ID</h2>
     <div class="card">${st.enterprise ? `<div class="row"><div class="grow"><div class="ell">${esc(st.enterprise.team_name)}</div>
         <div class="muted small">Enterprise certificate${st.enterprise.app_id.endsWith("*") ? "" : " · one app"} · until ${esc(dateText(st.enterprise.expires, true))}</div></div></div>
@@ -1857,8 +1860,8 @@ function render() {
   tabs.hidden = setup;
   // Made once; a tab change moves the glass lens under the tab instead of drawing the bar again.
   if (!tabs.dataset.made) {
-    tabs.innerHTML = '<span class="lens"></span>' + ["featured", "apps", "options"].map((t) =>
-      `<button data-t="${t}" onclick="switchTab(this.dataset.t)">${tabIcons[t]}${t === "featured" ? "Featured" : t === "apps" ? "My Apps" : "Options"}</button>`).join("");
+    tabs.innerHTML = ["featured", "apps", "options"].map((t) =>
+      `<button data-t="${t}" onclick="switchTab(this.dataset.t)">${tabIcons[t]}${t === "featured" ? "Browse" : t === "apps" ? "My Apps" : "Settings"}</button>`).join("");
     tabs.dataset.made = "1";
   }
   tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
