@@ -62,7 +62,7 @@ size() {  # $1 a file
 }
 
 have=$(size "$WASM")
-if [ "$have" = "$SIZE" ]; then
+if [ "$have" = "$SIZE" ] && grep -q 'sidestore 1.2.3' "$WASM" 2>/dev/null; then
   step ✓ '1;32' "sidestore.wasm is up to date"
 else
   step "…" '1;2m' "Downloading sidestore.wasm (4.3 MB)"
@@ -148,4 +148,8 @@ fi
 printf '\n'
 sidestore
 code=$?
-[ "$code" = 0 ] || trouble "sidestore stopped (status $code): type sidestore in a new rootshell tab, or log its reason with: sidestore.wasm log"
+if [ "$code" != 0 ]; then
+  step ✗ '1;31' "sidestore stopped (status $code): its log:" >&2
+  sidestore.wasm log
+  exit 1
+fi
