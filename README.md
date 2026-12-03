@@ -18,6 +18,7 @@ sidestorewasm/
 ├── js/data.js          Bundled demo store (sources, featured app, apps, news)
 ├── js/app.js           Rendering, installation, /api/use, idle + keepalive
 ├── assets/icons/       App and source icons, from each project's own repository
+├── sidestore-v1.2.3-idle.wasm  The program: serves the page, posts /api/use by itself
 ├── sidestore           Serve this folder and run the install command
 ├── install.sh          One-command download (what the line below runs)
 └── README.md
@@ -39,8 +40,12 @@ to a-Shell) — with its own name replaced by `sidestore`, letter for letter:
 `BariStore` and `sidestore` are both nine bytes, so the replacement keeps every
 length and offset the same. That is why the program's own splash reads
 `sidestore 1.2.3` and `▶ Open sidestore`, and why its page's title does too.
-The program is in this repository, `sidestore-v1.2.3.wasm`, and the line
-downloads it from there. Both spellings are replaced, upper and lower case, so
+The program is in this repository, `sidestore-v1.2.3-idle.wasm`, and the line
+downloads it from there. The build is stock BariStore 1.2.3 except for one line
+added to the page it serves: that page posts `/api/use` every 20 s by itself, so
+the 3-minute idle quit never lands (see “Idling longer” below).
+
+Both spellings are replaced, upper and lower case, so
 the program's own state folder is `~/.sidestore`, the command it writes is
 `sidestore()`, and every line it prints says sidestore.
 
@@ -93,8 +98,8 @@ is on Wi-Fi and for the address pairing announces. And the program by name
 `~/bin` on the path, and a path is handed to `exec` instead.
 
 Then it sources the startup file and runs `sidestore`: the store is served and
-opens in Safari, and quits by itself when it is idle, with ⏻ on its page or with
-Ctrl-C.
+opens in Safari, and stays up for as long as the page is open — its page keeps
+saying `/api/use` by itself — with ⏻ on its page or Ctrl-C to quit.
 
 Every line says `sidestore`: the install's steps, the store's own splash, its
 page, and the command and state folder inside the program. An older
@@ -192,6 +197,14 @@ const IDLE: Duration = Duration::from_secs(180);
 store once `LAST_USE` is 180 s old. **Nothing else resets that timer** — a page
 that never posts `/api/use` gets quit 3 minutes after the last tap, whatever its
 own clock says.
+
+**The program's page now posts it by itself.** `sidestore-v1.2.3-idle.wasm` is
+the same build with one line added to the page it serves:
+`setInterval(using, 20000)` at boot, before the first `/api/state`. `using()` is
+BariStore's own `/api/use` poster, so the store counts as in use at least every
+20 s and the 3-minute quit never lands while the page is open. A long signing
+certificate, team or App IDs load is no longer cut off, and no tap is needed. A
+page closed or hidden stops posting; ⏻ on the page and Ctrl-C still quit.
 
 So this page:
 

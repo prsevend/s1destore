@@ -3,7 +3,9 @@
 # 1.2.3 — the last build rootshell runs (1.0.17 took the WebAssembly runtime
 # out of its shell; 1.2.4 moved to a-Shell) — with its own name replaced by
 # "sidestore", letter for letter, so its splash, its page and its own command
-# read sidestore. MIT, by barismd. The program is sidestore-v1.2.3.wasm here.
+# read sidestore. MIT, by barismd. The program is sidestore-v1.2.3-idle.wasm
+# here: the page it serves posts /api/use every 20 s by itself, so BariStore's
+# 3-minute idle quit never lands while the page is open.
 #
 #   sh -c "$(curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh)"
 #
@@ -33,7 +35,7 @@ cd ~ || exit 1
 
 DIR=${SIDESTORE_DIR:-$HOME/bin}
 WASM=$DIR/sidestore.wasm
-URL=https://raw.githubusercontent.com/prsevend/sidestorewasm/main/sidestore-v1.2.3.wasm
+URL=https://raw.githubusercontent.com/prsevend/sidestorewasm/main/sidestore-v1.2.3-idle.wasm
 SIZE=4301110
 RC=$HOME/.rootshellrc
 STATE=$HOME/.sidestore
@@ -59,7 +61,7 @@ export PATH
 
 # What is installed is remembered by a marker file, not by reading the
 # program back: rootshell's shell runs a script line by line.
-if [ -f "$WASM" ] && [ -f "$STATE/installed-v1.2.3" ] && [ "$({ wc -c <"$WASM"; } 2>/dev/null)" -eq "$SIZE" ] 2>/dev/null; then
+if [ -f "$WASM" ] && [ -f "$STATE/installed-v1.2.3-idle" ] && [ "$({ wc -c <"$WASM"; } 2>/dev/null)" -eq "$SIZE" ] 2>/dev/null; then
   step ✓ '1;32' "sidestore.wasm is up to date"
 else
   step "…" '1;2m' "Downloading sidestore.wasm (4.3 MB)"
@@ -76,7 +78,7 @@ else
     trouble "The download stopped before the end ($got of $SIZE bytes): run the line again."
   fi
   mv "$WASM.part" "$WASM" || trouble "Could not put sidestore.wasm in $shown."
-  : >"$STATE/installed-v1.2.3"
+  : >"$STATE/installed-v1.2.3-idle"
   step ✓ '1;32' "sidestore.wasm downloaded into $shown (4.3 MB)"
 fi
 chmod 755 "$WASM" 2>/dev/null
