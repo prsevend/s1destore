@@ -87,6 +87,21 @@ else
 fi
 chmod 755 "$WASM" 2>/dev/null
 
+# `SIDESTORE_NO_RUN=1` stops here, for a test of the download alone.
+[ -n "${SIDESTORE_NO_RUN:-}" ] && exit 0
+
+# A quick `--version`: does this shell run the program at all? rootshell
+# 1.0.17, build 184 (2026-11-28), took the WebAssembly runtime out of its
+# local shell: it runs nothing, and says nothing. BariStore, built the same
+# way, stopped installing there on 2026-12-01 and moved to a-Shell.
+check=$("$WASM" --version 2>&1) || check=
+case $check in
+  '' | *'not found'* | *'No such'* | *'denied'* | *'disabled'* | *'Exec format'*)
+    trouble "This shell doesn't run sidestore.wasm. rootshell 1.0.17 took the WebAssembly runtime out of its local shell, and BariStore — built the same way — moved to a-Shell on 2026-12-01: use a rootshell that still runs it, or open BariStore's page in a-Shell (free): curl -fsSL https://barismd.github.io/BariStore/install.sh | sh"
+    ;;
+esac
+step ✓ '1;32' "sidestore.wasm runs ($check)"
+
 # ~/.rootshellrc, as BariStore writes its own command there: rootshell reads
 # it in every new tab, and a function needs no shebang, no `sh`, and no
 # writable bin directory.
@@ -122,8 +137,6 @@ fi
 if [ -f "$_rc" ]; then
   . "$_rc" 2>/dev/null || true
 fi
-
-[ -n "${SIDESTORE_NO_RUN:-}" ] && exit 0
 
 # Now: the program serves its page on this iPhone and Safari opens it, the
 # way `baristore` does.

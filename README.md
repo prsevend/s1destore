@@ -34,12 +34,23 @@ One command, from anywhere on the device:
 sh -c "$(curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh)"
 ```
 
-That is BariStore's own program. Its page is WebAssembly, and rootshell runs
-these: the program serves the page on this iPhone's loopback and Safari opens
-it. Nothing else can do that in rootshell — the shell ships no `python3`, no
-`busybox httpd` and no `sh` for a script — so this install copies BariStore for
-rootshell (MIT, `baristore.wasm` v1.2.4, 4.4 MB) rather than pretending a shell
-script could serve a page there.
+That is BariStore's own program (MIT, `baristore.wasm` v1.2.4, 4.4 MB). Its page
+is WebAssembly, and rootshell used to run these: the program serves the page on
+this iPhone's loopback and Safari opens it. Nothing else can do that in rootshell
+— the shell ships no `python3`, no `busybox httpd` and no `sh` for a script — so
+this install copies BariStore rather than pretending a shell script could serve a
+page there.
+
+One thing changed under it: **rootshell 1.0.17, build 184 (2026-11-28), took the
+WebAssembly runtime out of its local shell.** A shell with the runtime runs the
+program; one without runs nothing and says nothing, which is what "it does
+nothing" looks like. BariStore, built the same way, stopped installing on
+rootshell on 2026-12-01 and moved to a-Shell.
+
+So the line checks before it sets anything up: it runs `sidestore.wasm --version`
+and stops with the reason, instead of leaving a `sidestore` command that cannot
+work, when the shell does not run it. On a rootshell that does, it installs and
+opens the store as described below.
 
 It downloads the program into `~/sidestorewasm` as `sidestore.wasm` (override
 with `SIDESTORE_DIR=/some/path`), checks its size, and sets up the `sidestore`
