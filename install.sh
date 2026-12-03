@@ -47,9 +47,11 @@ progress() {
   printf '\r\033[2K  \033[2m%s\033[0m' "$1"
 }
 
+# rootshell's shell ends a quoted word at the " inside ${x#"$y"/}, so the
+# pattern is unquoted here: $HOME has no character % or # takes for a pattern.
 shown=$DIR
 case $shown in
-  "$HOME"/*) shown="~/${shown#"$HOME"/}" ;;
+  "$HOME"/*) shown="~/${shown#$HOME/}" ;;
 esac
 
 mkdir -p "$DIR" 2>/dev/null || trouble "Can't write in $shown: run the line with sudo, or set SIDESTORE_DIR to a writable folder."
@@ -127,4 +129,7 @@ fi
 # way `baristore` does.
 printf '\n'
 cd "$DIR" || trouble "Can't enter $shown."
-exec ./sidestore.wasm "$@"
+step ● '1;36' "starting sidestore.wasm"
+./sidestore.wasm "$@"
+code=$?
+[ "$code" = 0 ] || trouble "sidestore.wasm stopped (status $code): open $shown in Files and run sidestore.wasm there."
