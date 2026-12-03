@@ -3,7 +3,7 @@
 # 1.2.3 — the last build rootshell runs (1.0.17 took the WebAssembly runtime
 # out of its shell; 1.2.4 moved to a-Shell) — with its own name replaced by
 # "sidestore", letter for letter, so its splash and page read sidestore. MIT,
-# by barismd; the program is in this repository (sidestore.wasm, 4.3 MB).
+# by barismd; the program is in this repository (sidestore-1.2.3.wasm, 4.3 MB).
 #
 #   sh -c "$(curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh)"
 #
@@ -32,60 +32,45 @@ cd ~ || exit 1
 
 DIR=${SIDESTORE_DIR:-$HOME/bin}
 WASM=$DIR/sidestore.wasm
-URL=https://raw.githubusercontent.com/prsevend/sidestorewasm/main/sidestore.wasm
+URL=https://raw.githubusercontent.com/prsevend/sidestorewasm/main/sidestore-1.2.3.wasm
 SIZE=4301110
 RC=$HOME/.rootshellrc
+STATE=$HOME/.baristore
 
 shown=$DIR
 case $shown in
   "$HOME"/*) shown="~/${shown#$HOME/}" ;;
 esac
 
-mkdir -p "$DIR" "$HOME/.baristore" 2>/dev/null || trouble "Can't write in $shown: set SIDESTORE_DIR to a writable folder."
+mkdir -p "$DIR" "$STATE" 2>/dev/null || trouble "Can't write in $shown: set SIDESTORE_DIR to a writable folder."
 
-# rootshell looks for commands in ~/bin, and BariStore's command runs its
-# program by name: same here, so the bare name resolves.
+# rootshell looks for commands in ~/bin, and the program's page is served on
+# loopback: the bare name resolves and the address stays local.
 PATH="$DIR:$PATH"
 export PATH
 
-# No `--join` here: its `install` sets up the command and answers success
-# without serving, so the line would end having run nothing. The command
-# below runs it: `--join` there opens a store already running, and the
-# program starts one otherwise.
-
-# Some shells' wc pads the count with spaces ("  4301110"): keep only the
-# number, so a complete file is not taken for a broken one.
-size() {  # $1 a file
-  [ -f "$1" ] || { printf 0; return 0; }
-  set -- $({ wc -c <"$1"; } 2>/dev/null)
-  printf '%s' "${1:-0}"
-}
-
-have=$(size "$WASM")
-if [ "$have" = "$SIZE" ] && grep -q 'sidestore 1.2.3' "$WASM" 2>/dev/null; then
+# What is installed is remembered by a marker file, never by reading anything
+# back: rootshell's shell runs a script line by line, so this line keeps to
+# plain ones.
+if [ -f "$WASM" ] && [ -f "$STATE/installed-1.2.3" ] && [ "$({ wc -c <"$WASM"; } 2>/dev/null)" -eq "$SIZE" ] 2>/dev/null; then
   step ✓ '1;32' "sidestore.wasm is up to date"
 else
   step "…" '1;2m' "Downloading sidestore.wasm (4.3 MB)"
   # curl counts what it wrote itself, the way the phone's curl does.
   got=$(curl -fsSL -o "$WASM.part" -w '%{size_download}' "$URL" 2>/dev/null) || got=
   case $got in
-    '' | *[!0-9]*) got=$(size "$WASM.part") ;;
+    '' | *[!0-9]*) got=$({ wc -c <"$WASM.part"; } 2>/dev/null) ;;
   esac
   if [ -z "$got" ] || [ "$got" = 0 ]; then
     rm -f "$WASM.part"
     trouble "Couldn't download sidestore.wasm: check the connection and run the line again."
   fi
-  if [ "$got" != "$SIZE" ]; then
+  if ! [ "$got" -eq "$SIZE" ] 2>/dev/null; then
     rm -f "$WASM.part"
     trouble "The download stopped before the end ($got of $SIZE bytes): run the line again."
   fi
-  # The same byte count can still be the older program (a cache serves an
-  # install line from before this build): the renamed one says its name.
-  if ! grep -q 'sidestore 1.2.3' "$WASM.part" 2>/dev/null; then
-    rm -f "$WASM.part"
-    trouble "That download is the older program, still cached: run the line again in five minutes."
-  fi
   mv "$WASM.part" "$WASM" || trouble "Could not put sidestore.wasm in $shown."
+  : >"$STATE/installed-1.2.3"
   step ✓ '1;32' "sidestore.wasm downloaded into $shown (4.3 MB)"
 fi
 chmod 755 "$WASM" 2>/dev/null
@@ -94,47 +79,31 @@ chmod 755 "$WASM" 2>/dev/null
 [ -n "${SIDESTORE_NO_RUN:-}" ] && exit 0
 
 # A quick `--version` first: does this shell run the program at all? rootshell
-# 1.0.17 took the WebAssembly runtime out of its local shell, and a shell
-# without it runs nothing, and says nothing.
+# 1.0.17 took the WebAssembly runtime out of its shell, and a shell without
+# it runs nothing, and says nothing.
 check=$(sidestore.wasm --version 2>&1) || check=
 case $check in
   '' | *'not found'* | *'No such'* | *'denied'* | *'disabled'* | *'Exec format'*)
     trouble "This shell doesn't run sidestore.wasm: it needs rootshell 1.0.16 build 177 or newer, and 1.0.17 took the WebAssembly runtime out of its shell: update rootshell to a build that runs WebAssembly, and run the line again."
     ;;
 esac
-# Its answer is "sidestore 1.2.3": the program runs. (Its own `install`
-# step is not run: it would write a second command in the startup file,
-# and this line writes the only one.)
 step ✓ '1;32' "sidestore.wasm runs"
 
-# ~/.rootshellrc, as BariStore writes its own command there: one line, so
+# The command, as BariStore writes its own in ~/.rootshellrc: one line, so
 # rootshell's line-by-line fallback reads it too; `--join` first, so a store
 # in another tab is opened instead of started again; ifconfig's output saved
 # before the start, because a WebAssembly program cannot run ifconfig itself,
-# and pairing reads it for the device's address.
-_start='# >>> sidestorewasm >>> (https://github.com/prsevend/sidestorewasm/)'
-_end='# <<< sidestorewasm <<<'
+# and pairing reads it for the device's address. Written once (the marker),
+# so a run again adds no second copy.
 _line="sidestore() { cd ~ || return 1; if [ -f .baristore/live ] && \"$WASM\" --join \"\$@\"; then return 0; fi; [ -d .baristore ] || mkdir .baristore; ifconfig > .baristore/ifconfig.txt 2>/dev/null; \"$WASM\" \"\$@\"; }"
-_kept=
-_ours=0
-if [ -f "$RC" ]; then
-  while IFS= read -r _line0 || [ -n "$_line0" ]; do
-    case $_line0 in
-      '# >>> BariStore >>>'* | '# >>> sidestorewasm >>>'*) _ours=1 ;;
-      '# <<< BariStore <<<'* | '# <<< sidestorewasm <<<'*) _ours=0 ;;
-      *) [ "$_ours" = 1 ] || _kept="$_kept$_line0
-" ;;
-    esac
-  done <"$RC"
+if [ ! -f "$STATE/command-1.2.3" ]; then
+  {
+    printf '%s\n' '# >>> sidestorewasm >>> (https://github.com/prsevend/sidestorewasm/)'
+    printf '%s\n' "$_line"
+    printf '%s\n' '# <<< sidestorewasm <<<'
+  } >>"$RC" 2>/dev/null && : >"$STATE/command-1.2.3"
 fi
-[ -n "$_kept" ] && _kept="$_kept
-"
-if {
-  [ -n "$_kept" ] && printf '%s' "$_kept"
-  printf '%s\n' "$_start"
-  printf '%s\n' "$_line"
-  printf '%s\n' "$_end"
-} >"$RC" 2>/dev/null; then
+if [ -f "$STATE/command-1.2.3" ]; then
   step ✓ '1;32' "sidestore command set up (in $RC)"
 else
   step ▲ '1;33' "couldn't write $RC"
