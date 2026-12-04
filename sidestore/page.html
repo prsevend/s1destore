@@ -484,6 +484,7 @@ function toggled(id, value) {
   if (id.startsWith("opt:")) { opts[id.slice(4)] = value; renderSheet(); return; }
   if (S?.settings) { S.settings[id] = value; applyTheme(); }
   act("settings", { settings: { [id]: value } });
+  if (id === "preview" || id === "oled") render();   // both are visible on the page itself
 }
 
 // ---------------------------------------------------------------- setup
@@ -1539,6 +1540,14 @@ function srow(label, value = "", onclick = "", cls = "") {
   return onclick ? `<button class="srow ${cls}" onclick="${onclick}">${inner}</button>`
     : `<div class="srow ${cls}">${inner}</div>`;
 }
+/** Options › Techy Things › Preview Account: a made-up account in place of your
+ *  own, so a screenshot or a demo shows Alexander White and never the reader's
+ *  Apple ID, email, team or device. It decides only what ACCOUNT and PAIRING
+ *  show: signing, installing and everything else still use the real account. */
+const PREVIEW = { device: "Alexander's iPhone 18 Pro", name: "Alexander White",
+                  email: "Alexander.White@icloud.com", team: "AX7W2K9P4M",
+                  certificate: { serial: "7E4B21C9A3", expires: Math.round(Date.now() / 1000) + 300 * 86400 } };
+function previewOn() { return !!(S && S.settings && S.settings.preview); }
 /** Which of ACCOUNT's private values the reader has tapped open. A fresh page
  *  has none: every one of them is painted blurred, and only its own row lifts
  *  its blur (a second tap puts it back). */
@@ -1556,7 +1565,7 @@ function revealValue(key) {
 }
 /** The certificate as ACCOUNT shows it: its serial, and how long it has left. */
 function certText() {
-  const c = (S.account && S.account.certificate) || {};
+  const c = previewOn() ? PREVIEW.certificate : ((S.account && S.account.certificate) || {});
   if (!c.serial) return "";
   const days = c.expires ? Math.ceil((c.expires - Date.now() / 1000) / 86400) : 0;
   return c.serial + (days > 0 ? ` · ${plural(days, "day")}` : "");
@@ -1568,13 +1577,16 @@ function optionsView() {
   const anisette = esc(set.anisette ? set.anisette.replace(/^https?:\/\//, "") : "Automatic");
   // What the store knows about this device and the Apple ID signed into it, as
   // it sends it (S.account); the setup block stands in on a build that predates it.
-  const who = S.account || {};
+  // Options › Techy Things › Preview Account, on: the made-up account stands in
+  // for this one, free team and all, whatever is signed in.
+  const preview = previewOn();
+  const who = preview ? PREVIEW : (S.account || {});
   const seen = (v, fallback) => v || fallback || "";
-  const account = st.enterprise
+  const account = !preview && st.enterprise
     ? privateRow("device", "Device", seen(who.device, st.device_name))
       + srow("Enterprise", "") + srow("Certificate", `until ${esc(dateText(st.enterprise.expires, true))}`)
       + srow("STOP USING IT", "", "ask({title:'Stop using it?', message:'sidestore forgets the enterprise certificate and signs with an Apple ID again. Installed apps stay.', ok:'Stop using it', danger:true, run:()=>act('enterprise_stop')})", "bad center")
-    : st.signed_in
+    : (preview || st.signed_in)
       ? privateRow("device", "Device", seen(who.device, st.device_name))
         + privateRow("name", "Apple ID", seen(who.name, st.team_name))
         + privateRow("email", "Email", seen(who.email, st.email))
@@ -1586,7 +1598,8 @@ function optionsView() {
       : privateRow("device", "Device", seen(who.device, st.device_name))
         + srow("Sign in with your Apple ID", "", "act('settings',{settings:{setup_done:false}})")
         + srow("Anisette Server", anisette, "openAnisette()");
-  const pairing = srow(st.paired ? "Paired with" : "Not paired", esc(st.device_name || ""))
+  const pairing = srow(st.paired ? "Paired with" : "Not paired",
+    esc((preview && st.paired ? PREVIEW.device : st.device_name) || ""))
     + (st.paired ? srow("Export Pairing File", "", "exportPairing()") : "")
     + srow(st.paired ? "Pair Another Device" : "Pair This Device", "", "startPairing()");
   const display = `<div class="srow"><div class="grow">Appearance</div>`
@@ -1594,7 +1607,9 @@ function optionsView() {
     + toggleRow("oled", "Black Background", "Dark mode on pure black, for OLED screens.", set.oled);
   const installing = toggleRow("remove_extensions", "Remove Extensions", "Fewer App IDs: widgets and share sheets stop working.", set.remove_extensions)
     + toggleRow("increased_memory", "Increased Memory Limit", "More memory for emulators and LiveContainer.", set.increased_memory);
-  const techy = srow("Error Log", "", "showLog()") + srow("Clear Cache", esc(mbText(cacheBytes)), "confirmClearCache()")
+  const techy = toggleRow("preview", "Preview Account",
+      "Show Alexander White's account instead of yours, for screenshots and demos.", set.preview)
+    + srow("Error Log", "", "showLog()") + srow("Clear Cache", esc(mbText(cacheBytes)), "confirmClearCache()")
     + srow("Clear Stored IPAs", esc(mbText(ipaBytes)), "confirmClearIpas()", "bad");
   const about = srow("Version", `sidestore ${esc(S.version)}`) + srow("Update sidestore", "", "act('update')")
     + srow("Shortcuts", "", "openSheet({kind:'shortcuts'})")
@@ -2057,8 +2072,11 @@ function render() {
   document.body.dataset.tab = tab;   // Settings' purple, see the stylesheet
   const root = $("#root"), tabs = $("#tabs");
   const setup = needsSetup();
-  // Leave a form alone while someone types in it.
-  const typing = document.activeElement && root.contains(document.activeElement) && document.activeElement.tagName === "INPUT";
+  // Leave a form alone while someone types in it (a switch that was just tapped
+  // is still focused, and holding the redraw back for it hid what it changed).
+  const focus = document.activeElement;
+  const typing = focus && root.contains(focus)
+    && (focus.tagName === "TEXTAREA" || (focus.tagName === "INPUT" && focus.type !== "checkbox" && focus.type !== "radio"));
   if (!typing) {
     const html = setup ? setupView() : tab === "featured" ? featuredView() : tab === "apps" ? myAppsView() : optionsView();
     // Only touch the page when it changed: replacing it reloads every icon.
