@@ -6,21 +6,21 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#101012" />
+    <meta name="theme-color" content="#7b16b6" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
       content="black-translucent"
     />
-    <meta name="apple-mobile-web-app-title" content="BariStore" />
+    <meta name="apple-mobile-web-app-title" content="SideStore" />
     <meta
       name="description"
-      content="BariStore with SideStore's interface: browse sources, install and refresh apps, idle without the 3-minute quit."
+      content="SideStore's interface, in the browser: news, sources, browse, my apps and settings, with the store's session kept alive."
     />
-    <title>BariStore — SideStore UI</title>
+    <title>sidestorewasm — SideStore UI</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23A405FA'/%3E%3Cpath d='M18 40V24h10c6 0 9 3 9 8s-3 8-9 8H18z' fill='white'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237B16B6'/%3E%3Cpath d='M18 40V24h10c6 0 9 3 9 8s-3 8-9 8H18z' fill='%23FFF3CE'/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="css/sidestore.css" />
   </head>
@@ -38,6 +38,32 @@
             <h1 class="nav-title">News</h1>
           </header>
           <div class="news-list" id="news-list"></div>
+        </section>
+
+        <!-- ============ Sources ========================================= -->
+        <section
+          class="screen"
+          id="screen-sources"
+          data-screen="sources"
+          aria-label="Sources"
+        >
+          <header class="large-nav" data-collapse>
+            <span class="large-nav-title">Sources</span>
+            <div class="large-nav-row">
+              <h1 class="large-title">Sources</h1>
+              <button class="nav-icon" id="add-source" aria-label="Add a source">
+                +
+              </button>
+            </div>
+          </header>
+
+          <div class="settings-body">
+            <div class="group" id="sources-list"></div>
+            <p class="explainer">
+              Sources list the apps SideStore can install. Tap one to enable or
+              remove it; the list is kept by the store, not on a server.
+            </p>
+          </div>
         </section>
 
         <!-- ============ Browse ========================================== -->
@@ -68,7 +94,7 @@
               </svg>
             </button>
             <h1 class="nav-title">Browse</h1>
-            <button class="nav-link" data-open-sources>Sources</button>
+            <button class="nav-link" data-goto="sources">Sources</button>
           </header>
 
           <div class="searchbar hidden" id="searchbar">
@@ -111,9 +137,10 @@
           data-screen="myapps"
           aria-label="My Apps"
         >
-          <header class="large-nav">
+          <header class="large-nav" data-collapse>
+            <span class="large-nav-title">My Apps</span>
             <div class="large-nav-row">
-              <h1 class="large-title">My Apps</h1>
+              <h1 class="large-title">My Apps<span class="title-dot"></span></h1>
               <button
                 class="nav-icon"
                 id="import-ipa"
@@ -125,32 +152,32 @@
           </header>
 
           <div class="myapps-head">
-            <div class="updates-pill" id="updates-pill">
+            <button class="updates-pill" id="updates-pill">
               No Updates Available
+            </button>
+          </div>
+
+          <div class="section-head">
+            <h2 class="section-title">Installed</h2>
+            <button class="section-action" id="refresh-all">Refresh All</button>
+          </div>
+          <div class="stack" id="installed-list"></div>
+
+          <div class="hidden" id="detected-section">
+            <div class="section-head">
+              <h2 class="section-title">On this device</h2>
             </div>
+            <div class="stack" id="detected-list"></div>
+            <p class="explainer">
+              Detected in the device's own app list, not installed by the store:
+              install it from here to renew it.
+            </p>
           </div>
 
-          <div class="section-head">
-            <h2 class="section-title">Active</h2>
-            <button class="section-action" id="refresh-all">
-              Refresh All
-            </button>
-          </div>
-          <div class="stack" id="active-list"></div>
-
-          <div class="section-head">
-            <h2 class="section-title">Inactive</h2>
-            <button
-              class="help-dot"
-              id="inactive-help"
-              aria-label="About inactive apps"
-            >
-              ?
-            </button>
-          </div>
-          <div class="stack" id="inactive-list"></div>
-
-          <p class="myapps-foot" id="session-foot"></p>
+          <p class="myapps-foot" id="myapps-foot">
+            Profiles renew with your own free Apple ID; nothing is sent to a
+            server.
+          </p>
         </section>
 
         <!-- ============ Settings ======================================= -->
@@ -160,59 +187,52 @@
           data-screen="settings"
           aria-label="Settings"
         >
-          <header class="large-nav">
+          <header class="large-nav" data-collapse>
+            <span class="large-nav-title">Settings</span>
             <div class="large-nav-row">
               <h1 class="large-title">Settings</h1>
             </div>
           </header>
 
           <div class="settings-body">
+            <!-- ACCOUNT -->
             <p class="group-label">Account</p>
             <div class="group">
-              <button class="row row--tap" data-toast="Sign-in runs on this device through the host app.">
-                <span class="row-icon" style="--row-icon-bg: #48484a">A</span>
-                <span class="row-label">Apple ID</span>
-                <span class="row-value">Sign in</span>
-                <i class="chev"></i>
+              <button
+                class="row row--tap"
+                data-toast="Sign-in runs through the store; the password never leaves the device."
+              >
+                <span class="row-label">Sign in with Apple ID</span>
               </button>
-              <button class="row row--tap" data-toast="A free Apple ID holds one certificate. Export it to sign on a second device.">
-                <span class="row-icon" style="--row-icon-bg: #3b82f6">◆</span>
-                <span class="row-label">Certificates</span>
-                <span class="row-value">1</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap" data-toast="Pairing record and signing key stay in the host's private storage.">
-                <span class="row-icon" style="--row-icon-bg: #22c55e">⇄</span>
-                <span class="row-label">Pairing</span>
-                <span class="row-value">This device</span>
+            </div>
+            <p class="explainer">
+              Sign in with your Apple ID to download apps from SideStore.
+            </p>
+
+            <!-- SUPPORT US -->
+            <p class="group-label">Support Us</p>
+            <div class="group">
+              <button
+                class="row row--tap"
+                data-toast="Support links open in the host app."
+              >
+                <span class="row-label">Support the team</span>
                 <i class="chev"></i>
               </button>
             </div>
-            <p class="group-foot">
-              BariStore signs with your own free Apple ID. Nothing is sent to a
-              BariStore server, and the password never leaves the device.
+            <p class="explainer">
+              Support the SideStore Team by following our socials or becoming a
+              patron!
             </p>
 
-            <p class="group-label">Store</p>
+            <!-- DISPLAY -->
+            <p class="group-label">Display</p>
             <div class="group">
-              <button class="row row--tap" data-open-sources>
-                <span class="row-icon" style="--row-icon-bg: #a405fa"
-                  ><svg
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <rect x="3" y="3" width="8" height="8" rx="2" />
-                    <rect x="13" y="3" width="8" height="8" rx="2" />
-                    <rect x="3" y="13" width="8" height="8" rx="2" />
-                    <rect x="13" y="13" width="8" height="8" rx="2" />
-                  </svg></span>
-                <span class="row-label">Sources</span>
-                <span class="row-value" id="sources-count">4</span>
+              <button class="row row--tap" data-sheet="icons">
+                <span class="row-label">Change App Icon</span>
                 <i class="chev"></i>
               </button>
               <label class="row">
-                <span class="row-icon" style="--row-icon-bg: #6366f1">◐</span>
                 <span class="row-label">Appearance</span>
                 <select class="select" id="theme-select" aria-label="Appearance">
                   <option value="auto">Automatic</option>
@@ -220,114 +240,206 @@
                   <option value="light">Light</option>
                 </select>
               </label>
-              <button class="row row--tap" data-toast="Nightly and alpha tracks are opt-in per app.">
-                <span class="row-icon" style="--row-icon-bg: #f59e0b">⚡</span>
-                <span class="row-label">Beta updates</span>
-                <span class="row-value">Off</span>
-                <i class="chev"></i>
-              </button>
             </div>
+            <p class="explainer">
+              Personalize your SideStore experience by choosing an alternate app
+              icon.
+            </p>
 
-            <p class="group-label">Session</p>
+            <!-- REFRESHING APPS -->
+            <p class="group-label">Refreshing Apps</p>
             <div class="group">
+              <div class="row">
+                <span class="row-label">Background Refresh</span>
+                <button
+                  class="switch"
+                  id="silence-switch"
+                  role="switch"
+                  aria-checked="false"
+                  aria-label="Background Refresh"
+                ></button>
+              </div>
+              <div class="row">
+                <span class="row-label">Disable Idle Timeout</span>
+                <button
+                  class="switch"
+                  id="wake-switch"
+                  role="switch"
+                  aria-checked="false"
+                  aria-label="Disable Idle Timeout"
+                ></button>
+              </div>
               <label class="row">
-                <span class="row-icon" style="--row-icon-bg: #a405fa">⏱</span>
-                <span class="row-label">Idle timeout</span>
-                <select
-                  class="select"
-                  id="idle-select"
-                  aria-label="Idle timeout"
-                >
-                  <option value="3m">3 minutes (BariStore)</option>
+                <span class="row-label">Idle Timeout</span>
+                <select class="select" id="idle-select" aria-label="Idle Timeout">
+                  <option value="3m">3 minutes</option>
                   <option value="15m">15 minutes</option>
                   <option value="30m">30 minutes</option>
                   <option value="1h">1 hour</option>
                   <option value="never">Never</option>
                 </select>
               </label>
+              <button
+                class="row row--tap"
+                data-toast="Siri refresh is set up in the Shortcuts app."
+              >
+                <span class="row-label">Allow Siri To Refresh Apps…</span>
+              </button>
+            </div>
+            <p class="explainer">
+              Enable Background Refresh to automatically refresh apps in the
+              background when connected to Wi-Fi.
+            </p>
+            <p class="explainer">
+              Enable Disable Idle Timeout to allow SideStore to keep your device
+              awake during a refresh or install of any apps.
+            </p>
+            <button class="card-button" data-sheet="how">
+              How it works
+              <i class="chev"></i>
+            </button>
+
+            <!-- TECHY THINGS -->
+            <p class="group-label">Techy Things</p>
+            <div class="group">
+              <button class="row row--tap" data-sheet="health">
+                <span class="row-label">Health Check</span>
+                <i class="chev"></i>
+              </button>
+              <button class="row row--tap" data-sheet="log">
+                <span class="row-label">View Error Log</span>
+                <i class="chev"></i>
+              </button>
+              <button
+                class="row row--tap"
+                data-toast="Storage Explorer lists the store's own folder in Files."
+              >
+                <span class="row-label">Storage Explorer</span>
+                <i class="chev"></i>
+              </button>
+              <button class="row row--tap" data-action="clear-cache">
+                <span class="row-label">Clear Data Cache…</span>
+              </button>
+            </div>
+            <p class="explainer">
+              Free up disk space by removing non-essential data, such as
+              temporary files and backups for uninstalled apps.
+            </p>
+
+            <!-- SESSION -->
+            <p class="group-label">Session</p>
+            <div class="group">
               <div class="row">
-                <span class="row-icon" style="--row-icon-bg: #f59e0b">☀</span>
-                <span class="row-label">Keep screen awake</span>
-                <button
-                  class="switch"
-                  id="wake-switch"
-                  role="switch"
-                  aria-checked="false"
-                  aria-label="Keep screen awake"
-                ></button>
-              </div>
-              <div class="row">
-                <span class="row-icon" style="--row-icon-bg: #0ea5e9">♪</span>
-                <span class="row-label">Background keepalive</span>
-                <button
-                  class="switch"
-                  id="silence-switch"
-                  role="switch"
-                  aria-checked="false"
-                  aria-label="Background keepalive"
-                ></button>
-              </div>
-              <div class="row">
-                <span class="row-icon" style="--row-icon-bg: #22c55e">●</span>
                 <span class="row-label">Session</span>
                 <span class="row-value" id="session-value">—</span>
               </div>
               <button class="row row--tap" id="quit-session">
-                <span class="row-icon" style="--row-icon-bg: #ef4444"
-                  ><svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.4"
-                    stroke-linecap="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 1.8v10.4" />
-                    <path d="M6.2 5.6a8.2 8.2 0 1 0 11.6 0" />
-                  </svg></span>
                 <span class="row-label">Quit session</span>
               </button>
             </div>
-            <p class="group-foot" id="idle-foot">
-              BariStore quits after 3 minutes without a tap: it counts from
-              <code>POST /api/use</code>, which this page sends at most every
-              20 s. A longer timeout keeps sending it, so the 3-minute quit
-              never lands. Nothing is sent while the page is hidden.
-            </p>
-            <p class="group-foot">
-              Background keepalive is siboot's trick: a 16-minute silent WAV
-              (8 kHz, 8-bit mono) played through the host's audio session so
-              iOS does not suspend it. Off by default, and only useful where
-              the host keeps background audio.
+            <p class="explainer">
+              Closing the page ends the store's open session; the host may quit
+              it after that.
             </p>
 
-            <p class="group-label">About</p>
+            <!-- CREDITS -->
+            <p class="group-label">Credits</p>
             <div class="group">
-              <div class="row">
-                <span class="row-icon" style="--row-icon-bg: #8e8e93">i</span>
-                <span class="row-label">Version</span>
-                <span class="row-value">1.2 · sidestorewasm</span>
-              </div>
-              <button class="row row--tap" data-toast="The log holds no passwords or keys." data-action="log">
-                <span class="row-icon" style="--row-icon-bg: #64748b">≡</span>
-                <span class="row-label">Log</span>
-                <span class="row-value">No errors</span>
+              <button class="row row--tap row--value" data-toast="SideStore is by the SideStore Team.">
+                <span class="row-label">Developers</span>
+                <span class="row-value">SideStore Team</span>
                 <i class="chev"></i>
               </button>
-              <a
-                class="row"
-                href="https://github.com/barismd/BariStore"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span class="row-icon" style="--row-icon-bg: #1d1d1f">↗</span>
-                <span class="row-label">Source code</span>
+              <button class="row row--tap row--value" data-toast="Interface design by Fabian (thdev).">
+                <span class="row-label">UI Designer</span>
+                <span class="row-value">Fabian (thdev)</span>
                 <i class="chev"></i>
-              </a>
+              </button>
+              <button class="row row--tap row--value" data-toast="Icon and asset design by Chris (LitRitt).">
+                <span class="row-label">Asset Designer</span>
+                <span class="row-value">Chris (LitRitt)</span>
+                <i class="chev"></i>
+              </button>
+              <button class="row row--tap" data-sheet="licenses">
+                <span class="row-label">Licenses</span>
+                <i class="chev"></i>
+              </button>
             </div>
-            <p class="group-foot">
-              BariStore · MIT licence · not affiliated with Apple. Apps are
-              downloaded from their publishers when you install them.
+
+            <!-- BETA TESTING -->
+            <p class="group-label">Beta Testing</p>
+            <div class="group">
+              <div class="row">
+                <span class="row-label">Enable Beta Updates</span>
+                <button
+                  class="switch"
+                  id="beta-switch"
+                  role="switch"
+                  aria-checked="false"
+                  aria-label="Enable Beta Updates"
+                ></button>
+              </div>
+            </div>
+
+            <!-- ADVANCED SETTINGS -->
+            <p class="group-label">Advanced Settings</p>
+            <div class="group">
+              <button
+                class="row row--tap"
+                data-toast="Feedback opens in the host app."
+              >
+                <span class="row-label">Send Feedback</span>
+                <i class="chev"></i>
+              </button>
+              <button class="row row--tap" data-sheet="attempts">
+                <span class="row-label">View Refresh Attempts</span>
+                <i class="chev"></i>
+              </button>
+              <button class="row row--tap" data-toast="SideJITServer hands JIT to emulators over your network.">
+                <span class="row-label">SideJITServer</span>
+                <i class="chev"></i>
+              </button>
+              <button class="row row--tap" data-toast="The pairing record and file live in the store's private folder.">
+                <span class="row-label">Pairing File Management</span>
+                <i class="chev"></i>
+              </button>
+              <button class="row row--tap" data-toast="The tunnel uses the pairing record on this device.">
+                <span class="row-label">Connection Config</span>
+                <i class="chev"></i>
+              </button>
+              <button class="row row--tap" data-toast="mDNS discovery finds the device's tunnel on the local network.">
+                <span class="row-label">Network Discovery (mDNS)</span>
+                <i class="chev"></i>
+              </button>
+              <button class="row row--tap" data-toast="Developer Portal Services talk to Apple instead of a computer.">
+                <span class="row-label">Developer Portal Services</span>
+                <i class="chev"></i>
+              </button>
+              <button class="row row--tap" data-toast="Profiles Management lists what the store has installed.">
+                <span class="row-label">Profiles Management</span>
+                <i class="chev"></i>
+              </button>
+              <button class="row row--tap" data-toast="A free Apple ID holds one certificate; export it to sign elsewhere.">
+                <span class="row-label">Certificate Management</span>
+                <i class="chev"></i>
+              </button>
+              <button class="row row--tap" data-toast="Backup keeps the pairing record, certificate and app list.">
+                <span class="row-label">Backup &amp; Restore</span>
+                <i class="chev"></i>
+              </button>
+              <button class="row row--tap" data-toast="User customisations are kept in the store's own folder.">
+                <span class="row-label">User Customizations</span>
+                <i class="chev"></i>
+              </button>
+            </div>
+            <p class="explainer">
+              These act on the store running behind this page. Anything that
+              needs Apple's servers runs on the device, not here.
+            </p>
+
+            <p class="settings-foot">
+              sidestorewasm · BariStore 1.3.2 · MIT<br />
+              Not affiliated with Apple or the SideStore Team.
             </p>
           </div>
         </section>
@@ -335,69 +447,86 @@
 
       <!-- ============ Tab bar ========================================== -->
       <nav class="tabbar" id="tabbar" aria-label="Main">
-        <button class="tab is-active" data-tab="news" aria-selected="true">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="3.2" y="4.6" width="13.6" height="15" rx="3.2" />
-            <path d="M16.8 8.6h2.2a1.8 1.8 0 0 1 1.8 1.8v6.6a2.2 2.2 0 0 1-2.2 2.2h-1.8" />
-            <path d="M6.8 8.4h6M6.8 11.6h6M6.8 14.8h4" />
-          </svg>
-          <span>News</span>
-        </button>
+        <div class="tabbar-inner">
+          <button class="tab is-active" data-tab="news" aria-selected="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3.2" y="4.6" width="13.6" height="15" rx="3.2" />
+              <path d="M16.8 8.6h2.2a1.8 1.8 0 0 1 1.8 1.8v6.6a2.2 2.2 0 0 1-2.2 2.2h-1.8" />
+              <path d="M6.8 8.4h6M6.8 11.6h6M6.8 14.8h4" />
+            </svg>
+            <span>News</span>
+          </button>
 
-        <button class="tab" data-tab="browse" aria-selected="false">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M3.6 12h5.2" />
-            <path d="M8.8 12c3.4 0 3-6.2 7-6.2h1.6" />
-            <path d="M8.8 12c3.4 0 3 6.2 7 6.2h1.6" />
-            <path d="M14.6 3.4 17.6 5.8l-3 2.4" />
-            <path d="M14.6 14.2l3 2.4-3 2.4" />
-          </svg>
-          <span>Browse</span>
-        </button>
+          <button class="tab" data-tab="sources" aria-selected="false">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3.6 12h5.2" />
+              <path d="M8.8 12c3.4 0 3-6.2 7-6.2h1.6" />
+              <path d="M8.8 12c3.4 0 3 6.2 7 6.2h1.6" />
+              <path d="M14.6 3.4 17.6 5.8l-3 2.4" />
+              <path d="M14.6 14.2l3 2.4-3 2.4" />
+            </svg>
+            <span>Sources</span>
+          </button>
 
-        <button class="tab" data-tab="myapps" aria-selected="false">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M5 8.2A3.2 3.2 0 0 1 8.2 5h7.6A3.2 3.2 0 0 1 19 8.2v7.6a3.2 3.2 0 0 1-3.2 3.2H8.2A3.2 3.2 0 0 1 5 15.8z" />
-            <path d="M9 19.6h6" />
-          </svg>
-          <span>My Apps</span>
-        </button>
+          <button class="tab" data-tab="browse" aria-selected="false">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5.3 8.3h13.4l-1.1 10.9a1.7 1.7 0 0 1-1.7 1.5H8.1a1.7 1.7 0 0 1-1.7-1.5z" />
+              <path d="M9 8.3V6.5a3 3 0 0 1 6 0v1.8" />
+            </svg>
+            <span>Browse</span>
+          </button>
 
-        <button class="tab" data-tab="settings" aria-selected="false">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="3.1" />
-            <path d="M19.5 13.4a7.7 7.7 0 0 0 0-2.8l1.9-1.5-2-3.4-2.3.9a7.6 7.6 0 0 0-2.4-1.4L14.2 2.6h-4.4l-.5 2.6a7.6 7.6 0 0 0-2.4 1.4l-2.3-.9-2 3.4 1.9 1.5a7.7 7.7 0 0 0 0 2.8l-1.9 1.5 2 3.4 2.3-.9a7.6 7.6 0 0 0 2.4 1.4l.5 2.6h4.4l.5-2.6a7.6 7.6 0 0 0 2.4-1.4l2.3.9 2-3.4z" />
-          </svg>
-          <span>Settings</span>
-        </button>
+          <button class="tab" data-tab="myapps" aria-selected="false">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="4.2" y="4.2" width="15.6" height="15.6" rx="4.4" />
+              <circle cx="16.2" cy="7.8" r="1.5" />
+            </svg>
+            <span>My Apps</span>
+          </button>
+
+          <button class="tab" data-tab="settings" aria-selected="false">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="3.1" />
+              <path d="M19.5 13.4a7.7 7.7 0 0 0 0-2.8l1.9-1.5-2-3.4-2.3.9a7.6 7.6 0 0 0-2.4-1.4L14.2 2.6h-4.4l-.5 2.6a7.6 7.6 0 0 0-2.4 1.4l-2.3-.9-2 3.4 1.9 1.5a7.7 7.7 0 0 0 0 2.8l-1.9 1.5 2 3.4 2.3-.9a7.6 7.6 0 0 0 2.4 1.4l.5 2.6h4.4l.5-2.6a7.6 7.6 0 0 0 2.4-1.4l2.3.9 2-3.4z" />
+            </svg>
+            <span>Settings</span>
+          </button>
+        </div>
       </nav>
 
       <!-- ============ Sheet layer ===================================== -->

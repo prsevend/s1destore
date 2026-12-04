@@ -504,7 +504,7 @@ function setupView() {
   const s3 = `<div style="display:flex;gap:10px;align-items:flex-start"><div class="grow">Sign in with your Apple ID. A free one is enough.</div>
        <button class="gear" onclick="openAnisette()" aria-label="Anisette server">${GEAR}</button></div>
      ${st.devmode === false ? `<div class="notice">Developer Mode is off: turn it on in Settings › Privacy & Security › Developer Mode (the device restarts).</div>` : ""}
-     <input class="field" id="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Apple ID email" value="${esc(st.email)}">
+     <input class="field" id="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Apple ID email" value="">
      <input class="field" id="password" type="password" autocomplete="current-password" placeholder="Password">
      <button class="btn" onclick="login()">Sign in</button>
      <div class="small muted" style="margin-top:10px">Your password stays on this device and is never saved.</div>
@@ -1479,10 +1479,10 @@ function optionsView() {
   const seg = (v, l) => `<button class="${theme === v ? "on" : ""}" data-v="${v}" onclick="setTheme(this.dataset.v)">${l}</button>`;
   const anisette = esc(set.anisette ? set.anisette.replace(/^https?:\/\//, "") : "Automatic");
   const account = st.enterprise
-    ? srow(esc(st.enterprise.team_name), "Enterprise") + srow("Certificate", `until ${esc(dateText(st.enterprise.expires, true))}`)
+    ? srow("Enterprise", "") + srow("Certificate", `until ${esc(dateText(st.enterprise.expires, true))}`)
       + srow("STOP USING IT", "", "ask({title:'Stop using it?', message:'sidestore forgets the enterprise certificate and signs with an Apple ID again. Installed apps stay.', ok:'Stop using it', danger:true, run:()=>act('enterprise_stop')})", "bad center")
     : st.signed_in
-      ? srow("Apple ID", esc(st.email)) + srow("Team", esc(st.team_name || st.team)) + srow("Type", freeTeam() ? "Free" : "Paid")
+      ? srow("Type", freeTeam() ? "Free" : "Paid")
         + srow("Certificates", "", "openCertificates()") + srow("Anisette Server", anisette, "openAnisette()")
         + srow("SIGN OUT", "", "ask({title:'Sign out?', message:'sidestore forgets this Apple ID session. Installed apps stay.', ok:'Sign out', danger:true, run:()=>act('sign_out')})", "bad center")
       : srow("Sign in with your Apple ID", "", "act('settings',{settings:{setup_done:false}})")

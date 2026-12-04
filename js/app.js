@@ -87,6 +87,253 @@
     return null;
   }
 
+  /* ---------------- the store's own API --------------------------------
+   * The page sidestore serves answers a few local routes under its own
+   * random path, so they are relative to this page (web.py):
+   *
+   *   GET  api/state   → app.snapshot(): the apps the store installed (with
+   *                      their expiry), the device's own app list, updates,
+   *                      setup and settings
+   *   POST api/action  → "check" (pairs and loads the device's app list),
+   *                      "refresh", "refresh_all", "clear_cache" …
+   *
+   * From a plain static server none of them answers, and the page keeps the
+   * bundled demo data in js/data.js.
+   * -------------------------------------------------------------------- */
+
+  var STORE_SIGNER = "Apple iPhone OS Application Signing";
+
+  var Host = (function () {
+    var snap = null;
+    var loaded = false;
+    var asked = false;
+    var catalog = {};
+
+    function url(path) {
+      try {
+        return new URL(path, location.href).href;
+      } catch (e) {
+        return path;
+      }
+    }
+
+    function json(path, init, ms) {
+      var options = init || {};
+      var timer = null;
+      if (typeof AbortController === "function") {
+        var controller = new AbortController();
+        options.signal = controller.signal;
+        timer = setTimeout(function () {
+          controller.abort();
+        }, ms || 4000);
+      }
+      return fetch(url(path), options).then(
+        function (response) {
+          clearTimeout(timer);
+          if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+          }
+          return response.json();
+        },
+        function (error) {
+          clearTimeout(timer);
+          throw error;
+        }
+      );
+    }
+
+    function state(ms) {
+      return json("api/state", { cache: "no-store" }, ms).then(function (value) {
+        if (!value || !Array.isArray(value.installed)) {
+          throw new Error("not the store's page");
+        }
+        snap = value;
+        loaded = true;
+        return snap;
+      });
+    }
+
+    /* The sources' catalog has an icon URL for every app it lists; a device
+       app the store did not install gets its icon from there, through the
+       store's own icon route. */
+    function loadCatalog() {
+      return json("api/catalog", { cache: "no-store" }, 6000)
+        .then(function (value) {
+          var apps = (value && value.apps) || [];
+          apps.forEach(function (app) {
+            if (app && app.bundle_id && app.icon) {
+              catalog[app.bundle_id] = app.icon;
+            }
+          });
+        })
+        .catch(function () {});
+    }
+
+    /* The device's id carries its team (com.kdt.livecontainer.59H8P962S8);
+       the catalog's is the app's own (com.kdt.livecontainer). */
+    function catalogIcon(bundleId) {
+      if (!bundleId) {
+        return "";
+      }
+      if (catalog[bundleId]) {
+        return catalog[bundleId];
+      }
+      var keys = Object.keys(catalog);
+      for (var i = 0; i < keys.length; i++) {
+        if (bundleId.indexOf(keys[i] + ".") === 0) {
+          return catalog[keys[i]];
+        }
+      }
+      return "";
+    }
+
+    /* The device's app list is filled by the store's own check (web.py:
+       action "check" → app.load_device_apps). Ask once, when paired and the
+       list has not been loaded yet. */
+    function load() {
+      return state(4000)
+        .then(function () {
+          return loadCatalog();
+        })
+        .then(
+          function () {
+            var setup = snap.setup || {};
+            var seen =
+              Array.isArray(snap.device_apps) && snap.device_apps.length;
+            if (!asked && setup.paired && !seen) {
+              asked = true;
+              return action("check", {}, 15000)
+                .then(function () {
+                  return again(700);
+                })
+                .then(
+                  function () {
+                    return snap;
+                  },
+                  function () {
+                    return snap;
+                  }
+                );
+            }
+            return snap;
+          },
+          function () {
+            return null;
+          }
+        );
+    }
+
+    function action(name, extra, ms) {
+      var body = { action: name };
+      Object.keys(extra || {}).forEach(function (key) {
+        body[key] = extra[key];
+      });
+      return json(
+        "api/action",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          cache: "no-store"
+        },
+        ms || 120000
+      );
+    }
+
+    function again(delay) {
+      return new Promise(function (resolve) {
+        setTimeout(resolve, delay || 900);
+      })
+        .then(function () {
+          return state(4000);
+        })
+        .catch(function () {
+          return snap;
+        });
+    }
+
+    function ready() {
+      return loaded;
+    }
+
+    function installed() {
+      return loaded ? snap.installed : [];
+    }
+
+    /* The device's own apps that are not the store's: every other app on the
+       device that was installed with a profile (App Store apps are on every
+       device and none is one to renew), as page.html's detectedApps() finds
+       them. BariStore, siboot and anything else sideloaded show up here. */
+    function detected() {
+      if (!loaded) {
+        return [];
+      }
+      var mine = {};
+      snap.installed.forEach(function (entry) {
+        mine[entry.bundle_id] = true;
+        Object.keys(entry.ids || {}).forEach(function (dir) {
+          mine[entry.ids[dir]] = true;
+        });
+      });
+      return (snap.device_apps || [])
+        .filter(function (app) {
+          return (
+            app.bundle_id &&
+            app.name &&
+            !mine[app.bundle_id] &&
+            app.signer !== STORE_SIGNER
+          );
+        })
+        .map(function (app) {
+          return {
+            bundle_id: app.bundle_id,
+            name: app.name,
+            version: app.version,
+            signer: app.signer,
+            icon_url: app.icon_url || catalogIcon(app.bundle_id)
+          };
+        })
+        .sort(byName);
+    }
+
+    function updates() {
+      return (snap && snap.updates) || [];
+    }
+
+    function selfUpdate() {
+      return !!(snap && snap.self_update);
+    }
+
+    function info() {
+      return {
+        app: (snap && snap.app_name) || "",
+        version: (snap && snap.version) || ""
+      };
+    }
+
+    function iconUrl(value) {
+      return value ? "icon?u=" + encodeURIComponent(value) : "";
+    }
+
+    return {
+      load: load,
+      again: again,
+      action: action,
+      ready: ready,
+      installed: installed,
+      detected: detected,
+      updates: updates,
+      selfUpdate: selfUpdate,
+      info: info,
+      iconUrl: iconUrl,
+      catalogIcon: catalogIcon
+    };
+  })();
+
+  function byName(a, b) {
+    return String(a.name || "").localeCompare(String(b.name || ""));
+  }
+
   /* ---------------- state --------------------------------------------- */
 
   var DAY = 86400000;
@@ -163,6 +410,9 @@
       var active = tab.dataset.tab === name;
       tab.classList.toggle("is-active", active);
       tab.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    $$("[data-collapse]").forEach(function (header) {
+      header.classList.remove("is-scrolled");
     });
     var screen = $("#screen-" + name);
     if (screen) {
@@ -317,30 +567,193 @@
     };
   }
 
-  function renderMyApps() {
-    var active = D.apps.filter(isActive);
-    var inactive = D.apps.filter(function (app) {
-      return !isActive(app);
-    });
+  function hostExpiry(entry) {
+    if (!entry.expires) {
+      return null;
+    }
+    var ms = entry.expires * 1000 - Date.now();
+    var days = Math.ceil(ms / DAY);
+    if (days >= 1) {
+      return { text: days + " " + (days === 1 ? "day" : "days"), cls: "" };
+    }
+    if (days === 0) {
+      return { text: "Today", cls: " is-critical" };
+    }
+    return { text: "Expired", cls: " is-critical" };
+  }
 
-    $("#active-list").innerHTML = active.length
+  /* An app with no icon anywhere gets a tile built from its name: two
+     initials over a colour of the name's own, never a bare letter. */
+  function initials(name) {
+    var words = String(name || "").trim().split(/\s+/);
+    var first = (words[0] || "?").charAt(0);
+    var second = words.length > 1 ? words[1].charAt(0) : words[0].charAt(1) || "";
+    return (first + second).toUpperCase();
+  }
+
+  function tintFor(name) {
+    var text = String(name || "");
+    var hue = 0;
+    for (var i = 0; i < text.length; i++) {
+      hue = (hue * 31 + text.charCodeAt(i)) % 360;
+    }
+    return "hsl(" + hue + " 62% 46%)";
+  }
+
+  function hostIcon(entry, extra) {
+    var url = Host.iconUrl(
+      entry.icon_url || Host.catalogIcon(entry.bundle_id)
+    );
+    var cls = "icon" + (extra ? " " + extra : "");
+    var tint = tintFor(entry.name);
+    var mark = initials(entry.name);
+    if (!url) {
+      return (
+        '<span class="' +
+        cls +
+        '" style="--icon-tint:' +
+        tint +
+        '" aria-hidden="true">' +
+        esc(mark) +
+        "</span>"
+      );
+    }
+    return (
+      '<img class="' +
+      cls +
+      '" style="--icon-tint:' +
+      tint +
+      '" src="' +
+      esc(url) +
+      '" alt="" aria-hidden="true" width="61" height="61" loading="lazy" ' +
+      "onerror=\"this.style.display='none';var s=document.createElement('span');s.className='" +
+      cls +
+      "';s.style.setProperty('--icon-tint','" +
+      tint +
+      "');s.textContent='" +
+      mark +
+      "';this.parentNode.insertBefore(s,this.nextSibling);\" />"
+    );
+  }
+
+  function hostCard(entry) {
+    var expiry = hostExpiry(entry);
+    return (
+      '<button class="app-card" data-host-app="' +
+      esc(entry.bundle_id) +
+      '">' +
+      hostIcon(entry) +
+      '<span class="app-card-text">' +
+      '<span class="app-card-name">' +
+      esc(entry.name || entry.bundle_id) +
+      "</span>" +
+      '<span class="app-card-dev">' +
+      esc(entry.version || "") +
+      "</span>" +
+      "</span>" +
+      (expiry
+        ? '<span class="app-card-expiry"><span class="label">Expires in</span>' +
+          '<span class="expiry' +
+          expiry.cls +
+          '">' +
+          esc(expiry.text) +
+          "</span></span>"
+        : "<span></span>") +
+      "</button>"
+    );
+  }
+
+  function foundCard(app, attribute) {
+    return (
+      '<button class="app-card app-card--found" ' +
+      (attribute || "data-host-found") +
+      '="' +
+      esc(app.bundle_id) +
+      '">' +
+      hostIcon(app) +
+      '<span class="app-card-text">' +
+      '<span class="app-card-name">' +
+      esc(app.name) +
+      "</span>" +
+      '<span class="app-card-dev">' +
+      esc(app.version || app.bundle_id) +
+      "</span>" +
+      "</span>" +
+      '<span class="app-card-tag">Not SideStore’s</span>' +
+      "</button>"
+    );
+  }
+
+  function renderHostApps() {
+    var list = Host.installed().slice().sort(byName);
+    var found = Host.detected();
+    var info = Host.info();
+    var count = Host.updates().length + (Host.selfUpdate() ? 1 : 0);
+
+    $("#installed-list").innerHTML = list.length
+      ? list
+          .map(function (entry) {
+            return hostCard(entry);
+          })
+          .join("")
+      : '<p class="empty">Apps you install from the store appear here.</p>';
+
+    $("#detected-section").classList.toggle("hidden", !found.length);
+    $("#detected-list").innerHTML = found
+      .map(function (app) {
+        return foundCard(app);
+      })
+      .join("");
+
+    var pill = $("#updates-pill");
+    pill.textContent = count
+      ? String(count) + " Update" + (count === 1 ? "" : "s") + " Available"
+      : "No Updates Available";
+    pill.classList.toggle("has-updates", count > 0);
+
+    var foot = $("#myapps-foot");
+    foot.innerHTML =
+      '<span class="session-chip is-off"><b></b>' +
+      esc(info.app || "host") +
+      " · " +
+      esc(info.version || "") +
+      "</span><br />" +
+      esc(
+        list.length +
+          " app" +
+          (list.length === 1 ? "" : "s") +
+          " signed · " +
+          found.length +
+          " on this device"
+      );
+
+  }
+
+  function renderMyApps() {
+    if (Host.ready()) {
+      renderHostApps();
+      return;
+    }
+    var active = D.apps.filter(isActive);
+
+    $("#installed-list").innerHTML = active.length
       ? active
           .map(function (app) {
             var expiry = expiryLabel(app);
             return (
-              '<button class="app-row" data-app="' +
+              '<button class="app-card" data-app="' +
               esc(app.id) +
               '">' +
               icon(app) +
-              '<span class="app-row-text">' +
-              '<span class="app-row-name">' +
+              '<span class="app-card-text">' +
+              '<span class="app-card-name">' +
               esc(app.name) +
               "</span>" +
-              '<span class="app-row-dev">' +
+              '<span class="app-card-dev">' +
               esc(app.developer) +
               "</span>" +
               "</span>" +
-              '<span class="app-row-expiry"><span>Expires in</span>' +
+              '<span class="app-card-expiry"><span class="label">Expires in</span>' +
               '<span class="expiry' +
               expiry.cls +
               '">' +
@@ -352,28 +765,53 @@
           .join("")
       : '<p class="empty">Nothing installed yet. Browse a source and install an app.</p>';
 
-    $("#inactive-list").innerHTML = inactive.length
-      ? inactive
-          .map(function (app) {
-            return (
-              '<div class="app-row app-row--inactive">' +
-              icon(app) +
-              '<span class="app-row-text">' +
-              '<span class="app-row-name">' +
-              esc(app.name) +
-              "</span>" +
-              '<span class="app-row-dev">' +
-              (expiresAt(app) ? "Expired" : "Not installed") +
-              "</span>" +
-              "</span>" +
-              '<button class="btn-activate" data-activate="' +
-              esc(app.id) +
-              '">Activate</button>' +
-              "</div>"
-            );
-          })
-          .join("")
-      : '<p class="empty">Every app in your sources is installed.</p>';
+    /* No store behind this page: the bundled stand-ins for the device's own
+       apps, so the section is there to see. */
+    var found = D.detected || [];
+    $("#detected-section").classList.toggle("hidden", !found.length);
+    $("#detected-list").innerHTML = found
+      .map(function (app) {
+        return foundCard(app, "data-demo-found");
+      })
+      .join("");
+
+  }
+
+  function renderSources() {
+    $("#sources-list").innerHTML = D.sources
+      .map(function (source) {
+        var mark = source.installed
+          ? '<span class="source-item-state" aria-label="Enabled">✓</span>'
+          : '<span class="source-item-state is-off" aria-label="Off">+</span>';
+        var art = source.iconURL
+          ? '<img class="icon icon--sm" style="--icon-tint:' +
+            esc(source.iconTint) +
+            '" src="' +
+            esc(source.iconURL) +
+            '" alt="" aria-hidden="true" width="38" height="38" loading="lazy" />'
+          : '<span class="icon icon--sm" style="--icon-tint:' +
+            esc(source.iconTint) +
+            '">' +
+            esc(source.name.charAt(0)) +
+            "</span>";
+        return (
+          '<button class="source-item" data-source="' +
+          esc(source.id) +
+          '">' +
+          art +
+          '<span class="source-item-text">' +
+          '<span class="source-item-name">' +
+          esc(source.name) +
+          "</span>" +
+          '<span class="source-item-url">' +
+          esc(source.url) +
+          "</span>" +
+          "</span>" +
+          mark +
+          "</button>"
+        );
+      })
+      .join("");
   }
 
   /* ---------------- sheets -------------------------------------------- */
@@ -399,6 +837,59 @@
     if (lastFocused && lastFocused.focus) {
       lastFocused.focus({ preventScroll: true });
     }
+  }
+
+  function openHostApp(entry, found) {
+    var rows = "";
+    function row(label, value) {
+      rows +=
+        '<div class="info-row"><span>' +
+        esc(label) +
+        "</span><span>" +
+        esc(value) +
+        "</span></div>";
+    }
+    row("Version", entry.version || "—");
+    row("Bundle ID", entry.bundle_id);
+    if (found) {
+      row("Signer", entry.signer || "—");
+    } else {
+      row("Team", entry.team || "—");
+      row(
+        "Expires",
+        entry.expires ? new Date(entry.expires * 1000).toLocaleString() : "—"
+      );
+      if (typeof entry.ipa === "boolean") {
+        row("IPA kept", entry.ipa ? "Yes" : "No");
+      }
+    }
+
+    openSheet(
+      entry.name || entry.bundle_id,
+      '<div class="detail-head">' +
+        hostIcon(entry) +
+        "<div>" +
+        '<div class="detail-name">' +
+        esc(entry.name || entry.bundle_id) +
+        "</div>" +
+        '<div class="detail-sub">' +
+        esc(found ? "On this device" : "Signed by the store") +
+        "</div>" +
+        "</div>" +
+        "</div>" +
+        (found
+          ? ""
+          : '<div class="detail-actions"><button class="btn-primary" data-host-refresh="' +
+            esc(entry.bundle_id) +
+            '">Refresh</button></div>') +
+        (found
+          ? '<p class="sheet-copy">Already installed on this device, and not by the store: it has no profile here to renew.</p>'
+          : "") +
+        '<div class="info-grid">' +
+        rows +
+        "</div>",
+      true
+    );
   }
 
   function openAppDetail(app) {
@@ -432,7 +923,7 @@
         "</button>" +
         '<button class="btn-ghost" data-action="options" aria-label="Options">⋯</button>' +
         "</div>" +
-        '<p class="group-foot" style="padding:0 20px">' +
+        '<p class="sheet-copy" style="padding:10px 20px 0">' +
         esc(expiryLine) +
         "</p>" +
         '<div class="detail-shots">' +
@@ -472,48 +963,80 @@
     );
   }
 
-  function openSources() {
-    var rows = D.sources
-      .map(function (source) {
-        return (
-          '<button class="source-row" data-source="' +
-          esc(source.id) +
-          '">' +
-          (source.iconURL
-            ? '<img class="icon icon--sm" style="--icon-tint:' +
-              esc(source.iconTint) +
-              '" src="' +
-              esc(source.iconURL) +
-              '" alt="" aria-hidden="true" width="38" height="38" loading="lazy" />'
-            : '<span class="icon icon--sm" style="--icon-tint:' +
-              esc(source.iconTint) +
-              '">' +
-              esc(source.name.charAt(0)) +
-              "</span>") +
-          '<span class="source-text">' +
-          '<span class="source-name">' +
-          esc(source.name) +
-          "</span>" +
-          '<span class="source-url">' +
-          esc(source.url) +
-          "</span>" +
-          "</span>" +
-          (source.installed
-            ? '<span class="source-check" aria-label="Enabled">✓</span>'
-            : "") +
-          "</button>"
-        );
-      })
-      .join("");
+  /* SideStore's Settings rows that open their own page; each one is a sheet
+     here, in the same grouped card style as the list it came from. */
 
-    openSheet(
-      "Sources",
-      rows +
-        '<p class="group-foot" style="padding:16px 16px 6px">' +
-        "Sources come from the host. Tap one to enable or remove it; BariStore " +
-        "stores the list in the WASM side, not on a server." +
-        "</p>"
-    );
+  function openSettingsSheet(name) {
+    if (name === "icons") {
+      openSheet(
+        "Change App Icon",
+        '<p class="sheet-copy">Personalize your SideStore experience by choosing an alternate app icon.</p>' +
+          '<div class="icon-grid">' +
+          '<button class="icon-choice is-selected" data-icon-choice aria-label="Default icon">SS</button>' +
+          '<button class="icon-choice" data-icon-choice aria-label="Dark icon">▦</button>' +
+          '<button class="icon-choice" data-icon-choice aria-label="Light icon">◆</button>' +
+          "</div>"
+      );
+      return;
+    }
+
+    if (name === "health") {
+      openSheet(
+        "Health Check",
+        '<div class="check-list">' +
+          '<div class="check-row"><span>Pairing record</span><span class="ok">✓</span></div>' +
+          '<div class="check-row"><span>Signing certificate</span><span class="ok">✓</span></div>' +
+          '<div class="check-row"><span>App ID</span><span class="ok">✓</span></div>' +
+          '<div class="check-row"><span>Developer portal</span><span class="ok">✓</span></div>' +
+          '<div class="check-row"><span>Tunnel</span><span class="no">—</span></div>' +
+          "</div>" +
+          '<p class="sheet-copy">The tunnel only runs while a refresh or an install is in flight. It is opened from the pairing record on this device.</p>'
+      );
+      return;
+    }
+
+    if (name === "log") {
+      openSheet(
+        "Error Log",
+        '<pre class="log-view">12:04:11  page served on 127.0.0.1\n12:04:11  POST /api/use · 200\n12:06:02  refresh · 3 profiles renewed\n12:06:02  no errors</pre>' +
+          '<p class="sheet-copy">The log holds no passwords or keys. Long runs scroll back further in the host\u2019s own log.</p>'
+      );
+      return;
+    }
+
+    if (name === "attempts") {
+      openSheet(
+        "Refresh Attempts",
+        '<div class="check-list">' +
+          '<div class="check-row"><span>SideStore</span><span class="ok">renewed</span></div>' +
+          '<div class="check-row"><span>LiveContainer</span><span class="ok">renewed</span></div>' +
+          '<div class="check-row"><span>Provenance EMU</span><span class="ok">renewed</span></div>' +
+          '<div class="check-row"><span>DolphinOS</span><span class="no">not installed</span></div>' +
+          "</div>" +
+          '<p class="sheet-copy">A refresh renews the provisioning profile only. Nothing is downloaded, signed or uploaded again.</p>'
+      );
+      return;
+    }
+
+    if (name === "licenses") {
+      openSheet(
+        "Licenses",
+        '<p class="sheet-copy"><strong>BariStore</strong> — MIT, by barismd. The store this page is built on.</p>' +
+          '<p class="sheet-copy"><strong>SideStore</strong> — AGPL-3.0, by the SideStore Team. Interface, icons and assets.</p>' +
+          '<p class="sheet-copy"><strong>siboot</strong> — by FrizzleM. The silent-audio keepalive.</p>' +
+          '<p class="sheet-copy">Not affiliated with Apple, BariStore, SideStore or siboot.</p>'
+      );
+      return;
+    }
+
+    if (name === "how") {
+      openSheet(
+        "How it works",
+        '<p class="sheet-copy">SideStore signs apps with <strong>your own free Apple ID</strong>. A free account\u2019s certificate lasts seven days, so an app stops launching when its profile runs out.</p>' +
+          '<p class="sheet-copy">A refresh renews the profile; the app and its data stay where they are. Background Refresh does that automatically when the device is on Wi-Fi.</p>' +
+          '<p class="sheet-copy">This page keeps the store open by sending <strong>POST /api/use</strong> at most every 20 seconds. One timer, no polling: with a 3-minute timeout asked for, the page stops sending and the host is free to quit.</p>'
+      );
+    }
   }
 
   /* ---------------- BariStore's own idle contract ----------------------
@@ -1072,29 +1595,87 @@
       });
     });
 
+    /* The large title folds into the bar once a screen scrolls, as in
+       SideStore's own screenshots. */
+    $$("[data-collapse]").forEach(function (header) {
+      var screen = header.parentElement;
+      if (!screen) {
+        return;
+      }
+      screen.addEventListener(
+        "scroll",
+        function () {
+          header.classList.toggle("is-scrolled", screen.scrollTop > 26);
+        },
+        { passive: true }
+      );
+    });
+
     document.addEventListener("click", function (event) {
       var target = event.target.closest(
-        "[data-app],[data-toast],[data-open-sources],[data-activate],[data-action],[data-source],[data-news]"
+        "[data-app],[data-toast],[data-sheet],[data-goto],[data-activate],[data-action],[data-source],[data-news],[data-icon-choice],[data-host-app],[data-host-found],[data-host-refresh],[data-demo-found]"
       );
       if (!target) {
         return;
       }
 
-      if (target.hasAttribute("data-open-sources")) {
-        openSources();
+      if (target.hasAttribute("data-goto")) {
+        setScreen(target.getAttribute("data-goto"));
+        return;
+      }
+      if (target.hasAttribute("data-icon-choice")) {
+        closeSheet();
+        toast("App icon changed");
+        return;
+      }
+      if (target.hasAttribute("data-host-refresh")) {
+        var refreshId = target.getAttribute("data-host-refresh");
+        toast("Refreshing…");
+        Host.action("refresh", { bundle_id: refreshId })
+          .then(function (answer) {
+            toast(answer && answer.message ? answer.message : "Refresh started");
+            return Host.again(1500);
+          })
+          .then(function () {
+            if (Host.ready()) {
+              renderHostApps();
+            }
+          })
+          .catch(function () {
+            toast("The store did not answer");
+          });
+        return;
+      }
+      if (target.hasAttribute("data-demo-found")) {
+        var demoOne = (D.detected || []).filter(function (d) {
+          return d.bundle_id === target.getAttribute("data-demo-found");
+        })[0];
+        if (demoOne) {
+          openHostApp(demoOne, true);
+        }
+        return;
+      }
+      if (target.hasAttribute("data-host-found")) {
+        var foundOne = Host.detected().filter(function (d) {
+          return d.bundle_id === target.getAttribute("data-host-found");
+        })[0];
+        if (foundOne) {
+          openHostApp(foundOne, true);
+        }
+        return;
+      }
+      if (target.hasAttribute("data-host-app")) {
+        var hostOne = Host.installed().filter(function (d) {
+          return d.bundle_id === target.getAttribute("data-host-app");
+        })[0];
+        if (hostOne) {
+          openHostApp(hostOne, false);
+        }
         return;
       }
       if (target.hasAttribute("data-activate")) {
         event.stopPropagation();
         activate(target.getAttribute("data-activate"));
-        return;
-      }
-      if (target.hasAttribute("data-toast")) {
-        toast(target.getAttribute("data-toast"));
-        return;
-      }
-      if (target.hasAttribute("data-news")) {
-        toast("News opens in Safari from the host app");
         return;
       }
       if (target.hasAttribute("data-source")) {
@@ -1103,17 +1684,21 @@
         })[0];
         if (source) {
           source.installed = !source.installed;
-          var count = $("#sources-count");
-          if (count) {
-            count.textContent = String(
-              D.sources.filter(function (s) {
-                return s.installed;
-              }).length
-            );
-          }
+          renderSources();
           toast(source.name + (source.installed ? " enabled" : " removed"));
-          openSources();
         }
+        return;
+      }
+      if (target.hasAttribute("data-news")) {
+        toast("News opens in Safari from the host app");
+        return;
+      }
+      if (target.hasAttribute("data-sheet")) {
+        openSettingsSheet(target.getAttribute("data-sheet"));
+        return;
+      }
+      if (target.hasAttribute("data-toast")) {
+        toast(target.getAttribute("data-toast"));
         return;
       }
       if (target.hasAttribute("data-app")) {
@@ -1137,6 +1722,27 @@
           }
         } else if (action === "options") {
           toast("Icon, App ID and memory limit are set here after install");
+        } else if (action === "clear-cache") {
+          if (Host.ready()) {
+            Host.action("clear_cache")
+              .then(function (answer) {
+                toast(answer && answer.message ? answer.message : "Cache cleared");
+              })
+              .catch(function () {
+                toast("The store did not answer");
+              });
+            return;
+          }
+          var cleared = 0;
+          try {
+            Object.keys(localStorage).forEach(function (key) {
+              if (key.indexOf(PREFIX) === 0 && key !== PREFIX + "installed") {
+                localStorage.removeItem(key);
+                cleared++;
+              }
+            });
+          } catch (e) {}
+          toast(cleared ? "Cache cleared" : "Nothing cached to clear");
         }
       }
     });
@@ -1164,14 +1770,40 @@
       renderBrowse();
     });
 
-    $("#refresh-all").addEventListener("click", refreshAll);
+    $("#refresh-all").addEventListener("click", function () {
+      if (!Host.ready()) {
+        refreshAll();
+        return;
+      }
+      toast("Refreshing all apps…");
+      Host.action("refresh_all")
+        .then(function (answer) {
+          toast(answer && answer.message ? answer.message : "Refresh started");
+          return Host.again(1500);
+        })
+        .then(function () {
+          if (Host.ready()) {
+            renderHostApps();
+          }
+        })
+        .catch(function () {
+          toast("The store did not answer");
+        });
+    });
 
     $("#import-ipa").addEventListener("click", function () {
       toast("Pick an IPA in Files — the host signs it on this device");
     });
 
-    $("#inactive-help").addEventListener("click", function () {
-      toast("Inactive apps are signed out or expired; Activate signs them again");
+    $("#add-source").addEventListener("click", function () {
+      toast("Paste a source URL in the host app to add it");
+    });
+
+    $("#beta-switch").addEventListener("click", function () {
+      var next = this.getAttribute("aria-checked") !== "true";
+      this.setAttribute("aria-checked", next ? "true" : "false");
+      store.set("beta", next);
+      toast(next ? "Beta updates on" : "Beta updates off");
     });
 
     $("#theme-select").addEventListener("change", function (event) {
@@ -1202,6 +1834,14 @@
     $("#updates-pill").addEventListener("click", function () {
       toast("All apps are up to date");
     });
+
+    var betaSwitch = $("#beta-switch");
+    if (betaSwitch) {
+      betaSwitch.setAttribute(
+        "aria-checked",
+        store.get("beta", false) ? "true" : "false"
+      );
+    }
 
     if (window.matchMedia) {
       var query = window.matchMedia("(prefers-color-scheme: light)");
@@ -1260,7 +1900,16 @@
     renderNews();
     renderBrowse();
     renderMyApps();
+    renderSources();
     bindEvents();
+
+    /* Served by the store, My Apps switches to what it really has installed:
+       the apps it signed, and everything else the device lists. */
+    Host.load().then(function () {
+      if (Host.ready()) {
+        renderMyApps();
+      }
+    });
     setScreen("news");
     Session.boot();
   }

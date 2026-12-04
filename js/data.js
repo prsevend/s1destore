@@ -85,6 +85,24 @@
       }
     ],
 
+    /* Apps already on the device that the store did not install. On a device
+     * the page is served by, this list comes from the store's own app list
+     * (GET api/state → device_apps); these stand in for it here. */
+    detected: [
+      {
+        bundle_id: "com.barismd.BariStore",
+        name: "BariStore",
+        version: "1.3.2",
+        signer: ""
+      },
+      {
+        bundle_id: "com.frizzleM.siboot",
+        name: "siboot",
+        version: "1.0",
+        signer: ""
+      }
+    ],
+
     apps: [
       {
         id: "sidestore",
