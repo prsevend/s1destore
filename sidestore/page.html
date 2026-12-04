@@ -320,6 +320,90 @@ body[data-tab="options"] .sec { color: color-mix(in srgb, var(--accent) 70%, var
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-tab="options"] .card {
   background: color-mix(in srgb, var(--card) 84%, #7A1FC8); } }
 :root[data-theme="dark"] body[data-tab="options"] .card { background: color-mix(in srgb, var(--card) 84%, #7A1FC8); }
+/* Liquid Glass, as BariStore's page wears it: every surface is a pane of glass over the page — a
+   blurred, tinted material, a bright rim along the edge the light catches, a sheen across its face —
+   instead of a solid card on a flat background. The page's own colour shows through it all. */
+:root {
+  --lg-surface: color-mix(in srgb, var(--card) 54%, transparent);
+  --lg-thick: color-mix(in srgb, var(--card) 64%, transparent);
+  --lg-edge: rgba(255,255,255,.75);
+  --lg-rim: inset 0 0 0 .5px var(--lg-edge), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -16px 22px -26px rgba(74,10,116,.35);
+  --lg-sheen: linear-gradient(150deg, rgba(255,255,255,.4), rgba(255,255,255,.06) 40%, rgba(255,255,255,0) 62%);
+  --lg-shadow: 0 1px 1px rgba(74,10,116,.04), 0 12px 34px rgba(74,10,116,.13);
+  --lg-glass: blur(26px) saturate(185%);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --lg-surface: color-mix(in srgb, var(--card) 52%, transparent);
+  --lg-thick: color-mix(in srgb, var(--card) 62%, transparent);
+  --lg-edge: rgba(255,255,255,.13);
+  --lg-rim: inset 0 0 0 .5px var(--lg-edge), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(255,255,255,.04);
+  --lg-sheen: linear-gradient(152deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 36%, rgba(255,255,255,0) 60%);
+  --lg-shadow: 0 12px 34px rgba(0,0,0,.5);
+} }
+:root[data-theme="dark"] {
+  --lg-surface: color-mix(in srgb, var(--card) 52%, transparent);
+  --lg-thick: color-mix(in srgb, var(--card) 62%, transparent);
+  --lg-edge: rgba(255,255,255,.13);
+  --lg-rim: inset 0 0 0 .5px var(--lg-edge), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(255,255,255,.04);
+  --lg-sheen: linear-gradient(152deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 36%, rgba(255,255,255,0) 60%);
+  --lg-shadow: 0 12px 34px rgba(0,0,0,.5);
+}
+/* Something for the glass to bend: two soft washes of colour behind every page. */
+body { background-image: radial-gradient(120% 55% at 8% -8%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 62%),
+  radial-gradient(95% 50% at 108% 6%, rgba(90,200,250,.16), transparent 58%); background-attachment: fixed; }
+.card, .appcard, .scard, .tile, .shortcut {
+  background-color: var(--lg-surface); background-image: var(--lg-sheen);
+  -webkit-backdrop-filter: var(--lg-glass); backdrop-filter: var(--lg-glass);
+  box-shadow: var(--lg-rim), var(--lg-shadow); }
+/* Settings' cards keep their purple, but as tinted glass. */
+body[data-tab="options"] .card { background-color: var(--lg-surface);
+  background-image: var(--lg-sheen), linear-gradient(color-mix(in srgb, #C46BFF 16%, transparent), color-mix(in srgb, #C46BFF 16%, transparent)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-tab="options"] .card { background-color: var(--lg-surface);
+  background-image: var(--lg-sheen), linear-gradient(color-mix(in srgb, #7A1FC8 14%, transparent), color-mix(in srgb, #7A1FC8 14%, transparent)); } }
+:root[data-theme="dark"] body[data-tab="options"] .card { background-color: var(--lg-surface);
+  background-image: var(--lg-sheen), linear-gradient(color-mix(in srgb, #7A1FC8 14%, transparent), color-mix(in srgb, #7A1FC8 14%, transparent)); }
+/* The tab bar is the page's one piece of floating glass: a capsule off the bottom edge, the page
+   showing through it, lifted on its own shadow instead of a hairline across the screen. */
+body { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
+nav.tabs { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto;
+  height: 58px; padding: 0 6px; border: 0; border-radius: 29px;
+  background: var(--lg-thick); background-image: var(--lg-sheen);
+  -webkit-backdrop-filter: blur(34px) saturate(190%); backdrop-filter: blur(34px) saturate(190%);
+  box-shadow: var(--lg-rim), inset 0 0 0 .5px var(--lg-edge), 0 16px 38px rgba(74,10,116,.22); }
+nav.tabs button { border-radius: 23px; }
+nav.tabs button.on { background: color-mix(in srgb, var(--accent) 13%, transparent); }
+/* The bars: thicker glass, lit along the edge they meet the page. */
+header.top { background: var(--lg-thick); background-image: var(--lg-sheen);
+  -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%);
+  border-bottom-color: color-mix(in srgb, var(--lg-edge) 65%, transparent); }
+header.top.large { background: transparent; background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+nav.tabs { background: var(--lg-thick); background-image: var(--lg-sheen);
+  -webkit-backdrop-filter: blur(34px) saturate(190%); backdrop-filter: blur(34px) saturate(190%);
+  border-top-color: color-mix(in srgb, var(--lg-edge) 65%, transparent);
+  box-shadow: inset 0 .5px 0 var(--lg-edge), 0 -10px 30px rgba(74,10,116,.10); }
+/* Controls: tinted glass, the same rim, the same sheen; the filled button keeps its violet under it. */
+.btn { background-image: linear-gradient(160deg, rgba(255,255,255,.42), rgba(255,255,255,0) 54%), linear-gradient(#BC55FF, #A405FA);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 .5px rgba(255,255,255,.34), 0 8px 22px rgba(164,5,250,.26); }
+.btn.secondary, .btn.danger { background-color: var(--lg-surface); background-image: var(--lg-sheen);
+  -webkit-backdrop-filter: blur(18px) saturate(175%); backdrop-filter: blur(18px) saturate(175%);
+  box-shadow: var(--lg-rim), 0 6px 18px rgba(74,10,116,.08); }
+.pill, .chip, .search, .sctabs button, .sctabs button[aria-selected="false"], .seg, .seg button, .sheet-close, select.pick {
+  background-color: color-mix(in srgb, var(--chip) 72%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(175%); backdrop-filter: blur(16px) saturate(175%);
+  box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--lg-edge) 75%, transparent); }
+.seg button.on, .sctabs button[aria-selected="true"] { box-shadow: inset 0 1px 0 rgba(255,255,255,.4); }
+.field { background-color: var(--lg-thick); background-image: var(--lg-sheen);
+  -webkit-backdrop-filter: blur(18px) saturate(175%); backdrop-filter: blur(18px) saturate(175%);
+  border-color: color-mix(in srgb, var(--lg-edge) 55%, transparent); }
+.field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.sheet { background: var(--lg-thick); background-image: var(--lg-sheen); }
+.toast { box-shadow: inset 0 .5px 0 rgba(255,255,255,.2), 0 10px 26px rgba(0,0,0,.28); }
+/* A page that cannot blur is left as it was, solid. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card, .appcard, .scard, .tile, .shortcut, .btn.secondary, .field, .sheet { background-color: var(--card); background-image: none; }
+  .pill, .chip, .search, .seg, .seg button { background-color: var(--chip); }
+  header.top, nav.tabs { background: var(--card); }
+}
 </style>
 </head>
 <body>
