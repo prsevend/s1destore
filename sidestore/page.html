@@ -218,7 +218,7 @@ input.picker { position: fixed; left: -9999px; top: 0; opacity: 0; }
   --glass-shade: 0 10px 32px rgba(74,10,116,.20), 0 1px 3px rgba(74,10,116,.10); --spring: cubic-bezier(.2,.9,.25,1.12); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --glass-edge: rgba(255,255,255,.14); --glass-shade: 0 10px 32px rgba(0,0,0,.55); } }
 :root[data-theme="dark"] { --glass-edge: rgba(255,255,255,.14); --glass-shade: 0 10px 32px rgba(0,0,0,.55); }
-body { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
+body { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
 .card, .tile { border-radius: 22px; }
 .card, .tile { box-shadow: var(--shadow), inset 0 0 0 .5px color-mix(in srgb, var(--line) 70%, transparent); }
 .hero { border-radius: 26px; box-shadow: 0 14px 34px rgba(110,15,175,.30), inset 0 1px 0 rgba(255,255,255,.22); }
@@ -232,17 +232,24 @@ body { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
 .seg { border-radius: 999px; padding: 3px; }
 .seg button { border-radius: 999px; }
 .search, .field { border-radius: 14px; }
-/* SideStore's TabBarController: a bar across the bottom, a hairline, a blur, and a tab a third (or a quarter). */
-nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; transform: none; width: auto; gap: 0;
-  height: calc(50px + env(safe-area-inset-bottom)); padding: 0 0 env(safe-area-inset-bottom);
-  border: 0; border-top: .5px solid var(--line); border-radius: 0;
-  background: color-mix(in srgb, var(--card) 92%, transparent); box-shadow: none;
-  backdrop-filter: saturate(180%) blur(24px); -webkit-backdrop-filter: saturate(180%) blur(24px); justify-content: space-between; }
-nav.tabs button { flex: 1 1 0; position: relative; z-index: 1; padding: 0; border-radius: 0; gap: 2px;
-  font-size: 10px; letter-spacing: .01em; color: var(--muted); transition: color .15s ease, transform .12s ease; }
-nav.tabs button.on { color: var(--accent); }
-nav.tabs button:active { transform: scale(.94); }
-nav.tabs svg { width: 25px; height: 25px; margin-bottom: 2px; }
+nav.tabs { left: 50%; right: auto; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(420px, calc(100% - 32px)); padding: 6px; border: 0; border-radius: 999px; background: var(--glass);
+  backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: var(--glass-shade), inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-edge); justify-content: space-between; }
+nav.tabs button { flex: 1; position: relative; z-index: 1; padding: 6px 0 5px; border-radius: 999px; transition: color .3s; }
+nav.tabs button:active svg { transform: scale(.9); }
+nav.tabs svg { transition: transform .2s var(--spring); }
+/* The lens only slides; its look is a layer inside it, which grows while it is held (a scale on the lens itself
+   would scale its slide too: it overran the bar's right end, owner, alpha.3). */
+nav.tabs .lens { position: absolute; top: 6px; bottom: 6px; left: 0; width: 0; pointer-events: none;
+  transition: transform .5s var(--spring), width .5s var(--spring); }
+nav.tabs .lens::before { content: ""; position: absolute; inset: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--accent) 28%, transparent);
+  transition: transform .3s var(--spring), background-color .2s; }
+nav.tabs { touch-action: none; user-select: none; -webkit-user-select: none; }
+/* Held and slid, the lens follows the finger, a little bigger, as iOS 26's does. */
+nav.tabs.dragging .lens { transition: none; will-change: transform; }
+nav.tabs.dragging .lens::before { transform: scale(1.06); background-color: color-mix(in srgb, var(--accent) 20%, transparent); }
 .sheet-bg { background: rgba(0,0,0,.3); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
   padding: calc(28px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom)); }
 .sheet { border-radius: 30px; background: color-mix(in srgb, var(--raised) 86%, transparent);
@@ -256,7 +263,7 @@ nav.tabs svg { width: 25px; height: 25px; margin-bottom: 2px; }
 .sheet-head, .sheet-foot { border-color: color-mix(in srgb, var(--line) 55%, transparent); }
 .sheet-foot { padding-bottom: 14px; }
 .toast { border-radius: 999px; padding: 10px 18px; background: color-mix(in srgb, var(--text) 80%, transparent);
-  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); bottom: calc(66px + env(safe-area-inset-bottom));
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); bottom: calc(104px + env(safe-area-inset-bottom));
   animation: pop .4s var(--spring); }
 @keyframes pop { from { opacity: 0; transform: translate(-50%, 12px) scale(.92); } }
 .view-enter > .wrap { animation: rise .4s var(--spring); }
@@ -320,90 +327,6 @@ body[data-tab="options"] .sec { color: color-mix(in srgb, var(--accent) 70%, var
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-tab="options"] .card {
   background: color-mix(in srgb, var(--card) 84%, #7A1FC8); } }
 :root[data-theme="dark"] body[data-tab="options"] .card { background: color-mix(in srgb, var(--card) 84%, #7A1FC8); }
-/* Liquid Glass, as BariStore's page wears it: every surface is a pane of glass over the page — a
-   blurred, tinted material, a bright rim along the edge the light catches, a sheen across its face —
-   instead of a solid card on a flat background. The page's own colour shows through it all. */
-:root {
-  --lg-surface: color-mix(in srgb, var(--card) 54%, transparent);
-  --lg-thick: color-mix(in srgb, var(--card) 64%, transparent);
-  --lg-edge: rgba(255,255,255,.75);
-  --lg-rim: inset 0 0 0 .5px var(--lg-edge), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -16px 22px -26px rgba(74,10,116,.35);
-  --lg-sheen: linear-gradient(150deg, rgba(255,255,255,.4), rgba(255,255,255,.06) 40%, rgba(255,255,255,0) 62%);
-  --lg-shadow: 0 1px 1px rgba(74,10,116,.04), 0 12px 34px rgba(74,10,116,.13);
-  --lg-glass: blur(26px) saturate(185%);
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --lg-surface: color-mix(in srgb, var(--card) 52%, transparent);
-  --lg-thick: color-mix(in srgb, var(--card) 62%, transparent);
-  --lg-edge: rgba(255,255,255,.13);
-  --lg-rim: inset 0 0 0 .5px var(--lg-edge), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(255,255,255,.04);
-  --lg-sheen: linear-gradient(152deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 36%, rgba(255,255,255,0) 60%);
-  --lg-shadow: 0 12px 34px rgba(0,0,0,.5);
-} }
-:root[data-theme="dark"] {
-  --lg-surface: color-mix(in srgb, var(--card) 52%, transparent);
-  --lg-thick: color-mix(in srgb, var(--card) 62%, transparent);
-  --lg-edge: rgba(255,255,255,.13);
-  --lg-rim: inset 0 0 0 .5px var(--lg-edge), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(255,255,255,.04);
-  --lg-sheen: linear-gradient(152deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 36%, rgba(255,255,255,0) 60%);
-  --lg-shadow: 0 12px 34px rgba(0,0,0,.5);
-}
-/* Something for the glass to bend: two soft washes of colour behind every page. */
-body { background-image: radial-gradient(120% 55% at 8% -8%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 62%),
-  radial-gradient(95% 50% at 108% 6%, rgba(90,200,250,.16), transparent 58%); background-attachment: fixed; }
-.card, .appcard, .scard, .tile, .shortcut {
-  background-color: var(--lg-surface); background-image: var(--lg-sheen);
-  -webkit-backdrop-filter: var(--lg-glass); backdrop-filter: var(--lg-glass);
-  box-shadow: var(--lg-rim), var(--lg-shadow); }
-/* Settings' cards keep their purple, but as tinted glass. */
-body[data-tab="options"] .card { background-color: var(--lg-surface);
-  background-image: var(--lg-sheen), linear-gradient(color-mix(in srgb, #C46BFF 16%, transparent), color-mix(in srgb, #C46BFF 16%, transparent)); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-tab="options"] .card { background-color: var(--lg-surface);
-  background-image: var(--lg-sheen), linear-gradient(color-mix(in srgb, #7A1FC8 14%, transparent), color-mix(in srgb, #7A1FC8 14%, transparent)); } }
-:root[data-theme="dark"] body[data-tab="options"] .card { background-color: var(--lg-surface);
-  background-image: var(--lg-sheen), linear-gradient(color-mix(in srgb, #7A1FC8 14%, transparent), color-mix(in srgb, #7A1FC8 14%, transparent)); }
-/* The tab bar is the page's one piece of floating glass: a capsule off the bottom edge, the page
-   showing through it, lifted on its own shadow instead of a hairline across the screen. */
-body { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
-nav.tabs { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto;
-  height: 58px; padding: 0 6px; border: 0; border-radius: 29px;
-  background: var(--lg-thick); background-image: var(--lg-sheen);
-  -webkit-backdrop-filter: blur(34px) saturate(190%); backdrop-filter: blur(34px) saturate(190%);
-  box-shadow: var(--lg-rim), inset 0 0 0 .5px var(--lg-edge), 0 16px 38px rgba(74,10,116,.22); }
-nav.tabs button { border-radius: 23px; }
-nav.tabs button.on { background: color-mix(in srgb, var(--accent) 13%, transparent); }
-/* The bars: thicker glass, lit along the edge they meet the page. */
-header.top { background: var(--lg-thick); background-image: var(--lg-sheen);
-  -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%);
-  border-bottom-color: color-mix(in srgb, var(--lg-edge) 65%, transparent); }
-header.top.large { background: transparent; background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-nav.tabs { background: var(--lg-thick); background-image: var(--lg-sheen);
-  -webkit-backdrop-filter: blur(34px) saturate(190%); backdrop-filter: blur(34px) saturate(190%);
-  border-top-color: color-mix(in srgb, var(--lg-edge) 65%, transparent);
-  box-shadow: inset 0 .5px 0 var(--lg-edge), 0 -10px 30px rgba(74,10,116,.10); }
-/* Controls: tinted glass, the same rim, the same sheen; the filled button keeps its violet under it. */
-.btn { background-image: linear-gradient(160deg, rgba(255,255,255,.42), rgba(255,255,255,0) 54%), linear-gradient(#BC55FF, #A405FA);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 .5px rgba(255,255,255,.34), 0 8px 22px rgba(164,5,250,.26); }
-.btn.secondary, .btn.danger { background-color: var(--lg-surface); background-image: var(--lg-sheen);
-  -webkit-backdrop-filter: blur(18px) saturate(175%); backdrop-filter: blur(18px) saturate(175%);
-  box-shadow: var(--lg-rim), 0 6px 18px rgba(74,10,116,.08); }
-.pill, .chip, .search, .sctabs button, .sctabs button[aria-selected="false"], .seg, .seg button, .sheet-close, select.pick {
-  background-color: color-mix(in srgb, var(--chip) 72%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(175%); backdrop-filter: blur(16px) saturate(175%);
-  box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--lg-edge) 75%, transparent); }
-.seg button.on, .sctabs button[aria-selected="true"] { box-shadow: inset 0 1px 0 rgba(255,255,255,.4); }
-.field { background-color: var(--lg-thick); background-image: var(--lg-sheen);
-  -webkit-backdrop-filter: blur(18px) saturate(175%); backdrop-filter: blur(18px) saturate(175%);
-  border-color: color-mix(in srgb, var(--lg-edge) 55%, transparent); }
-.field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
-.sheet { background: var(--lg-thick); background-image: var(--lg-sheen); }
-.toast { box-shadow: inset 0 .5px 0 rgba(255,255,255,.2), 0 10px 26px rgba(0,0,0,.28); }
-/* A page that cannot blur is left as it was, solid. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .card, .appcard, .scard, .tile, .shortcut, .btn.secondary, .field, .sheet { background-color: var(--card); background-image: none; }
-  .pill, .chip, .search, .seg, .seg button { background-color: var(--chip); }
-  header.top, nav.tabs { background: var(--card); }
-}
 </style>
 </head>
 <body>
@@ -2144,7 +2067,7 @@ function render() {
   tabs.hidden = setup;
   // Made once; a tab change moves the glass lens under the tab instead of drawing the bar again.
   if (!tabs.dataset.made) {
-    tabs.innerHTML = ["featured", "apps", "options"].map((t) =>
+    tabs.innerHTML = '<span class="lens"></span>' + ["featured", "apps", "options"].map((t) =>
       `<button data-t="${t}" onclick="switchTab(this.dataset.t)">${tabIcons[t]}${t === "featured" ? "Browse" : t === "apps" ? "My Apps" : "Settings"}</button>`).join("");
     tabs.dataset.made = "1";
   }
