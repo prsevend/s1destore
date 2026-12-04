@@ -132,6 +132,7 @@ class App:
                     "updates": updates, "device_apps": i["device_apps"], "app_ids": i["app_ids"],
                     "self_update": i["self_update"], "updated": i["updated"],
                     "aliases": self.aliases(), "device": self.device_limits(),
+                    "account": self.account_info(),
                     "anisette_defaults": anisette.SERVERS, "log": recent_log()[-80:]}
 
     def catalog(self):
@@ -219,6 +220,13 @@ class App:
                     if error is None:
                         log("task: done %s: %s" % (title, result))
                         t["step"] = result
+                        # An install that finished: the window it ran in may
+                        # have gone (a-Shell stopped, or the user left it).
+                        # `sidestore updated` brings the page back in a window,
+                        # and a store still running just shows it again. Never
+                        # on a failure: nothing was installed then.
+                        if isinstance(retry, dict) and retry.get("action") in ("install", "install_local"):
+                            ashell.reopen_store()
                     else:
                         log("task: failed %s: %s" % (title, error))
                         if hold:
@@ -365,6 +373,11 @@ class App:
             account.save()
         except OSError as e:
             raise TaskError("signed in, but the session could not be saved: %s" % e)
+        # Another Apple ID may have signed in here before: its team, its name
+        # and the certificate it signed with are not this one's.
+        forget_account_scope()
+        with self.lock:
+            self.i["setup"].update(team="", team_name="", free=None)
         self.step("Loading your team")
         teams = portal_mod.Portal(gs, account).teams()
         if not teams:
@@ -527,18 +540,25 @@ class App:
 
     def team_checked(self, apple):
         """The team, with whether it is a free one: asked from Apple once for a
-        sign-in from before sidestore kept it (free when Apple does not say)."""
+        sign-in from before sidestore kept it (free when Apple does not say).
+
+        Asked again when the team's name is missing too: the page shows the
+        Apple ID by it, and the only other writer of the team file is this
+        call, so a sign-in whose first check never happened would leave the
+        name empty for good."""
         team = self.team()
         with self.lock:
-            if self.i["setup"]["free"] is not None:
+            if self.i["setup"]["free"] is not None and self.i["setup"]["team_name"]:
                 return team
         try:
             teams = portal_mod.Portal(apple[0], apple[1]).teams()
             found = next((t for t in teams if t.id == team.id), None)
             team.free = found.free if found else True
+            team.name = (found.name if found else "") or team.name
             save_team(team)
             with self.lock:
                 self.i["setup"]["free"] = team.free
+                self.i["setup"]["team_name"] = team.name
             log("apple: the team is %s" % ("a free one" if team.free else "a paid one"))
         except portal_mod.PortalError as e:
             log("apple: whether the team is free is unknown (%s)" % e)
@@ -1219,18 +1239,91 @@ class App:
         apple = self.apple()
         self.step("Revoking the certificate")
         portal_mod.Portal(apple[0], apple[1]).revoke(self.team().id, serial)
+        # The page shows this certificate: a revoked one is no longer it.
+        try:
+            with open(state.path("certificate.json"), "rb") as f:
+                kept = json.load(f)
+            if isinstance(kept, dict) and kept.get("serial") == serial:
+                os.remove(state.path("certificate.json"))
+        except (OSError, ValueError):
+            pass
         log("certificates: revoked %s" % serial)
         return "Revoked. Apps signed with it stop opening until they are installed again."
 
     def signing_cert(self):
-        """The certificate sidestore signs with (made when there is none)."""
+        """The certificate sidestore signs with (made when there is none).
+        What it is is kept as it comes (certificate.json), so the page shows
+        the certificate without asking Apple for it again."""
         ent = enterprise.load()
         if ent is not None:
             return portal_mod.DevCert(ent.cert_der, ent.key, ent.serial, "")
         apple = self.apple()
         team = self.team()
         self.step("Loading the signing certificate")
-        return install.certificate(portal_mod.Portal(apple[0], apple[1]), team.id, self.asker())
+        cert = install.certificate(portal_mod.Portal(apple[0], apple[1]), team.id, self.asker())
+        self.remember_certificate(cert)
+        return cert
+
+    def remember_certificate(self, cert):
+        """The signing certificate's serial, common name and expiry, kept in
+        certificate.json: the certificate itself stays with Apple, and the
+        page needs only these to show which one signs."""
+        from . import der
+        try:
+            info = der.cert_info(cert.der)
+            state.write_private(state.path("certificate.json"), json.dumps({
+                "serial": cert.serial, "name": der.name_value(info.subject, "2.5.4.3") or "",
+                "expires": info.not_after or 0, "team": self.i["setup"].get("team") or ""}))
+        except (ValueError, IndexError, OSError) as e:
+            log("certificate: what it is cannot be kept (%s)" % e)
+
+    def certificate_info(self):
+        """The developer certificate in use, from what is stored here: the
+        enterprise one when it signs, else the one sidestore last loaded
+        (remember_certificate), else the serial its apps were signed with.
+        Nothing is asked of Apple: the page shows it at once, offline too."""
+        ent = enterprise.load()
+        if ent is not None:
+            return {"serial": ent.serial, "name": ent.name, "expires": ent.info.not_after or 0,
+                    "kind": "enterprise"}
+        cached = {}
+        try:
+            with open(state.path("certificate.json"), "rb") as f:
+                d = json.load(f)
+            cached = d if isinstance(d, dict) else {}
+        except (OSError, ValueError):
+            pass
+        text = lambda k: cached.get(k) if isinstance(cached.get(k), str) else ""
+        team = self.i["setup"].get("team") or ""
+        # The cached certificate is the one this Apple ID signs with: another
+        # account's (or the one before a sign-out) is not shown as this one's.
+        owned = bool(team) and text("team") == team
+        serial = text("serial") if owned else ""
+        if not serial and team and not text("team"):
+            serial = next((e.cert_serial for e in install.installed() if e.cert_serial), "")
+        free = self.i["setup"]["free"]
+        return {"serial": serial, "name": text("name") if owned else "",
+                "expires": cached.get("expires") if owned and isinstance(cached.get("expires"), int) else 0,
+                "kind": "free" if free is True else "paid" if free is False else ""}
+
+    def account_info(self):
+        """The account and this device as the page shows them: the device's
+        name, the Apple ID's name, its email and team, and the certificate.
+
+        Every value comes from what is stored (the pairing record, the team
+        file, account.plist, the install records) and none is asked of Apple,
+        so the page can show the account at once and with no network. A value
+        that is genuinely unknown is "": the page decides what to say."""
+        account = gsa.Account.load()
+        with self.lock:
+            setup = dict(self.i["setup"])
+            cert = self.certificate_info()
+        return {"device": setup.get("device_name") or "",
+                "name": setup.get("team_name") or "",
+                "email": setup.get("email") or (account.email if account is not None else ""),
+                "team": setup.get("team") or "",
+                "udid": setup.get("udid") or "",
+                "certificate": cert}
 
     def export_certificate(self):
         """Options › Apple ID › Export certificate: a .p12 with a new password
@@ -1388,10 +1481,13 @@ class App:
             os.remove(state.path("account.plist"))
         except OSError:
             pass
+        # The team, its name and the certificate were this Apple ID's: the
+        # page must not keep showing them for the next one (or for none).
+        forget_account_scope()
         with self.apple_lock:
             self.apple_pair = None
         with self.lock:
-            self.i["setup"].update(signed_in=False, email="")
+            self.i["setup"].update(signed_in=False, email="", team="", team_name="", free=None)
 
     def reset(self):
         """Forgets everything except installed apps on the device itself."""
@@ -1399,9 +1495,9 @@ class App:
         with self.apple_lock:
             self.apple_pair = None
         self._drop_session()
-        for name in ("account.plist", "team", "pairing.plist", "installed.json", "catalog.json", "sources.json",
-                     "settings.json", "signing-key.der", "anisette-server", "host-uuid", "device-port",
-                     "defaults-seen", "live.json"):
+        for name in ("account.plist", "team", "certificate.json", "pairing.plist", "installed.json",
+                     "catalog.json", "sources.json", "settings.json", "signing-key.der", "anisette-server",
+                     "host-uuid", "device-port", "defaults-seen", "live.json"):
             try:
                 os.remove(state.path(name))
             except OSError:
@@ -1582,6 +1678,17 @@ def label_app_ids(ids, apps, entries):
         out.append({"identifier": a.identifier, "name": a.name, "expires": a.expires, "app": app, "title": title,
                     "note": note})
     return out
+
+
+def forget_account_scope():
+    """What belonged to the Apple ID that signed: its team, the name the team
+    file held, and the certificate it signed with (certificate.json). A
+    sign-out or another account's sign-in must not inherit them."""
+    for name in ("team", "certificate.json"):
+        try:
+            os.remove(state.path(name))
+        except OSError:
+            pass
 
 
 def save_team(team):

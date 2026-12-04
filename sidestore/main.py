@@ -4,6 +4,8 @@
     sidestore refresh         refresh apps
     sidestore openjit APP     open an app with JIT (its identifier)
     sidestore update          update sidestore
+    sidestore updated         show the store's page again (the installer
+                              runs it when it has finished)
     sidestore log             print the log
     sidestore --version
 
@@ -36,6 +38,7 @@ sidestore refresh   refresh apps
 sidestore openjit APP [universal|legacy|detach]
                     open an app with JIT
 sidestore update    update sidestore
+sidestore updated   show the store's page again
 sidestore log       print the log
 sidestore --version"""
 
@@ -231,7 +234,7 @@ def main(argv, restarted=False, kept=None):
         from . import app, doctor
         say(doctor.report(app.App(), False))
         return 0
-    if command not in (None, "refresh", "update", "openjit") or (command == "openjit" and len(argv) < 2):
+    if command not in (None, "refresh", "update", "updated", "openjit") or (command == "openjit" and len(argv) < 2):
         say(USAGE)
         return 0
     running = Running.load()
@@ -248,6 +251,8 @@ def main(argv, restarted=False, kept=None):
             show_page(there.url())
             return 0
         return update()
+    if command == "updated":
+        return reopen(there)
     if there and not restarted:
         say(style(BOLD, "sidestore is already running."))
         show_page(there.url())
@@ -387,6 +392,55 @@ def read_lines(lines):
             return
 
 
+def reopen(there):
+    """`sidestore updated`: what the installer runs when it has finished, so
+    the a-Shell window comes back with the store's page. A store that answers
+    shows its page there; one that answers but has no window (isForeground
+    says a-Shell is not in front) would hold the port with nothing to show,
+    so it is asked to quit and a store starts in this window. A second server
+    is never started while one still answers."""
+    if there is None:
+        return serve(None, False, {})
+    if ashell.foreground() is True:
+        # a-Shell is in front: its page is there, and showing it again would
+        # reload it over what it is saying (an install's done sheet).
+        say("sidestore is running; its page is in this window.")
+        return 0
+    if show_page(there.url()):
+        return 0
+    if ashell.foreground() is not False:
+        say("sidestore is running; its page could not be shown here.")
+        return 1
+    say(style(DIM, "The running store has no window; it stops and this one opens."))
+    there.ask("api/action", {"action": "quit"})
+    for _ in range(20):
+        time.sleep(0.25)
+        if not there.ask("api/ping"):
+            break
+    else:
+        # Two stores would fight for the page's address: one is enough.
+        say("sidestore is still running; it stops once its window has gone.")
+        return 1
+    log("updated: the store without a window stopped")
+    return serve(None, False, {})
+
+
+def window_gone():
+    """Whether the window a store runs in has gone: its input ended (the
+    reader puts None) and a-Shell answers, three times over as many seconds,
+    that it is not in front. A window that is merely out of front keeps its
+    input open, and a Shortcut's run never had a window (`windowed`), so
+    neither is stopped. False whenever it cannot be told."""
+    if not ashell.is_ashell():
+        return False
+    for attempt in range(3):
+        if ashell.foreground() is not False:
+            return False
+        if attempt < 2:
+            time.sleep(1.5)
+    return True
+
+
 def serve(saved, restarted, kept):
     """The store: serves the page until it is quit (Options › Quit, quit or
     Ctrl-C in its window) or updated (then main() answers UPDATED). The
@@ -414,8 +468,23 @@ def serve(saved, restarted, kept):
     running.save()
     threading.Thread(target=server.watch, daemon=True, name="watch").start()
     log("sidestore %s %s on port %d" % (VERSION, "started again" if restarted else "starting", port))
+    if kept.get("windowed") is None:
+        # A window existed when a-Shell ran this (show_page failing is no
+        # proof the window is gone: the page may just be busy).
+        kept["windowed"] = ashell.is_ashell()
+        if not restarted:
+            show_page(running.url())
+    windowed = kept["windowed"] is True
+    asked_about_window = [False]
+
+    def window_ended():
+        """The window's input ended: a-Shell is asked, over a few seconds,
+        whether the window is really gone (a window merely out of front keeps
+        its input open and never gets here)."""
+        if window_gone():
+            events.put("gone")
+
     if not restarted:
-        show_page(running.url())
         say(style(GREEN, "▶") + " " + style(BOLD, "sidestore runs in this window."))
         say(style(DIM, "Type quit to close it, log for"))
         say(style(DIM, "its log."))
@@ -425,6 +494,7 @@ def serve(saved, restarted, kept):
     if typed is None:
         typed = kept["lines"] = queue.Queue()
         threading.Thread(target=read_lines, args=(typed,), daemon=True, name="stdin").start()
+    closing = None
     try:
         while True:
             try:
@@ -439,6 +509,9 @@ def serve(saved, restarted, kept):
             # "quit" quits, "log" prints the log, other words get a hint; an
             # empty line and the input's end do nothing.
             if line is None:
+                if windowed and not asked_about_window[0]:
+                    asked_about_window[0] = True
+                    threading.Thread(target=window_ended, daemon=True, name="window").start()
                 continue
             word = line.strip()
             if not word:
@@ -453,12 +526,18 @@ def serve(saved, restarted, kept):
                 lines("sidestore runs here: quit closes it, log prints its log.")
     except KeyboardInterrupt:
         event = "quit"
+    if event == "gone":
+        event, closing = "quit", "window"
+        log("window: a-Shell's window is gone; the store stops")
     server.stop()
     store._drop_session()
     held.stop()
     if event == "updated":
         say(style(GREEN, "✓") + " sidestore updated; starting it.")
         return UPDATED
+    if closing == "window":
+        log("window: stopped")
+        return 0
     log("quit")
     say("sidestore closed. Type sidestore to open it again.")
     return 0

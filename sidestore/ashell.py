@@ -58,6 +58,49 @@ def show_page(url):
     return _run(["internalbrowser", url]) == 0
 
 
+def _output(args, timeout=5):
+    """The line a command prints, or None outside a-Shell (tests, a
+    computer) and when it cannot be run: `isForeground` answers with 0 or 1,
+    which the exit status does not carry."""
+    if not is_ashell():
+        return None
+    try:
+        done = subprocess.run(args, capture_output=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return (done.stdout or b"").decode("utf-8", "replace").strip()
+
+
+def foreground():
+    """Whether a-Shell's window is in front: True (it is), False (isForeground
+    answered and it is not), None (cannot be told: outside a-Shell, or no
+    window session). `isForeground` prints 0 while the window's scene is in
+    front (ExtraCommands.swift), and run from the main thread it finds that
+    window: serve() asks from its own loop, never from a worker."""
+    answer = _output(["isForeground"])
+    if answer is None:
+        return None
+    answer = answer.strip()
+    return True if answer == "0" else False if answer == "1" else None
+
+
+def reopen_store():
+    """Runs `sidestore updated`, which brings the a-Shell window back with the
+    store's page: the installer calls this when it has finished (a window
+    closed mid-install would otherwise leave the page nowhere). Started, not
+    waited for: `updated` finds this store and answers at once, and a store
+    that had lost its window must not hold this one's task. Whether it could
+    start."""
+    if not is_ashell():
+        return False
+    try:
+        subprocess.Popen(["sidestore", "updated"], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def open_url(url, hidden_at=lambda: 0.0):
     """Hands `url` to iOS; whether the app it names opened: within four
     seconds the page went hidden (`hidden_at()`: when it last did, wall

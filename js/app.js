@@ -315,6 +315,11 @@
       return (snap && snap.setup) || {};
     }
 
+    /* The account block: device, Apple ID, email, team and certificate. */
+    function account() {
+      return (snap && snap.account) || {};
+    }
+
     /* Name and icon set here for an app the store did not sign: display only. */
     function aliases() {
       return (snap && snap.aliases) || {};
@@ -363,6 +368,7 @@
       updates: updates,
       selfUpdate: selfUpdate,
       setup: setup,
+      account: account,
       info: info,
       iconUrl: iconUrl,
       catalogIcon: catalogIcon,
@@ -739,18 +745,56 @@
 
   /* The account's name and email, each blurred until its own row is tapped,
      so one can be read without the other. */
-  function paintAccount() {
-    var name = $("#account-name");
-    var email = $("#account-email");
-    if (!name || !email) {
-      return;
+  /* What Settings › Account shows: the device, the Apple ID, its email, its
+     team and the certificate the apps on this device are signed with. The
+     store's `account` block is the source; `setup` is the older store's, and
+     js/data.js stands in when no store serves the page. */
+  function certificateText(cert) {
+    if (!cert) {
+      return "";
     }
-    var demo = D.account || {};
-    var setup = Host.ready() ? Host.setup() : {};
-    var signed = !!setup.signed_in;
-    name.textContent =
-      (signed && (setup.team_name || setup.team)) || demo.name || "—";
-    email.textContent = (signed && setup.email) || demo.email || "—";
+    var serial = String(cert.serial || "").trim();
+    if (!serial) {
+      return "Not issued yet";
+    }
+    if (serial.length > 18) {
+      serial = serial.slice(0, 10) + "…" + serial.slice(-4);
+    }
+    var left = hostExpiry({ expires: cert.expires || 0 });
+    return left ? serial + " · " + left.text : serial;
+  }
+
+  function paintAccount() {
+    var hosted = Host.ready();
+    var demo = hosted ? {} : D.account || {};
+    var live = hosted ? Host.account() : {};
+    var setup = hosted ? Host.setup() : {};
+    function pick() {
+      for (var i = 0; i < arguments.length; i++) {
+        var value = arguments[i];
+        if (typeof value === "string" && value.trim()) {
+          return value.trim();
+        }
+      }
+      return "";
+    }
+    function put(selector, value) {
+      var node = $(selector);
+      if (node) {
+        node.textContent = value || "—";
+      }
+    }
+    put("#account-device", pick(live.device, setup.device_name, demo.device));
+    put(
+      "#account-name",
+      pick(live.name, setup.team_name, setup.team, demo.name)
+    );
+    put("#account-email", pick(live.email, setup.email, demo.email));
+    put("#account-team", pick(live.team, setup.team, demo.team));
+    put(
+      "#account-certificate",
+      certificateText(live.certificate || demo.certificate)
+    );
   }
 
   /* What a free Apple ID allows this device: three apps, counted per device. */
@@ -2147,10 +2191,13 @@
       toast(next ? "Beta updates on" : "Beta updates off");
     });
 
-    /* Name and email hide on their own: one tap shows that one only. */
+    /* Each account value hides on its own: one tap shows that one only. */
     [
-      ["account-name-row", "account-name", "name"],
-      ["account-email-row", "account-email", "email"]
+      ["account-device-row", "account-device", "device"],
+      ["account-name-row", "account-name", "Apple ID"],
+      ["account-email-row", "account-email", "email"],
+      ["account-team-row", "account-team", "team"],
+      ["account-cert-row", "account-certificate", "certificate"]
     ].forEach(function (pair) {
       var row = $("#" + pair[0]);
       var value = $("#" + pair[1]);

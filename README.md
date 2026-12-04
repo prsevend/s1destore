@@ -21,7 +21,10 @@ store opens its page in a-Shell's web view; the terminal stays behind it and
 `quit` in the terminal closes the store.
 
 Run the line again to install the newest build; `sidestore update` does the
-same from inside the store.
+same from inside the store. `sidestore updated` shows the running store's
+page again (a window that has gone reopens it): an install that finished runs
+it by itself. A store whose window was closed stops on its own rather than
+holding the port with nothing to show.
 
 ## Why a-Shell, and not rootshell behind Safari
 

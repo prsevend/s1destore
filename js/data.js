@@ -89,8 +89,16 @@
      * by, the name and email come from the store's state (setup.team_name,
      * setup.email); both rows blur until each is tapped. */
     account: {
+      device: "ds iPhone",
       name: "Alex Rivera",
-      email: "alex.rivera@icloud.com"
+      email: "alex.rivera@icloud.com",
+      team: "A1B2C3D4E5",
+      certificate: {
+        serial: "3F7A9C21D4",
+        name: "Apple Development: Alex Rivera",
+        expires: Math.floor(Date.now() / 1000) + 6 * 86400,
+        kind: "free"
+      }
     },
 
     /* What My Apps shows for an app: the name and icon set on this page.
