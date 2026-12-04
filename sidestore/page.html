@@ -306,6 +306,9 @@ body[data-tab="options"] .sec { color: color-mix(in srgb, var(--accent) 70%, var
   text-align: left; border-top: .5px solid var(--line); }
 .card > .srow:first-child { border-top: 0; }
 .srow .val { flex: 0 1 auto; max-width: 64%; text-align: right; color: var(--muted); font-size: 15px; }
+/* Settings › ACCOUNT: the values that are nobody else's business read blurred
+   until their own row is tapped, and stay blurred unless that row says so. */
+.srow .val.is-private { filter: blur(6px); -webkit-filter: blur(6px); user-select: none; -webkit-user-select: none; }
 .srow.bad .grow, .srow.bad .val { color: var(--bad); }
 .srow.center { justify-content: center; }
 .srow.center .grow { flex: 0 0 auto; font-weight: 600; letter-spacing: .02em; }
@@ -1294,16 +1297,24 @@ function detectedApps() {
     // An app under one of sidestore's App IDs is one of sidestore's (a reused App ID).
     for (const id of Object.values(i.ids || {})) mine.add(id);
   }
+  const aliases = S.aliases || {};
   return (S.device_apps || [])
     .filter((d) => d.bundle_id && d.name && !mine.has(d.bundle_id) && d.signer !== STORE_SIGNER)
+    // My Apps › Edit keeps the name and picture this page shows it by.
+    .map((d) => ({ ...d, name: (aliases[d.bundle_id] || {}).name || d.name,
+      icon_url: (aliases[d.bundle_id] || {}).icon_url || d.icon_url }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
-/** One app found on the device: its name, version and App ID (sidestore has no record of it to renew it). */
+/** One app found on the device, in My Apps' own list: its version, and a tag
+ *  saying sidestore has no record of it to renew it. */
 function foundCard(d) {
   return `<div class="appcard"><div class="appcard-top">${iconHtml(d)}<div class="grow">
-    <div class="ell appcard-name">${esc(d.name)}</div><div class="ell muted small">${esc(d.version || "–")}</div>
-    <div class="ell muted small">${esc(d.bundle_id)}</div></div></div>
-    <div class="appcard-foot"><span class="chip">Already installed · not sidestore's</span></div></div>`;
+    <div class="ell appcard-name">${esc(d.name)}</div>
+    <div class="ell muted small">${esc(d.version || "–")} <span class="chip">On this device</span></div>
+    <div class="ell muted small">${esc(d.bundle_id)}</div></div>
+    <button class="pill quiet" data-id="${esc(d.bundle_id)}" aria-label="Edit"
+      onclick="openSheet({kind:'edit',id:this.dataset.id,detected:true})">Edit</button></div>
+    <div class="appcard-foot"><span class="chip">Install it from sidestore to renew it</span></div></div>`;
 }
 function myAppsView() {
   const list = (S.installed || []).slice().sort((a, b) => a.name.localeCompare(b.name));
@@ -1316,15 +1327,17 @@ function myAppsView() {
       <button class="pill quiet" data-id="${esc(i.bundle_id)}" onclick="openSheet({kind:'appmenu',id:this.dataset.id})" aria-label="More">•••</button></div>
       <div class="appcard-foot"><button class="pill" data-id="${esc(i.bundle_id)}" data-name="${esc(i.name)}" onclick="act('refresh',{bundle_id:this.dataset.id,name:this.dataset.name})">Refresh</button></div></div>`;
   }).join("");
+  // Apps already on the device are in the same list, not a section of their own:
+  // one list of every app the device holds, each saying what sidestore knows of it.
+  const all = apps + found.map(foundCard).join("");
   const n = (S.updates || []).length + (S.self_update ? 1 : 0);
   return `<div class="wrap">
     ${header("My Apps", `<button class="pill quiet" onclick="openSheet({kind:'updates'})">Updates${n ? `<span class="badge">${n}</span>` : ""}</button>
       ${list.length ? `<button class="pill" onclick="act('refresh_all')">Refresh all</button>` : ""}
       <button class="plus" onclick="pickIpa()" aria-label="Add IPA" title="Add IPA">+</button>`, true, true)}
-    ${apps || `<div class="card"><div class="empty">Apps you install from sidestore appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div></div>`}
+    ${all || `<div class="card"><div class="empty">Apps you install from sidestore appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div></div>`}
     ${freeTeam() ? `<div class="small muted" style="text-align:center;margin-bottom:6px">A free Apple ID can have 3 of these apps at a time. sidestore itself runs in ${APP} and does not count.</div>` : ""}
-    ${found.length ? `<h2>On this device</h2>${found.map(foundCard).join("")}
-      <div class="small muted" style="text-align:center;margin-bottom:6px">Detected in the device's app list. Install it from sidestore to renew it.</div>` : ""}
+    ${found.length ? `<div class="small muted" style="text-align:center;margin-bottom:6px">Apps tagged On this device are in the device's app list, not signed by sidestore: install one from sidestore to renew it.</div>` : ""}
     ${appIdsHtml()}
   </div>`;
 }
@@ -1404,6 +1417,7 @@ function appMenuSheet(id) {
         ${line(ids.length > 1 ? "App IDs" : "App ID", (ids.length ? ids : [i.bundle_id]).map(esc).join("<br>"))}
       </div>
       <div class="card">
+        <div class="row"><button class="link" data-id="${esc(id)}" onclick="closeSheet();openSheet({kind:'edit',id:this.dataset.id})">Edit name, App ID and icon</button></div>
         ${memoryButton ? `<div class="row"><button class="link" data-id="${esc(id)}" onclick="turnOnMemory(this.dataset.id)">Turn on Increased Memory Limit</button></div>` : ""}
         <div class="row"><button class="link" data-id="${esc(id)}" onclick="changeIcon(this.dataset.id)">Change icon</button></div>
         ${i.custom_icon || i.options.icon ? `<div class="row"><button class="link" data-id="${esc(id)}" onclick="changeApp(this.dataset.id, { icon: '' }, 'its own icon')">Use its own icon again</button></div>` : ""}
@@ -1461,6 +1475,51 @@ function deleteApp(id, name) {
     run: () => act("delete", { bundle_id: id, name }) });
 }
 
+/** My Apps › Edit: the name the app shows, the App ID it is signed under and its
+ *  picture, kept in its record and applied at its next signing. An app sidestore
+ *  did not install keeps the name and picture the page shows it by. */
+function editSheet() {
+  const id = sheet.id, detected = sheet.detected === true;
+  const i = detected ? detectedApps().find((d) => d.bundle_id === id)
+    : (S.installed || []).find((x) => x.bundle_id === id);
+  if (!i) return { title: "Edit", body: `<div class="card"><div class="empty">That app is gone.</div></div>` };
+  const alias = (S.aliases || {})[id] || {};
+  const icon = sheet.icon !== undefined ? sheet.icon : (alias.icon_url || i.icon_url || "");
+  return {
+    title: "Edit",
+    body: `<div class="card pad">
+      <label class="small muted" for="edit-name">Name</label>
+      <input class="field" id="edit-name" value="${esc(alias.name || i.name || "")}" maxlength="60" autocomplete="off">
+      ${detected
+        ? `<div class="small muted" style="margin-top:12px">sidestore did not install this app, so its name and picture here are the page's own: install it from sidestore to sign changes in.</div>`
+        : `<label class="small muted" for="edit-appid" style="display:block;margin-top:12px">App ID</label>
+           <input class="field" id="edit-appid" value="${esc(i.bundle_id)}" autocomplete="off" autocapitalize="off" spellcheck="false">
+           <div class="small muted" style="margin-top:6px">Under this team: ${esc(S.setup.team || "sign in first")}. iOS reads it as the app's identifier.</div>`}
+      </div>
+      <div class="card pad"><div class="row">${iconHtml({ name: i.name, icon_url: icon })}<div class="grow">
+        <button class="link" onclick="chooseEditIcon()">${icon ? "Choose another picture" : "Choose a picture"}</button>
+        ${sheet.icon !== undefined && icon ? `<button class="link" onclick="sheet.icon='';renderSheet()">Use its own icon again</button>` : ""}
+      </div></div></div>`,
+    foot: `<button class="btn" onclick="saveEdit(${detected ? "true" : "false"})">Save</button>
+      <button class="btn secondary" onclick="closeSheet()">Cancel</button>`,
+  };
+}
+function chooseEditIcon() { pickIcon((r) => { sheet.icon = r.icon; renderSheet(); }); }
+async function saveEdit(detected) {
+  const id = sheet.id;
+  const name = (document.getElementById("edit-name")?.value || "").trim();
+  if (!name) { toast("The app needs a name."); return; }
+  const payload = { bundle_id: id, name };
+  if (sheet.icon !== undefined) payload.icon = sheet.icon;
+  if (!detected) {
+    const appId = (document.getElementById("edit-appid")?.value || "").trim();
+    if (appId && appId !== id) payload.app_id = appId;
+  }
+  closeSheet();
+  const r = await act(detected ? "app_alias" : "app_edit", payload);
+  if (!r.ok) toast(r.message); else toast("Saved");
+}
+
 // ---------------------------------------------------------------- options
 /** A Settings section, as SideStore lays it out: its name in small capitals, its rows, and a foot under them. */
 function sec(title, rows, foot) {
@@ -1473,19 +1532,52 @@ function srow(label, value = "", onclick = "", cls = "") {
   return onclick ? `<button class="srow ${cls}" onclick="${onclick}">${inner}</button>`
     : `<div class="srow ${cls}">${inner}</div>`;
 }
+/** Which of ACCOUNT's private values the reader has tapped open. A fresh page
+ *  has none: every one of them is painted blurred, and only its own row lifts
+ *  its blur (a second tap puts it back). */
+const REVEALED = {};
+function privateRow(key, label, value) {
+  const shown = REVEALED[key] === true;
+  return `<button class="srow" data-k="${key}" onclick="revealValue(this.dataset.k)">
+    <div class="grow ell">${label}</div>
+    <div class="val ell${shown ? "" : " is-private"}" id="private-${key}">${esc(value || "—")}</div></button>`;
+}
+function revealValue(key) {
+  const el = document.getElementById("private-" + key);
+  if (!el) return;
+  REVEALED[key] = el.classList.toggle("is-private") === false;
+}
+/** The certificate as ACCOUNT shows it: its serial, and how long it has left. */
+function certText() {
+  const c = (S.account && S.account.certificate) || {};
+  if (!c.serial) return "";
+  const days = c.expires ? Math.ceil((c.expires - Date.now() / 1000) / 86400) : 0;
+  return c.serial + (days > 0 ? ` · ${plural(days, "day")}` : "");
+}
 function optionsView() {
   const st = S.setup, set = S.settings;
   const theme = set.theme || "system";
   const seg = (v, l) => `<button class="${theme === v ? "on" : ""}" data-v="${v}" onclick="setTheme(this.dataset.v)">${l}</button>`;
   const anisette = esc(set.anisette ? set.anisette.replace(/^https?:\/\//, "") : "Automatic");
+  // What the store knows about this device and the Apple ID signed into it, as
+  // it sends it (S.account); the setup block stands in on a build that predates it.
+  const who = S.account || {};
+  const seen = (v, fallback) => v || fallback || "";
   const account = st.enterprise
-    ? srow("Enterprise", "") + srow("Certificate", `until ${esc(dateText(st.enterprise.expires, true))}`)
+    ? privateRow("device", "Device", seen(who.device, st.device_name))
+      + srow("Enterprise", "") + srow("Certificate", `until ${esc(dateText(st.enterprise.expires, true))}`)
       + srow("STOP USING IT", "", "ask({title:'Stop using it?', message:'sidestore forgets the enterprise certificate and signs with an Apple ID again. Installed apps stay.', ok:'Stop using it', danger:true, run:()=>act('enterprise_stop')})", "bad center")
     : st.signed_in
-      ? srow("Type", freeTeam() ? "Free" : "Paid")
+      ? privateRow("device", "Device", seen(who.device, st.device_name))
+        + privateRow("name", "Apple ID", seen(who.name, st.team_name))
+        + privateRow("email", "Email", seen(who.email, st.email))
+        + privateRow("team", "Team", seen(who.team, st.team))
+        + privateRow("cert", "Certificate", certText())
+        + srow("Type", freeTeam() ? "Free" : "Paid")
         + srow("Certificates", "", "openCertificates()") + srow("Anisette Server", anisette, "openAnisette()")
         + srow("SIGN OUT", "", "ask({title:'Sign out?', message:'sidestore forgets this Apple ID session. Installed apps stay.', ok:'Sign out', danger:true, run:()=>act('sign_out')})", "bad center")
-      : srow("Sign in with your Apple ID", "", "act('settings',{settings:{setup_done:false}})")
+      : privateRow("device", "Device", seen(who.device, st.device_name))
+        + srow("Sign in with your Apple ID", "", "act('settings',{settings:{setup_done:false}})")
         + srow("Anisette Server", anisette, "openAnisette()");
   const pairing = srow(st.paired ? "Paired with" : "Not paired", esc(st.device_name || ""))
     + (st.paired ? srow("Export Pairing File", "", "exportPairing()") : "")
@@ -1870,6 +1962,7 @@ function sheetParts() {
     case "detail": return detail ? { key: "detail", closable: true, ...detailSheet() } : null;
     case "sources": return { key: "sources", closable: true, ...sourcesSheet() };
     case "appmenu": return { key: "appmenu", closable: true, ...appMenuSheet(sheet.id) };
+    case "edit": return { key: "edit", closable: true, ...editSheet() };
     case "updates": return { key: "updates", closable: true, ...updatesSheet() };
     case "anisette": return { key: "anisette", closable: true, ...anisetteSheet() };
     case "confirm": return { key: "confirm", closable: true, title: sheet.title,
