@@ -85,6 +85,19 @@
       }
     ],
 
+    /* The account the demo is signed in with. On a device the page is served
+     * by, the name and email come from the store's state (setup.team_name,
+     * setup.email); both rows blur until each is tapped. */
+    account: {
+      name: "Alex Rivera",
+      email: "alex.rivera@icloud.com"
+    },
+
+    /* What My Apps shows for an app: the name and icon set on this page.
+     * Kept by the store for apps it did not sign (aliases.json) and here for
+     * the demo. */
+    aliases: {},
+
     /* Apps already on the device that the store did not install. On a device
      * the page is served by, this list comes from the store's own app list
      * (GET api/state → device_apps); these stand in for it here. */
@@ -92,7 +105,7 @@
       {
         bundle_id: "com.barismd.BariStore",
         name: "BariStore",
-        version: "1.3.2",
+        version: "1.3.4",
         signer: ""
       },
       {

@@ -1433,6 +1433,31 @@ img.icon {
   font-weight: 600;
 }
 
+/* A private value until its own row is tapped: the name and the email blur
+   separately, so one can be read without the other. */
+.row-value.is-private {
+  filter: blur(6px);
+  -webkit-filter: blur(6px);
+  opacity: 0.82;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: filter 0.18s ease, opacity 0.18s ease;
+}
+
+/* What a free Apple ID allows this device: three apps, counted per device */
+.limit-note:not(:empty) {
+  padding: 0 33px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 19px;
+  color: var(--on-card-sub);
+}
+
+.limit-note.is-full {
+  color: #ff9f9f;
+}
+
 .row--tap:active {
   background: rgba(255, 255, 255, 0.12);
 }
@@ -2060,6 +2085,131 @@ img.icon {
 .idle-card .btn-primary {
   margin-top: 18px;
   width: 100%;
+}
+
+/* ---------- Editing an app ---------------------------------------------- */
+
+.edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 22px 26px;
+}
+
+.edit-icon-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.edit-preview .icon {
+  width: 61px;
+  height: 61px;
+  border-radius: 15px;
+  font-size: 22px;
+}
+
+.edit-icon-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.btn-quiet {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.btn-quiet:active {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.edit-pick {
+  position: relative;
+  overflow: hidden;
+}
+
+.edit-pick input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.edit-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.edit-input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.3);
+  color: #ffffff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.edit-input:focus {
+  outline: 2px solid #b06ce0;
+  outline-offset: 1px;
+}
+
+.edit-input:disabled {
+  opacity: 0.5;
+}
+
+.edit-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.edit-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.edit-toggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: #b06ce0;
+}
+
+.edit-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.edit-actions .btn-primary {
+  flex: 1;
 }
 
 /* ---------- Motion ------------------------------------------------------ */

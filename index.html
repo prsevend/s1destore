@@ -161,18 +161,8 @@
             <h2 class="section-title">Installed</h2>
             <button class="section-action" id="refresh-all">Refresh All</button>
           </div>
+          <p class="limit-note" id="apps-limit-note"></p>
           <div class="stack" id="installed-list"></div>
-
-          <div class="hidden" id="detected-section">
-            <div class="section-head">
-              <h2 class="section-title">On this device</h2>
-            </div>
-            <div class="stack" id="detected-list"></div>
-            <p class="explainer">
-              Detected in the device's own app list, not installed by the store:
-              install it from here to renew it.
-            </p>
-          </div>
 
           <p class="myapps-foot" id="myapps-foot">
             Profiles renew with your own free Apple ID; nothing is sent to a
@@ -203,6 +193,22 @@
                 data-toast="Sign-in runs through the store; the password never leaves the device."
               >
                 <span class="row-label">Sign in with Apple ID</span>
+              </button>
+              <button
+                class="row row--tap row--value"
+                id="account-name-row"
+                aria-label="Show name"
+              >
+                <span class="row-label">Name</span>
+                <span class="row-value is-private" id="account-name">—</span>
+              </button>
+              <button
+                class="row row--tap row--value"
+                id="account-email-row"
+                aria-label="Show email"
+              >
+                <span class="row-label">Email</span>
+                <span class="row-value is-private" id="account-email">—</span>
               </button>
             </div>
             <p class="explainer">
@@ -438,7 +444,7 @@
             </p>
 
             <p class="settings-foot">
-              sidestorewasm · BariStore 1.3.2 · MIT<br />
+              sidestorewasm · BariStore 1.3.4 · MIT<br />
               Not affiliated with Apple or the SideStore Team.
             </p>
           </div>

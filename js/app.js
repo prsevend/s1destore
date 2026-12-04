@@ -311,6 +311,44 @@
       };
     }
 
+    function setup() {
+      return (snap && snap.setup) || {};
+    }
+
+    /* Name and icon set here for an app the store did not sign: display only. */
+    function aliases() {
+      return (snap && snap.aliases) || {};
+    }
+
+    function aliasFor(bundleId) {
+      return aliases()[bundleId] || {};
+    }
+
+    /* This device's app count and what a free Apple ID allows it. */
+    function device() {
+      return (snap && snap.device) || {};
+    }
+
+    function edit(payload) {
+      return action("app_edit", payload);
+    }
+
+    function alias(payload) {
+      return action("app_alias", payload);
+    }
+
+    function uploadIcon(file) {
+      return file.arrayBuffer().then(function (body) {
+        return fetch("api/upload-icon", {
+          method: "POST",
+          headers: { "Content-Type": file.type || "image/png" },
+          body: body
+        }).then(function (response) {
+          return response.json();
+        });
+      });
+    }
+
     function iconUrl(value) {
       return value ? "icon?u=" + encodeURIComponent(value) : "";
     }
@@ -324,9 +362,16 @@
       detected: detected,
       updates: updates,
       selfUpdate: selfUpdate,
+      setup: setup,
       info: info,
       iconUrl: iconUrl,
-      catalogIcon: catalogIcon
+      catalogIcon: catalogIcon,
+      aliases: aliases,
+      aliasFor: aliasFor,
+      device: device,
+      edit: edit,
+      alias: alias,
+      uploadIcon: uploadIcon
     };
   })();
 
@@ -600,6 +645,19 @@
     return "hsl(" + hue + " 62% 46%)";
   }
 
+  function fallbackTile(name, extra) {
+    var cls = "icon" + (extra ? " " + extra : "");
+    return (
+      '<span class="' +
+      cls +
+      '" style="--icon-tint:' +
+      tintFor(name) +
+      '" aria-hidden="true">' +
+      esc(initials(name)) +
+      "</span>"
+    );
+  }
+
   function hostIcon(entry, extra) {
     var url = Host.iconUrl(
       entry.icon_url || Host.catalogIcon(entry.bundle_id)
@@ -608,15 +666,7 @@
     var tint = tintFor(entry.name);
     var mark = initials(entry.name);
     if (!url) {
-      return (
-        '<span class="' +
-        cls +
-        '" style="--icon-tint:' +
-        tint +
-        '" aria-hidden="true">' +
-        esc(mark) +
-        "</span>"
-      );
+      return fallbackTile(entry.name, extra);
     }
     return (
       '<img class="' +
@@ -636,19 +686,25 @@
     );
   }
 
-  function hostCard(entry) {
-    var expiry = hostExpiry(entry);
+  /* One card for both kinds of app: the ones the store signed and the ones
+     the device already held. A device app is tagged, not moved to a section
+     of its own. */
+  function appRowMarkup(app, kind, attribute, expiry, art) {
     return (
-      '<button class="app-card" data-host-app="' +
-      esc(entry.bundle_id) +
+      '<button class="app-card' +
+      (kind === "device" ? " app-card--found" : "") +
+      '" ' +
+      attribute +
+      '="' +
+      esc(app.bundle_id) +
       '">' +
-      hostIcon(entry) +
+      art +
       '<span class="app-card-text">' +
       '<span class="app-card-name">' +
-      esc(entry.name || entry.bundle_id) +
+      esc(app.name || app.bundle_id) +
       "</span>" +
       '<span class="app-card-dev">' +
-      esc(entry.version || "") +
+      esc(app.version || app.bundle_id) +
       "</span>" +
       "</span>" +
       (expiry
@@ -658,58 +714,270 @@
           '">' +
           esc(expiry.text) +
           "</span></span>"
+        : kind === "device"
+        ? '<span class="app-card-tag">On this device</span>'
         : "<span></span>") +
       "</button>"
     );
   }
 
-  function foundCard(app, attribute) {
-    return (
-      '<button class="app-card app-card--found" ' +
-      (attribute || "data-host-found") +
-      '="' +
-      esc(app.bundle_id) +
-      '">' +
-      hostIcon(app) +
-      '<span class="app-card-text">' +
-      '<span class="app-card-name">' +
-      esc(app.name) +
-      "</span>" +
-      '<span class="app-card-dev">' +
-      esc(app.version || app.bundle_id) +
-      "</span>" +
-      "</span>" +
-      '<span class="app-card-tag">Not SideStore’s</span>' +
-      "</button>"
+  /* What the list shows for an app: the store's name and icon, or the ones
+     set on this page for it. */
+  function shownApp(entry) {
+    var alias = Host.ready()
+      ? Host.aliasFor(entry.bundle_id)
+      : (D.aliases || {})[entry.bundle_id] || {};
+    return {
+      bundle_id: entry.bundle_id,
+      name: alias.name || entry.name,
+      version: entry.version,
+      signer: entry.signer,
+      icon_url: alias.icon_url || entry.icon_url,
+      increased_memory: entry.increased_memory
+    };
+  }
+
+  /* The account's name and email, each blurred until its own row is tapped,
+     so one can be read without the other. */
+  function paintAccount() {
+    var name = $("#account-name");
+    var email = $("#account-email");
+    if (!name || !email) {
+      return;
+    }
+    var demo = D.account || {};
+    var setup = Host.ready() ? Host.setup() : {};
+    var signed = !!setup.signed_in;
+    name.textContent =
+      (signed && (setup.team_name || setup.team)) || demo.name || "—";
+    email.textContent = (signed && setup.email) || demo.email || "—";
+  }
+
+  /* What a free Apple ID allows this device: three apps, counted per device. */
+  function paintLimit() {
+    var note = $("#apps-limit-note");
+    if (!note) {
+      return;
+    }
+    var device = Host.ready() ? Host.device() : {};
+    if (device && device.limit) {
+      note.textContent =
+        device.apps +
+        " of " +
+        device.limit +
+        " apps on this device · a free Apple ID holds 3 per device, not per account" +
+        (device.same_certificate && device.certificate
+          ? " · all signed with one certificate"
+          : "");
+      note.classList.toggle("is-full", device.apps >= device.limit);
+      return;
+    }
+    note.textContent = Host.ready()
+      ? ""
+      : "A free Apple ID holds 3 apps per device, not per account.";
+    note.classList.remove("is-full");
+  }
+
+  /* ---------------- managing an app ----------------------------------- */
+
+  var editing = null;
+  var pendingIcon = null;
+
+  function openEditApp(app, kind, demo, art) {
+    editing = { app: app, kind: kind, demo: !!demo };
+    pendingIcon = null;
+    var isStore = kind === "store";
+    openSheet(
+      "Edit app",
+      '<div class="edit-form">' +
+        '<div class="edit-icon-row">' +
+        '<span class="edit-preview" id="edit-preview">' +
+        (art || hostIcon(app)) +
+        "</span>" +
+        '<div class="edit-icon-actions">' +
+        '<label class="btn-quiet edit-pick">Choose a picture' +
+        '<input type="file" accept="image/png,image/jpeg" id="edit-icon" />' +
+        "</label>" +
+        '<button class="btn-quiet" data-edit-icon-reset="1">Use the app’s own</button>' +
+        "</div></div>" +
+        '<label class="edit-field"><span class="edit-label">Name</span>' +
+        '<input class="edit-input" id="edit-name" maxlength="60" autocomplete="off" spellcheck="false" value="' +
+        esc(app.name || "") +
+        '" /></label>' +
+        '<label class="edit-field"><span class="edit-label">App ID</span>' +
+        '<input class="edit-input" id="edit-app-id" autocomplete="off" autocapitalize="off" spellcheck="false" value="' +
+        esc(app.bundle_id || "") +
+        '"' +
+        (isStore && !demo ? "" : " disabled") +
+        " /></label>" +
+        (isStore && !demo
+          ? ""
+          : '<p class="edit-hint">' +
+            (isStore
+              ? "Without the store behind this page, an App ID cannot change: this is the demo."
+              : "This app was not signed by the store, so its App ID stays as it is. The name and icon set here are what this page shows.") +
+            "</p>") +
+        (isStore
+          ? '<label class="edit-toggle"><input type="checkbox" id="edit-memory"' +
+            (app.increased_memory ? " checked" : "") +
+            " /><span>Increased Memory Limit</span></label>"
+          : "") +
+        '<div class="edit-actions">' +
+        '<button class="btn-primary" id="edit-save">Save</button>' +
+        '<button class="btn-quiet" id="edit-cancel">Cancel</button>' +
+        "</div></div>"
     );
   }
 
+  /* Saves the sheet: the store keeps a store app's name, App ID, icon and
+     memory option; this page keeps the name and icon of anything else. */
+  function saveEditedApp() {
+    if (!editing) {
+      return;
+    }
+    var target = editing;
+    var name = ($("#edit-name") || {}).value || "";
+    name = name.trim();
+    if (!name) {
+      toast("The app needs a name.");
+      return;
+    }
+    var appId = (($("#edit-app-id") || {}).value || "").trim();
+    var memory = !!($("#edit-memory") && $("#edit-memory").checked);
+
+    function apply(icon, clear) {
+      if (target.demo) {
+        var alias = D.aliases || (D.aliases = {});
+        var key = target.app.bundle_id;
+        var saved = alias[key] || (alias[key] = {});
+        saved.name = name;
+        if (icon) {
+          saved.icon_url = icon;
+        } else if (clear) {
+          delete saved.icon_url;
+        }
+        if (!saved.name && !saved.icon_url) {
+          delete alias[key];
+        }
+        closeSheet();
+        renderMyApps();
+        toast("Saved");
+        return;
+      }
+      var payload = { bundle_id: target.app.bundle_id, name: name };
+      if (target.kind === "store") {
+        if (appId && appId !== target.app.bundle_id) {
+          payload.app_id = appId;
+        }
+        payload.increased_memory = memory;
+      }
+      if (icon) {
+        payload.icon = icon;
+      } else if (clear) {
+        payload.icon = "";
+      }
+      var call = target.kind === "store" ? Host.edit(payload) : Host.alias(payload);
+      call
+        .then(function (answer) {
+          if (!answer || answer.ok === false) {
+            toast((answer && answer.message) || "The store did not save it");
+            return;
+          }
+          closeSheet();
+          var said = String(answer.message || "").trim();
+          toast(
+            said === "started"
+              ? "Saving: the app is signed again"
+              : said && said !== "saved"
+              ? said
+              : "Saved"
+          );
+          return Host.again(900).then(function () {
+            renderHostApps();
+          });
+        })
+        .catch(function () {
+          toast("The store did not answer");
+        });
+    }
+
+    if (pendingIcon === "reset") {
+      apply("", true);
+      return;
+    }
+    if (target.demo) {
+      // Nothing to upload to: the picture is shown straight from this page.
+      apply(pendingIcon ? URL.createObjectURL(pendingIcon) : "", false);
+      return;
+    }
+    if (pendingIcon) {
+      Host.uploadIcon(pendingIcon)
+        .then(function (answer) {
+          if (!answer || !answer.ok) {
+            toast((answer && answer.message) || "That picture cannot be used");
+            return;
+          }
+          apply(answer.icon, false);
+        })
+        .catch(function () {
+          toast("The store did not take the picture");
+        });
+      return;
+    }
+    apply("", false);
+  }
+
   function renderHostApps() {
-    var list = Host.installed().slice().sort(byName);
+    var list = Host.installed();
     var found = Host.detected();
     var info = Host.info();
     var count = Host.updates().length + (Host.selfUpdate() ? 1 : 0);
+    var rows = [];
+    list.forEach(function (entry) {
+      var app = shownApp(entry);
+      rows.push({
+        app: app,
+        kind: "store",
+        attribute: "data-host-app",
+        expiry: hostExpiry(entry),
+        art: hostIcon(app)
+      });
+    });
+    found.forEach(function (entry) {
+      var app = shownApp(entry);
+      rows.push({
+        app: app,
+        kind: "device",
+        attribute: "data-host-found",
+        art: hostIcon(app)
+      });
+    });
+    rows.sort(function (a, b) {
+      return byName(a.app, b.app);
+    });
 
-    $("#installed-list").innerHTML = list.length
-      ? list
-          .map(function (entry) {
-            return hostCard(entry);
+    $("#installed-list").innerHTML = rows.length
+      ? rows
+          .map(function (row) {
+            return appRowMarkup(
+              row.app,
+              row.kind,
+              row.attribute,
+              row.expiry,
+              row.art
+            );
           })
           .join("")
       : '<p class="empty">Apps you install from the store appear here.</p>';
-
-    $("#detected-section").classList.toggle("hidden", !found.length);
-    $("#detected-list").innerHTML = found
-      .map(function (app) {
-        return foundCard(app);
-      })
-      .join("");
 
     var pill = $("#updates-pill");
     pill.textContent = count
       ? String(count) + " Update" + (count === 1 ? "" : "s") + " Available"
       : "No Updates Available";
     pill.classList.toggle("has-updates", count > 0);
+
+    paintAccount();
+    paintLimit(rows.length, list.length, found.length);
 
     var foot = $("#myapps-foot");
     foot.innerHTML =
@@ -726,7 +994,6 @@
           found.length +
           " on this device"
       );
-
   }
 
   function renderMyApps() {
@@ -734,47 +1001,59 @@
       renderHostApps();
       return;
     }
-    var active = D.apps.filter(isActive);
+    var rows = [];
+    D.apps.filter(isActive).forEach(function (app) {
+      var alias = (D.aliases || {})[app.id] || {};
+      rows.push({
+        app: {
+          bundle_id: app.id,
+          name: alias.name || app.name,
+          version: app.developer
+        },
+        kind: "store",
+        attribute: "data-demo-app",
+        expiry: expiryLabel(app),
+        art: alias.icon_url
+          ? '<img class="icon" src="' +
+            esc(alias.icon_url) +
+            '" alt="" aria-hidden="true" width="61" height="61" />'
+          : icon(app)
+      });
+    });
+    (D.detected || []).forEach(function (entry) {
+      var alias = (D.aliases || {})[entry.bundle_id] || {};
+      var name = alias.name || entry.name;
+      rows.push({
+        app: { bundle_id: entry.bundle_id, name: name, version: entry.version },
+        kind: "device",
+        attribute: "data-demo-found",
+        art: alias.icon_url
+          ? '<img class="icon" src="' +
+            esc(alias.icon_url) +
+            '" alt="" aria-hidden="true" width="61" height="61" />'
+          : fallbackTile(name)
+      });
+    });
+    rows.sort(function (a, b) {
+      return byName(a.app, b.app);
+    });
 
-    $("#installed-list").innerHTML = active.length
-      ? active
-          .map(function (app) {
-            var expiry = expiryLabel(app);
-            return (
-              '<button class="app-card" data-app="' +
-              esc(app.id) +
-              '">' +
-              icon(app) +
-              '<span class="app-card-text">' +
-              '<span class="app-card-name">' +
-              esc(app.name) +
-              "</span>" +
-              '<span class="app-card-dev">' +
-              esc(app.developer) +
-              "</span>" +
-              "</span>" +
-              '<span class="app-card-expiry"><span class="label">Expires in</span>' +
-              '<span class="expiry' +
-              expiry.cls +
-              '">' +
-              esc(expiry.text) +
-              "</span></span>" +
-              "</button>"
+    $("#installed-list").innerHTML = rows.length
+      ? rows
+          .map(function (row) {
+            return appRowMarkup(
+              row.app,
+              row.kind,
+              row.attribute,
+              row.expiry,
+              row.art
             );
           })
           .join("")
       : '<p class="empty">Nothing installed yet. Browse a source and install an app.</p>';
 
-    /* No store behind this page: the bundled stand-ins for the device's own
-       apps, so the section is there to see. */
-    var found = D.detected || [];
-    $("#detected-section").classList.toggle("hidden", !found.length);
-    $("#detected-list").innerHTML = found
-      .map(function (app) {
-        return foundCard(app, "data-demo-found");
-      })
-      .join("");
-
+    paintAccount();
+    paintLimit(rows.length, D.apps.filter(isActive).length, (D.detected || []).length);
   }
 
   function renderSources() {
@@ -840,6 +1119,7 @@
   }
 
   function openHostApp(entry, found) {
+    entry = shownApp(entry);
     var rows = "";
     function row(label, value) {
       rows +=
@@ -877,11 +1157,18 @@
         "</div>" +
         "</div>" +
         "</div>" +
+        '<div class="detail-actions">' +
+        '<button class="btn-primary" data-edit-app="' +
+        esc(entry.bundle_id) +
+        '" data-edit-kind="' +
+        (found ? "device" : "store") +
+        '">Edit</button>' +
         (found
           ? ""
-          : '<div class="detail-actions"><button class="btn-primary" data-host-refresh="' +
+          : '<button class="btn-primary" data-host-refresh="' +
             esc(entry.bundle_id) +
-            '">Refresh</button></div>') +
+            '">Refresh</button>') +
+        "</div>" +
         (found
           ? '<p class="sheet-copy">Already installed on this device, and not by the store: it has no profile here to renew.</p>'
           : "") +
@@ -1613,7 +1900,7 @@
 
     document.addEventListener("click", function (event) {
       var target = event.target.closest(
-        "[data-app],[data-toast],[data-sheet],[data-goto],[data-activate],[data-action],[data-source],[data-news],[data-icon-choice],[data-host-app],[data-host-found],[data-host-refresh],[data-demo-found]"
+        "[data-app],[data-toast],[data-sheet],[data-goto],[data-activate],[data-action],[data-source],[data-news],[data-icon-choice],[data-host-app],[data-host-found],[data-host-refresh],[data-demo-found],[data-demo-app],[data-edit-app]"
       );
       if (!target) {
         return;
@@ -1646,12 +1933,66 @@
           });
         return;
       }
+      if (target.hasAttribute("data-demo-app")) {
+        var demoId = target.getAttribute("data-demo-app");
+        var demoApp = D.apps.filter(function (a) {
+          return a.id === demoId;
+        })[0];
+        if (demoApp) {
+          var demoAlias = (D.aliases || {})[demoId] || {};
+          openEditApp(
+            {
+              bundle_id: demoId,
+              name: demoAlias.name || demoApp.name,
+              increased_memory: false
+            },
+            "store",
+            true,
+            demoAlias.icon_url
+              ? '<img class="icon" src="' +
+                esc(demoAlias.icon_url) +
+                '" alt="" width="61" height="61" />'
+              : icon(demoApp)
+          );
+        }
+        return;
+      }
+      if (target.hasAttribute("data-edit-app")) {
+        var editId = target.getAttribute("data-edit-app");
+        var editKind =
+          target.getAttribute("data-edit-kind") === "device"
+            ? "device"
+            : "store";
+        var pool = editKind === "store" ? Host.installed() : Host.detected();
+        var picked = pool.filter(function (d) {
+          return d.bundle_id === editId;
+        })[0];
+        if (picked) {
+          var shown = shownApp(picked);
+          openEditApp(shown, editKind, false, hostIcon(shown));
+        }
+        return;
+      }
       if (target.hasAttribute("data-demo-found")) {
         var demoOne = (D.detected || []).filter(function (d) {
           return d.bundle_id === target.getAttribute("data-demo-found");
         })[0];
         if (demoOne) {
-          openHostApp(demoOne, true);
+          var foundAlias = (D.aliases || {})[demoOne.bundle_id] || {};
+          openEditApp(
+            {
+              bundle_id: demoOne.bundle_id,
+              name: foundAlias.name || demoOne.name,
+              version: demoOne.version
+            },
+            "device",
+            true,
+            foundAlias.icon_url
+              ? '<img class="icon" src="' +
+                esc(foundAlias.icon_url) +
+                '" alt="" width="61" height="61" />'
+              : fallbackTile(foundAlias.name || demoOne.name)
+          );
         }
         return;
       }
@@ -1804,6 +2145,59 @@
       this.setAttribute("aria-checked", next ? "true" : "false");
       store.set("beta", next);
       toast(next ? "Beta updates on" : "Beta updates off");
+    });
+
+    /* Name and email hide on their own: one tap shows that one only. */
+    [
+      ["account-name-row", "account-name", "name"],
+      ["account-email-row", "account-email", "email"]
+    ].forEach(function (pair) {
+      var row = $("#" + pair[0]);
+      var value = $("#" + pair[1]);
+      if (!row || !value) {
+        return;
+      }
+      row.addEventListener("click", function () {
+        var hidden = value.classList.toggle("is-private");
+        row.setAttribute("aria-label", (hidden ? "Show " : "Hide ") + pair[2]);
+      });
+    });
+
+    /* The edit sheet: a picture replaces the icon, Save writes the rest. */
+    document.addEventListener("click", function (event) {
+      if (event.target.closest("#edit-save")) {
+        saveEditedApp();
+        return;
+      }
+      if (event.target.closest("#edit-cancel")) {
+        closeSheet();
+        return;
+      }
+      if (event.target.closest("[data-edit-icon-reset]")) {
+        pendingIcon = "reset";
+        var preview = $("#edit-preview");
+        if (preview && editing) {
+          preview.innerHTML = fallbackTile(editing.app.name);
+        }
+        return;
+      }
+    });
+    document.addEventListener("change", function (event) {
+      if (!event.target || event.target.id !== "edit-icon") {
+        return;
+      }
+      var file = event.target.files && event.target.files[0];
+      if (!file) {
+        return;
+      }
+      pendingIcon = file;
+      var preview = $("#edit-preview");
+      if (preview) {
+        preview.innerHTML =
+          '<img class="icon" src="' +
+          esc(URL.createObjectURL(file)) +
+          '" alt="" width="61" height="61" />';
+      }
     });
 
     $("#theme-select").addEventListener("change", function (event) {

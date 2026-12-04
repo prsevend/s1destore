@@ -131,6 +131,7 @@ class App:
                     "pairing_waiting": i["pairing_waiting"], "settings": state.settings(), "installed": entries,
                     "updates": updates, "device_apps": i["device_apps"], "app_ids": i["app_ids"],
                     "self_update": i["self_update"], "updated": i["updated"],
+                    "aliases": self.aliases(), "device": self.device_limits(),
                     "anisette_defaults": anisette.SERVERS, "log": recent_log()[-80:]}
 
     def catalog(self):
@@ -620,6 +621,8 @@ class App:
 
     def sign_and_install(self, job, ipa, opts, reuse, entry):
         previous = (entry.bundle_id, dict(entry.ids)) if entry.bundle_id else None
+        if job.enterprise is None:
+            self.check_device_limit(job, entry)
         other = None
         if job.enterprise is not None:
             other = enterprise.replaced(job.enterprise, entry.original_id, install.installed(),
@@ -638,6 +641,7 @@ class App:
         entry.bundle_id, entry.kind, entry.cert_serial = prepared.main_id, prepared.kind, prepared.cert_serial
         entry.ids, entry.increased_memory = prepared.ids, prepared.increased_memory
         entry.team, entry.expires, entry.custom_icon, entry.options = job.team.id, prepared.expires, opts.icon, opts
+        entry.device = job.udid
         started = time.monotonic()
 
         def status(stage, pct):
@@ -922,6 +926,123 @@ class App:
         e.options.increased_memory = e.options.increased_memory or memory
         install.save_installed(entries)
         return os.path.isfile(e.ipa_path)
+
+    def device_limits(self):
+        """A free Apple ID's 3 apps, counted for the device sidestore is paired
+        with and no other: a second device has a count of its own, whichever
+        Apple ID it signs with (an unknown one counts as free, the stricter
+        case). Entries from before devices were recorded count as this one."""
+        with self.lock:
+            setup = dict(self.i["setup"])
+        udid = setup.get("udid") or ""
+        mine = [e for e in install.installed() if e.device == udid or not e.device]
+        serials = sorted({e.cert_serial for e in mine if e.cert_serial})
+        free = setup.get("free") is not False
+        return {"udid": udid, "apps": len(mine), "names": [e.name for e in mine],
+                "limit": 3 if free else None, "same_certificate": len(serials) <= 1,
+                "certificate": serials[0] if len(serials) == 1 else ""}
+
+    def check_device_limit(self, job, entry):
+        """Before Apple is asked: whether this install fits the device's 3 (a
+        paid team has no such limit). An app the device already has (a
+        refresh, a re-sign, an App ID change kept on its record) takes no new
+        place."""
+        if not job.team.free:
+            return
+        mine = [e for e in install.installed() if e.device == job.udid or not e.device]
+        if entry.bundle_id and any(e.bundle_id == entry.bundle_id for e in mine):
+            return
+        # The same app under a new App ID (My Apps › Edit): its place is taken.
+        if entry.original_id and any(e.original_id == entry.original_id for e in mine):
+            return
+        if len(mine) >= 3:
+            raise TaskError("A free Apple ID allows 3 apps on a device. Delete one of these first: %s."
+                            % ", ".join(e.name for e in mine))
+
+    def edit_app(self, bundle_id, name=None, app_id=None, icon=None, memory=None):
+        """My Apps › an app › Edit: the name it shows, the App ID (and bundle
+        identifier) it is signed under, its picture and Increased Memory
+        Limit, kept in its record and applied at its next signing. Whether
+        sidestore still has its IPA to sign it again now."""
+        from . import icons
+        entries = install.installed()
+        e = next((x for x in entries if x.bundle_id == bundle_id), None)
+        if e is None:
+            raise TaskError("sidestore did not install this app.")
+        if isinstance(name, str):
+            n = name.strip()
+            if not n:
+                raise TaskError("The app needs a name.")
+            if len(n) > 60:
+                raise TaskError("A name is 60 characters at most.")
+            e.name = n
+            e.options.name = n
+        if isinstance(app_id, str) and app_id.strip():
+            team = self.i["setup"].get("team") or e.team
+            if not team:
+                raise TaskError("Sign in first: an App ID belongs to a team.")
+            new_id = install.custom_identifier(app_id, team)
+            if new_id != e.bundle_id:
+                for directory, identifier in list(e.ids.items()):
+                    if identifier == e.bundle_id:
+                        e.ids[directory] = new_id
+                e.bundle_id = new_id
+        if isinstance(icon, str):
+            if icon and icons.custom_icon(icon) is None:
+                raise TaskError("The icon you chose is gone: choose it again.")
+            e.options.icon = icon
+            e.custom_icon = icon
+        if memory is True:
+            e.increased_memory = True
+            e.options.increased_memory = True
+        install.save_installed(entries)
+        log("apps: %s edited (%s)" % (e.name, e.bundle_id))
+        return os.path.isfile(e.ipa_path)
+
+    def aliases(self):
+        """The names and pictures the page shows for apps the store did not
+        install (My Apps › Edit): a display only, nothing is signed with them."""
+        try:
+            with open(state.path("aliases.json"), "rb") as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            return {}
+        if not isinstance(d, dict):
+            return {}
+        return {k: v for k, v in d.items() if isinstance(k, str) and isinstance(v, dict)}
+
+    def app_alias(self, bundle_id, name=None, icon=None):
+        """My Apps › an app the store did not install › Edit: the name and
+        picture this page shows for it, kept in the store's folder."""
+        from . import icons
+        if not bundle_id:
+            raise TaskError("No app was chosen.")
+        aliases = self.aliases()
+        current = dict(aliases.get(bundle_id) or {})
+        if isinstance(name, str):
+            n = name.strip()
+            if len(n) > 60:
+                raise TaskError("A name is 60 characters at most.")
+            if n:
+                current["name"] = n
+            else:
+                current.pop("name", None)
+        if isinstance(icon, str):
+            if icon:
+                if icons.custom_icon(icon) is None:
+                    raise TaskError("The icon you chose is gone: choose it again.")
+                current["icon_url"] = icons.custom_icon_url(icon)
+            else:
+                current.pop("icon_url", None)
+        if current:
+            aliases[bundle_id] = current
+        else:
+            aliases.pop(bundle_id, None)
+        try:
+            state.write_private(state.path("aliases.json"), json.dumps(aliases, indent=2))
+        except OSError as e:
+            raise TaskError("The change cannot be saved: %s" % e)
+        return current
 
     def sign_again(self, bundle_id):
         """Signs an app again from the IPA sidestore still has, with its

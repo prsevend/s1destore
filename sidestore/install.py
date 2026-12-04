@@ -46,28 +46,31 @@ class Options:
     Limit on the main App ID; icon: a picture of the user's as the app's icon
     (a file in app-icons/), "" keeps the app's own; copy: "LiveContainer2" or
     "LiveContainer3", made from LiveContainer as LiveContainer makes them
-    (bundle.livecontainer_copy), "" for the app as it is."""
+    (bundle.livecontainer_copy), "" for the app as it is; name: the name the
+    app shows (My Apps › Edit), "" keeps the app's own."""
 
-    def __init__(self, remove_extensions=False, increased_memory=False, icon="", copy=""):
+    def __init__(self, remove_extensions=False, increased_memory=False, icon="", copy="", name=""):
         self.remove_extensions, self.increased_memory, self.icon = remove_extensions, increased_memory, icon
         self.copy = copy if copy in LIVECONTAINER_COPIES else ""
+        self.name = name if isinstance(name, str) else ""
 
     def json(self):
         return {"remove_extensions": self.remove_extensions, "increased_memory": self.increased_memory,
-                "icon": self.icon, "copy": self.copy}
+                "icon": self.icon, "copy": self.copy, "name": self.name}
 
     @classmethod
     def of(cls, d):
         d = d if isinstance(d, dict) else {}
         text = lambda k: d.get(k) if isinstance(d.get(k), str) else ""
-        return cls(d.get("remove_extensions") is True, d.get("increased_memory") is True, text("icon"), text("copy"))
+        return cls(d.get("remove_extensions") is True, d.get("increased_memory") is True, text("icon"), text("copy"),
+                   text("name"))
 
 
 # Installed: what sidestore keeps of an app it installed (installed.json).
 FIELDS = {"bundle_id": "", "original_id": "", "name": "", "version": "", "source_url": "", "ipa_path": "",
           "team": "", "expires": 0, "installed_at": 0, "icon_url": "", "ids": {}, "increased_memory": False,
           "kind": "", "cert_serial": "", "store_key": "", "origin": "", "channel": "", "custom_icon": "",
-          "lc_cert": ""}
+          "lc_cert": "", "device": ""}
 
 
 class Installed:
@@ -111,7 +114,7 @@ class Installed:
         """The options the app is signed with again (an update, a full
         refresh): its own, and Increased Memory Limit kept once it has it."""
         o = self.options
-        return Options(o.remove_extensions, o.increased_memory or self.increased_memory, o.icon, o.copy)
+        return Options(o.remove_extensions, o.increased_memory or self.increased_memory, o.icon, o.copy, o.name)
 
 
 def custom_identifier(typed, team):
@@ -524,11 +527,13 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
     with ThreadPoolExecutor(min(len(apps), 8)) as pool:
         answers = [f.result() for f in [pool.submit(profile_for, b) for b in apps]]
     plan_bundles, info_edits = {}, {}
+    if opts.name:
+        info_edits[main.dir] = {"CFBundleDisplayName": opts.name, "CFBundleName": opts.name}
     expires, increased_memory = None, False
     for b, (grouped, profile) in zip(apps, answers):
         new_id = ids[b.dir]
         if grouped and group:
-            info_edits[b.dir] = {"ALTAppGroups": [group]}
+            info_edits.setdefault(b.dir, {})["ALTAppGroups"] = [group]
         p = bundle.profile_plist(profile)
         until = _unix(p.get("ExpirationDate"))
         if until:

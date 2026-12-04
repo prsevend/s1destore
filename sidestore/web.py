@@ -460,6 +460,30 @@ def action(app, r, web):
                 return started("Signing %s again" % title, lambda a: a.sign_again(bid),
                                {"action": "sign_again", "bundle_id": bid, "name": title})
             return ok("Saved: %s gets it with its next update." % title)
+        if name == "app_edit":
+            bid = _s(r, "bundle_id")
+            new_name = r.get("name") if isinstance(r.get("name"), str) else None
+            app_id = r.get("app_id") if isinstance(r.get("app_id"), str) else None
+            icon = r.get("icon") if isinstance(r.get("icon"), str) else None
+            if app.busy():
+                return {"ok": False, "message": BUSY}
+            kept = app.edit_app(bid, new_name, app_id, icon, r.get("increased_memory") is True)
+            title = new_name or _s(r, "label") or bid
+            signed = bid
+            if app_id and app_id.strip():
+                try:
+                    signed = app.custom_app_id(app_id.strip())
+                except Exception:
+                    signed = bid
+            if kept:
+                return started("Signing %s again" % title, lambda a: a.sign_again(signed),
+                               {"action": "sign_again", "bundle_id": signed, "name": title})
+            return ok("Saved: %s takes the change at its next signing." % title)
+        if name == "app_alias":
+            alias = app.app_alias(_s(r, "bundle_id"),
+                                  r.get("name") if isinstance(r.get("name"), str) else None,
+                                  r.get("icon") if isinstance(r.get("icon"), str) else None)
+            return {"ok": True, "alias": alias, "message": "saved"}
         if name == "sign_again":
             bid = _s(r, "bundle_id")
             return started("Signing %s again" % _s(r, "name"), lambda a: a.sign_again(bid))
