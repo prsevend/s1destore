@@ -113,7 +113,7 @@
       {
         bundle_id: "com.barismd.BariStore",
         name: "BariStore",
-        version: "1.3.9",
+        version: "1.40",
         signer: ""
       },
       {
