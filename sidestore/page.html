@@ -293,6 +293,8 @@ nav.tabs.dragging .lens::before { transform: scale(1.06); background-color: colo
 .appcard-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px;
   border-top: .5px solid var(--line); }
 .appcard-foot .pill { padding: 5px 16px; font-size: 14px; }
+.appcard-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.appcard-actions .refresh-pill { padding: 6px 13px; font-size: 14px; background: var(--good); color: #fff; }
 /* My Apps' "+" (Add IPA), as SideStore's: a bare plus at the end of the nav bar. */
 header.top .plus { position: relative; z-index: 1; flex: none; width: 30px; height: 30px; padding: 0 0 2px;
   display: grid; place-items: center; font-size: 27px; font-weight: 300; line-height: 1;
@@ -485,6 +487,7 @@ function toggled(id, value) {
   if (S?.settings) { S.settings[id] = value; applyTheme(); }
   act("settings", { settings: { [id]: value } });
   if (id === "preview" || id === "oled") render();   // both are visible on the page itself
+  if (id === "show_app_ids") { render(); if (value) loadAppIds(); }
 }
 
 // ---------------------------------------------------------------- setup
@@ -1328,12 +1331,15 @@ function myAppsView() {
   const list = (S.installed || []).slice().sort((a, b) => a.name.localeCompare(b.name));
   const found = detectedApps();
   const apps = list.map((i) => {
-    const left = timeLeft(i.expires);
+    const days = i.expires ? Math.max(0, Math.ceil((i.expires * 1000 - Date.now()) / 86400000)) : null;
+    const refreshPill = days === null ? `<button class="pill quiet refresh-pill" data-id="${esc(i.bundle_id)}" data-name="${esc(i.name)}"
+      onclick="act('refresh',{bundle_id:this.dataset.id,name:this.dataset.name})" aria-label="Refresh ${esc(i.name)}">Refresh</button>`
+      : `<button class="pill refresh-pill" data-id="${esc(i.bundle_id)}" data-name="${esc(i.name)}"
+      onclick="act('refresh',{bundle_id:this.dataset.id,name:this.dataset.name})" aria-label="Refresh ${esc(i.name)}, ${days} days left">${days} ${days === 1 ? "day" : "days"}</button>`;
     return `<div class="appcard"><div class="appcard-top">${iconHtml(i)}<div class="grow">
-      <div class="ell appcard-name">${esc(i.name)}</div><div class="ell muted small">${esc(i.version)}</div>
-      ${left ? `<div class="ell left ${left.cls}">${left.short}</div>` : ""}</div>
-      <button class="pill quiet" data-id="${esc(i.bundle_id)}" onclick="openSheet({kind:'appmenu',id:this.dataset.id})" aria-label="More">•••</button></div>
-      <div class="appcard-foot"><button class="pill" data-id="${esc(i.bundle_id)}" data-name="${esc(i.name)}" onclick="act('refresh',{bundle_id:this.dataset.id,name:this.dataset.name})">Refresh</button></div></div>`;
+      <div class="ell appcard-name">${esc(i.name)}</div><div class="ell muted small">${esc(i.version)}</div></div>
+      <div class="appcard-actions">${refreshPill}
+      <button class="pill quiet" data-id="${esc(i.bundle_id)}" onclick="openSheet({kind:'appmenu',id:this.dataset.id})" aria-label="More">•••</button></div></div></div>`;
   }).join("");
   // Apps already on the device are in the same list, not a section of their own:
   // one list of every app the device holds, each saying what sidestore knows of it.
@@ -1343,6 +1349,7 @@ function myAppsView() {
     ${header("My Apps", `<button class="pill quiet" onclick="openSheet({kind:'updates'})">Updates${n ? `<span class="badge">${n}</span>` : ""}</button>
       ${list.length ? `<button class="pill" onclick="act('refresh_all')">Refresh all</button>` : ""}
       <button class="plus" onclick="pickIpa()" aria-label="Add IPA" title="Add IPA">+</button>`, true, true)}
+    ${S.setup.signed_in ? `<div class="card">${toggleRow("show_app_ids", "Show App IDs", "Show your App IDs below your apps.", !!S.settings?.show_app_ids)}</div>` : ""}
     ${all || `<div class="card"><div class="empty">Apps you install from sidestore appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div></div>`}
     ${freeTeam() ? `<div class="small muted" style="text-align:center;margin-bottom:6px">A free Apple ID can have 3 of these apps at a time. sidestore itself runs in ${APP} and does not count.</div>` : ""}
     ${found.length ? `<div class="small muted" style="text-align:center;margin-bottom:6px">Apps tagged On this device are in the device's app list, not signed by sidestore: install one from sidestore to renew it.</div>` : ""}
@@ -1378,7 +1385,7 @@ async function checkUpdates() {
   sheet.checking = false; sheet.error = r.ok ? "" : r.message; renderSheet();
 }
 function appIdsHtml() {
-  if (!S.setup.signed_in) return "";
+  if (!S.setup.signed_in || !S.settings?.show_app_ids) return "";
   const ids = S.app_ids;
   if (!ids || !ids.list) {
     return `<h2>App IDs</h2><div class="card"><div class="empty">${appIdsError
@@ -2169,7 +2176,8 @@ function switchTab(t) {
 let appIdsError = "", appIdsLoading = false;
 /** The App IDs (My Apps, install sheets): asked for when shown and not known yet. */
 async function loadAppIds(forSheet) {
-  if (appIdsLoading || appIdsError || (tab !== "apps" && !forSheet) || needsSetup() || !S.setup.signed_in || S.app_ids) return;
+  if (appIdsLoading || appIdsError || (tab !== "apps" && !forSheet) || (!forSheet && !S.settings?.show_app_ids)
+      || needsSetup() || !S.setup.signed_in || S.app_ids) return;
   appIdsLoading = true;
   const r = await act("app_ids");
   appIdsLoading = false;
