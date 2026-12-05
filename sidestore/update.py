@@ -109,8 +109,14 @@ def published(branch=None):
     except http.HttpError as e:
         raise RuntimeError("the newest build cannot be asked for: %s" % e) from e
     version = version_in(text) if r.ok else None
-    if not version or key(version) is None:
-        raise RuntimeError("the branch has no sidestore build (HTTP %d)" % r.status)
+    if not version:
+        raise RuntimeError("the branch has no sidestore build in it (HTTP %d)" % r.status)
+    if key(version) is None:
+        # The branch is fine; this build is older than the version it holds
+        # and cannot read it. The version stays in the shape every build
+        # understands, so this should not happen.
+        raise RuntimeError("the branch holds sidestore %s, which this build cannot read: "
+                           "install the new one by hand" % version)
     return version
 
 
@@ -248,7 +254,7 @@ def download_and_replace(step, branch=None):
             shutil.copyfile(os.path.join(app_dir(), "sidestore", "command.py"), command)
         except OSError as e:
             log.error("update: %s not replaced: %s" % (command, e))
-    log.ok("update: %s installed in place of %s" % (version, VERSION))
+    log.ok("update: %s installed in place of %s" % (version_label(version, branch), version_label(VERSION, BRANCH)))
     return version
 
 

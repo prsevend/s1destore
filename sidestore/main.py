@@ -241,6 +241,16 @@ def build_hash():
     return update.current_hash()
 
 
+def version_label():
+    """The version to show: 1.4.0-public, 1.40-beta.2.
+
+    The version on its own leaves the channel out (1.4.0 says which
+    release it is; the channel says which one of them).
+    """
+    from . import update
+    return update.version_label(VERSION, BRANCH)
+
+
 def print_log(count=400):
     """The log, as the terminal shows it: a timestamp, and the tag in
     colour. Only the tag is coloured; the rest of the line is plain."""
@@ -399,7 +409,7 @@ def update(branch=None):
         say(style(RED, "✗ %s" % e))
         return 1
     if version is None:
-        say("sidestore %s is the newest." % VERSION)
+        say("sidestore %s is the newest." % version_label())
     else:
         say(style(GREEN, "✓") + " " + style(BOLD, "Updated to %s." % version))
         say("Type sidestore to open it.")
@@ -504,7 +514,7 @@ def refresh():
     page (the Refresh all Shortcut, docs/shortcut.md; in the background too,
     where a-Shell gives the output to Shortcuts)."""
     from . import app
-    log("sidestore %s refreshing all apps, without the page" % VERSION)
+    log("sidestore %s refreshing all apps, without the page" % version_label())
     held.start()
     store = app.App()
     store.spawn("Refreshing all apps", None, lambda a: a.refresh_all())
@@ -582,7 +592,7 @@ def serve(saved, restarted, kept):
     from . import app as app_mod
     from . import web
     if not restarted:
-        say(style(BOLD, "sidestore %s" % VERSION))
+        say(style(BOLD, "sidestore %s" % version_label()))
         say()
         first_start()
         local_network_first()
@@ -600,7 +610,7 @@ def serve(saved, restarted, kept):
         return 1
     running.save()
     threading.Thread(target=server.watch, daemon=True, name="watch").start()
-    log("sidestore %s %s on port %d" % (VERSION, "started again" if restarted else "starting", port))
+    log("sidestore %s %s on port %d" % (version_label(), "started again" if restarted else "starting", port))
     if kept.get("windowed") is None:
         # A window existed when a-Shell ran this (show_page failing is no
         # proof the window is gone: the page may just be busy).

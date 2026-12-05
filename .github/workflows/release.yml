@@ -2,9 +2,10 @@ name: Release
 
 # Every push to a release branch checks the sources and publishes the
 # version the branch holds: sidestore/__init__.py says which version it is
-# (1.40-beta.2 on beta, 1.3.9-public.1 on main) and the release is named
-# after it. The same version twice refreshes the release instead of failing,
-# so a fix that does not change the version still ships.
+# (1.4.0 on main, 1.40-beta.2 on beta) and the release is named after it
+# and its channel (v1.4.0-public, v1.40-beta.2). The same version twice
+# refreshes the release instead of failing, so a fix that does not change
+# the version still ships.
 on:
   push:
     branches: [beta, main]
@@ -69,19 +70,26 @@ jobs:
             echo "sidestore/__init__.py has no VERSION" >&2
             exit 1
           fi
+          # The release is named after the version and the channel: 1.40-beta.2
+          # stays v1.40-beta.2, 1.4.0 becomes v1.4.0-public.
+          case "$VERSION" in
+            *-"$CHANNEL"*) LABEL="$VERSION" ;;
+            *) LABEL="$VERSION-$CHANNEL" ;;
+          esac
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "label=$LABEL" >> "$GITHUB_OUTPUT"
           echo "channel=$CHANNEL" >> "$GITHUB_OUTPUT"
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
-          echo "sidestore $VERSION ($CHANNEL)"
+          echo "sidestore $LABEL ($CHANNEL)"
 
       - name: The tarball
         run: |
-          tar -czf "sidestore-${{ steps.v.outputs.version }}.tar.gz" sidestore install.sh README.md
-          echo "sidestore-${{ steps.v.outputs.version }}.tar.gz"
+          tar -czf "sidestore-${{ steps.v.outputs.label }}.tar.gz" sidestore install.sh README.md
+          echo "sidestore-${{ steps.v.outputs.label }}.tar.gz"
 
       - name: The notes
         env:
-          VERSION: ${{ steps.v.outputs.version }}
+          VERSION: ${{ steps.v.outputs.label }}
           CHANNEL: ${{ steps.v.outputs.channel }}
           BRANCH: ${{ steps.v.outputs.branch }}
         run: |
@@ -114,12 +122,12 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.v.outputs.version }}
+          LABEL: ${{ steps.v.outputs.label }}
           CHANNEL: ${{ steps.v.outputs.channel }}
         run: |
-          TAG="v$VERSION"
-          FILE="sidestore-$VERSION.tar.gz"
-          TITLE="sidestore $VERSION ($CHANNEL)"
+          TAG="v$LABEL"
+          FILE="sidestore-$LABEL.tar.gz"
+          TITLE="sidestore $LABEL"
           if [ "$CHANNEL" = "beta" ]; then
             FLAG="--prerelease"
           else

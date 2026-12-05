@@ -8,7 +8,7 @@ import threading
 import time
 import traceback
 
-from . import BRANCH, VERSION, ashell, enterprise, held, install, state, store, switch
+from . import BRANCH, VERSION, ashell, enterprise, held, install, state, store, switch, update
 from .apple import anisette, gsa, portal as portal_mod
 from .device import jit, services, session as session_mod
 from .install import Installed
@@ -125,7 +125,7 @@ class App:
             entries.append(d)
         with self.lock:
             i = self.i
-            return {"version": VERSION, "channel": BRANCH, "app_name": ashell.app_name(), "boot": boot_id(), "setup": dict(i["setup"]),
+            return {"version": update.version_label(VERSION, BRANCH), "channel": BRANCH, "app_name": ashell.app_name(), "boot": boot_id(), "setup": dict(i["setup"]),
                     "task": i["task"],
                     "question": i["question"], "pairing_code": i["pairing_code"],
                     "pairing_waiting": i["pairing_waiting"], "settings": state.settings(), "installed": entries,
@@ -1612,7 +1612,7 @@ class App:
         from . import update
         version = update.download_and_replace(self.step, branch)
         if version is None:
-            return "sidestore %s is the newest build." % VERSION
+            return "sidestore %s is the newest build." % update.version_label(VERSION, BRANCH)
         with self.lock:
             self.i["updated"] = version
 
