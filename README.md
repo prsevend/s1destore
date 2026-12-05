@@ -1,13 +1,10 @@
-# sidestore
+# sidestorewasm
 
-**An app store for iPhone and iPad that runs inside a-Shell.** It pairs with
-the device it runs on, signs apps with your own free Apple ID and installs
-them, all on the device itself — no computer, no AltServer, no account of
-ours. Python 3, running in [a-Shell](https://apps.apple.com/app/id1473805438)
+BariStore 1.40 — its a-Shell build — with its own name replaced by
+`sidestore`: an app store for iPhone and iPad that pairs with the device it
+runs on, signs apps with your own free Apple ID and installs them, all on the
+device itself. Python 3, running in [a-Shell](https://apps.apple.com/app/id1473805438)
 (or a-Shell mini), with its page in a-Shell's own web view.
-
-This is the **beta** channel: version 1.40, the newest builds as they come.
-The **public** channel (the `main` branch) stays on the stable release.
 
 ## Install it
 
