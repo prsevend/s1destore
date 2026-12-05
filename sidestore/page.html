@@ -308,6 +308,12 @@ nav.tabs.dragging .lens::before { transform: scale(1.06); background-color: colo
 .appcard-actions .refresh-pill.error { background: var(--bad); }
 .appcard-actions .refresh-pill:disabled { opacity: 1; }
 @keyframes pill-fill { from { width: 0; } to { width: 100%; } }
+/* My Apps' App IDs control: below the app cards, in SideStore's dark purple. */
+.appids-toggle { margin-top: 14px; color: #fff; border: 0;
+  background: linear-gradient(135deg, #2D1859, #1C0D36); box-shadow: 0 8px 24px rgba(45,24,89,.24); }
+.appids-toggle .muted { color: rgba(255,255,255,.7); }
+.appids-toggle .switch span { background: rgba(255,255,255,.26); }
+.appids-toggle .switch.accent input:checked + span { background: #C56BFF; }
 /* My Apps' "+" (Add IPA), as SideStore's: a bare plus at the end of the nav bar. */
 header.top .plus { position: relative; z-index: 1; flex: none; width: 30px; height: 30px; padding: 0 0 2px;
   display: grid; place-items: center; font-size: 27px; font-weight: 300; line-height: 1;
@@ -1375,10 +1381,10 @@ function myAppsView() {
     ${header("My Apps", `<button class="pill quiet" onclick="openSheet({kind:'updates'})">Updates${n ? `<span class="badge">${n}</span>` : ""}</button>
       ${list.length ? `<button class="pill" onclick="act('refresh_all')">Refresh all</button>` : ""}
       <button class="plus" onclick="pickIpa()" aria-label="Add IPA" title="Add IPA">+</button>`, true, true)}
-    ${S.setup.signed_in ? `<div class="card">${toggleRow("show_app_ids", "Show App IDs", "Show your App IDs below your apps.", !!S.settings?.show_app_ids)}</div>` : ""}
     ${all || `<div class="card"><div class="empty">Apps you install from sidestore appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div></div>`}
     ${freeTeam() ? `<div class="small muted" style="text-align:center;margin-bottom:6px">A free Apple ID can have 3 of these apps at a time. sidestore itself runs in ${APP} and does not count.</div>` : ""}
     ${found.length ? `<div class="small muted" style="text-align:center;margin-bottom:6px">Apps tagged On this device are in the device's app list, not signed by sidestore: install one from sidestore to renew it.</div>` : ""}
+    ${S.setup.signed_in ? `<div class="card appids-toggle">${toggleRow("show_app_ids", "Show App IDs", "Show your App IDs below your apps.", !!S.settings?.show_app_ids)}</div>` : ""}
     ${appIdsHtml()}
   </div>`;
 }
