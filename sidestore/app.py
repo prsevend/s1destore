@@ -199,7 +199,10 @@ class App:
                                       "retry": None, "next": None,
                                       "action": retry.get("action", "") if isinstance(retry, dict) else "",
                                       "bundle_id": retry.get("bundle_id", "") if isinstance(retry, dict) else "",
-                                      "name": retry.get("name", "") if isinstance(retry, dict) else ""}
+                                      "name": retry.get("name", "") if isinstance(retry, dict) else "",
+                                      # A quiet task (one app's refresh) shows itself in that app's pill,
+                                      # not in a sheet over the page.
+                                      "quiet": bool(retry.get("quiet")) if isinstance(retry, dict) else False}
                 mark_task(title, retry)
                 log("task: start %s" % title)
                 try:

@@ -24,15 +24,20 @@ from .log import line as log
 # Open-source, widely used AltSources: preloaded on first run, and offered
 # again under Sources › Suggested once removed.
 DEFAULT_SOURCES = [
-    ("https://community-apps.sidestore.io/sidecommunity.json", "SideStore Community"),
     ("https://stikdebug.xyz/index.json", "StikDebug"),
     ("https://alt.getutm.app", "UTM"),
     ("https://provenance-emu.com/apps.json", "Provenance"),
-    ("https://raw.githubusercontent.com/Aidoku/Aidoku/altstore/apps.json", "Aidoku"),
     ("https://xitrix.github.io/iTorrent/AltStore.json", "iTorrent"),
-    ("https://raw.githubusercontent.com/chachillie/Flycast-iOS/main/flycast-ios.json", "Flycast"),
     # Husk, AetherPS4, Utsuro, Henge… (the source Leviidev's README names).
     ("https://raw.githubusercontent.com/Leviidev/Husk/main/altsource.json", "Leviidev"),
+]
+
+# Default sources that were taken out again (the owner asked for them to go):
+# a store that still has one of these drops it the next time it starts.
+REMOVED_SOURCES = [
+    "https://community-apps.sidestore.io/sidecommunity.json",
+    "https://raw.githubusercontent.com/Aidoku/Aidoku/altstore/apps.json",
+    "https://raw.githubusercontent.com/chachillie/Flycast-iOS/main/flycast-ios.json",
 ]
 
 
@@ -53,10 +58,17 @@ def sources():
         return [_source(u, n) for u, n in DEFAULT_SOURCES]
     seen = state.read_text("defaults-seen").splitlines()
     new = [(u, n) for u, n in DEFAULT_SOURCES if u not in seen]
-    if new:
-        for u, n in new:
-            if not any(s["url"] == u for s in listed):
-                listed.append(_source(u, n))
+    changed = False
+    for u, n in new:
+        if not any(s["url"] == u for s in listed):
+            listed.append(_source(u, n))
+            changed = True
+    # Sources that were taken out again go away, the ones the owner added stay.
+    kept = [s for s in listed if s["url"] not in REMOVED_SOURCES]
+    if len(kept) != len(listed):
+        listed = kept
+        changed = True
+    if changed:
         save_sources(listed)
     return listed
 
