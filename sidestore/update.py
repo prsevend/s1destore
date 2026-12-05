@@ -85,6 +85,11 @@ def version_label(version, branch=None):
     return version if name in version else "%s-%s" % (version, name)
 
 
+def short_hash(commit):
+    """A hash for showing: its first six characters."""
+    return (commit or "").strip()[:6]
+
+
 def published(branch=None):
     """The version the branch holds now."""
     branch = channel(branch)
