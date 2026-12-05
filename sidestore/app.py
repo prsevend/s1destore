@@ -12,7 +12,7 @@ from . import BRANCH, VERSION, ashell, enterprise, held, install, state, store, 
 from .apple import anisette, gsa, portal as portal_mod
 from .device import jit, services, session as session_mod
 from .install import Installed
-from .log import line as log
+from .log import log
 from .log import recent as recent_log
 from .pairing import flow
 from .sign import bundle, p12
@@ -186,7 +186,7 @@ class App:
         message ends the task, its error too (with why when iOS stopped
         a-Shell meanwhile)."""
         if not self.busy_lock.acquire(blocking=False):
-            log("task: %s refused: another task is running" % title)
+            log.error("task: %s refused: another task is running" % title)
             return False
 
         def run():
@@ -197,7 +197,12 @@ class App:
                     # "action": what the page asked for (its Picture in Picture follows pair and lc_install_local).
                     self.i["task"] = {"title": title, "step": "", "progress": None, "error": "", "done": False,
                                       "retry": None, "next": None,
-                                      "action": retry.get("action", "") if isinstance(retry, dict) else ""}
+                                      "action": retry.get("action", "") if isinstance(retry, dict) else "",
+                                      "bundle_id": retry.get("bundle_id", "") if isinstance(retry, dict) else "",
+                                      "name": retry.get("name", "") if isinstance(retry, dict) else "",
+                                      # A quiet task (one app's refresh) shows itself in that app's pill,
+                                      # not in a sheet over the page.
+                                      "quiet": bool(retry.get("quiet")) if isinstance(retry, dict) else False}
                 mark_task(title, retry)
                 log("task: start %s" % title)
                 try:
@@ -207,7 +212,7 @@ class App:
                         services.ServiceError, RuntimeError, ValueError, OSError, TimeoutError) as e:
                     result, error = None, str(e) or type(e).__name__
                 except Exception as e:
-                    log("task: %s crashed:\n%s" % (title, traceback.format_exc()))
+                    log.error("task: %s crashed:\n%s" % (title, traceback.format_exc()))
                     result, error = None, "sidestore failed: %s: %s" % (type(e).__name__, e)
                 mark_task(None, None)
                 # Before the next task can start: IPAs this one left unneeded.
@@ -218,7 +223,7 @@ class App:
                     t = self._task()
                     t["done"], t["progress"] = True, None
                     if error is None:
-                        log("task: done %s: %s" % (title, result))
+                        log.ok("task: done %s: %s" % (title, result))
                         t["step"] = result
                         # An install that finished: the window it ran in may
                         # have gone (a-Shell stopped, or the user left it).
@@ -228,7 +233,7 @@ class App:
                         if isinstance(retry, dict) and retry.get("action") in ("install", "install_local"):
                             ashell.reopen_store()
                     else:
-                        log("task: failed %s: %s" % (title, error))
+                        log.error("task: failed %s: %s" % (title, error))
                         if hold:
                             error = "%s\n\niOS stopped a-Shell for %d s meanwhile. %s" % (error, hold.secs, held.WHY)
                         t["error"], t["retry"] = error, retry
@@ -342,7 +347,7 @@ class App:
             self.device()
             return "Paired with %s." % record.peer.name
         except Exception as e:
-            log("pair: paired, but the first connection failed: %s" % e)
+            log.error("pair: paired, but the first connection failed: %s" % e)
             return "Paired with %s. Not connected yet: check LocalDevVPN." % record.peer.name
 
     # --- Apple ----------------------------------------------------------------------------------
@@ -357,7 +362,7 @@ class App:
             except Exception as e:
                 # A network failure must not sign anyone out: the page keeps
                 # the account and says what failed.
-                log("apple: saved session unusable: %s" % e)
+                log.error("apple: saved session unusable: %s" % e)
                 raise TaskError("Apple did not accept the saved sign-in (%s). Try again, or sign in again in "
                                 "Options." % e)
 
@@ -419,7 +424,7 @@ class App:
         try:
             catalog, listed = store.refresh()
         except Exception as e:
-            log("store: the refresh failed: %s" % e)
+            log.error("store: the refresh failed: %s" % e)
             with self.lock:
                 self.i["refreshing"] = False
             return
@@ -614,7 +619,7 @@ class App:
         job = self.job()
         started = time.monotonic()
         ipa_path = store.download(v, self.downloading())
-        log("install: downloaded in %.1f s" % (time.monotonic() - started))
+        log.ok("install: downloaded in %.1f s" % (time.monotonic() - started))
         e = Installed(original_id=entry["bundle_id"], name=entry["name"], version=v["version"], source_url=v["url"],
                       ipa_path=ipa_path, icon_url=entry["icon"], store_key=entry["key"], origin=v["source_url"],
                       channel=v["channel"])
@@ -668,7 +673,7 @@ class App:
             self.progress("%s %d%%" % ("Uploading" if stage == "Uploading" else "Installing", pct), pct)
 
         install.install_signed(job.session, prepared.path, entry, status)
-        log("install: uploaded and installed %d MB in %.1f s" % (prepared.size // 1000000,
+        log.ok("install: uploaded and installed %d MB in %.1f s" % (prepared.size // 1000000,
                                                                  time.monotonic() - started))
         record = flow.load_record()
         if record and install.reads_pairing_file(entry.kind):
@@ -676,7 +681,7 @@ class App:
             try:
                 install.place_pairing_file(job.session, prepared.main_id, entry.kind, record)
             except Exception as e:
-                log("install: pairing file not placed: %s" % e)
+                log.error("install: pairing file not placed: %s" % e)
         with self.lock:
             self.i["app_ids"] = None
         # A new app and no other: the user has not trusted the Apple ID yet (one that replaced another
@@ -715,7 +720,7 @@ class App:
         self.step("Giving %s the certificate" % lc.name)
         if self.give_certificate(cert):
             return " %s opened and stored the certificate for its JIT-less mode." % lc.name
-        log("livecontainer: the certificate was not sent")
+        log.error("livecontainer: the certificate was not sent")
         offer()
         return " %s needs the new certificate for its JIT-less mode: tap the button below." % lc.name
 
@@ -753,7 +758,7 @@ class App:
         saved = install.installed()
         for e, r in zip(entries, results):
             if r[0] == "ok":
-                log("refresh: %s: new profiles installed, nothing re-signed" % e.name)
+                log.ok("refresh: %s: new profiles installed, nothing re-signed" % e.name)
                 for s in saved:
                     if s.bundle_id == e.bundle_id:
                         s.expires, s.cert_serial = r[1], r[2]
@@ -762,7 +767,7 @@ class App:
                 log("refresh: %s: quick refresh not possible (%s); signing again" % (e.name, r[1]))
                 slow.append(e)
         install.save_installed(saved)
-        log("refresh: %d app(s) by new profiles in %.1f s" % (len(refreshed), time.monotonic() - started))
+        log.ok("refresh: %d app(s) by new profiles in %.1f s" % (len(refreshed), time.monotonic() - started))
         failed = []
         for n, e in enumerate(slow):
             if len(slow) > 1:
@@ -772,7 +777,7 @@ class App:
                 self.resign(job, e)
                 refreshed.append(e.bundle_id)
             except Exception as err:
-                log("refresh: %s: %s" % (e.name, err))
+                log.error("refresh: %s: %s" % (e.name, err))
                 failed.append("%s: %s" % (e.name, err))
         lc = self.finish(job)
         until = min((x.expires for x in install.installed() if x.bundle_id in refreshed and x.expires > 0),
@@ -810,7 +815,7 @@ class App:
             try:
                 self.resign(job, e)
             except Exception as err:
-                log("refresh: %s: %s" % (e.name, err))
+                log.error("refresh: %s: %s" % (e.name, err))
                 failed.append("%s: %s" % (e.name, err))
         until = time.strftime("%d %b %Y", time.localtime(job.enterprise.json()["expires"] or time.time()))
         text = "All apps are signed until %s." % until
@@ -917,7 +922,7 @@ class App:
             try:
                 self.update_one(job, u["bundle_id"])
             except Exception as err:
-                log("update: %s: %s" % (u["name"], err))
+                log.error("update: %s: %s" % (u["name"], err))
                 failed.append("%s: %s" % (u["name"], err))
         lc = self.finish(job)
         if failed:
@@ -1016,7 +1021,7 @@ class App:
             e.increased_memory = True
             e.options.increased_memory = True
         install.save_installed(entries)
-        log("apps: %s edited (%s)" % (e.name, e.bundle_id))
+        log.ok("apps: %s edited (%s)" % (e.name, e.bundle_id))
         return os.path.isfile(e.ipa_path)
 
     def aliases(self):
@@ -1097,7 +1102,7 @@ class App:
             if install.takes_certificate(e.kind) and e.cert_serial == cert.serial:
                 e.lc_cert = cert.serial
         install.save_installed(entries)
-        log("livecontainer: given certificate %s" % cert.serial)
+        log.ok("livecontainer: given certificate %s" % cert.serial)
         return True
 
     def open_livecontainer(self, url):
@@ -1188,7 +1193,7 @@ class App:
                                     if sent == 0 else "LiveContainer stopped receiving the app. Try again.")
         finally:
             share.close()
-        log("livecontainer: %s sent (%d MB)" % (info.name, share.size // 1000000))
+        log.ok("livecontainer: %s sent (%d MB)" % (info.name, share.size // 1000000))
         return "LiveContainer received %s and installs it now." % info.name
 
     def lc_certificate(self):
@@ -1204,7 +1209,7 @@ class App:
     # --- Apple ID: App IDs, certificates ---------------------------------------------------------
 
     def check_self_update(self):
-        """Whether the branch sidestore updates from holds a newer build (My
+        """Whether the channel sidestore updates from holds a newer build (My
         Apps › Updates shows sidestore then)."""
         from . import update
         newer = update.newer_available()
@@ -1225,7 +1230,7 @@ class App:
             apps = [(d["bundle_id"], d["name"]) for d in on_device if d["name"]]
             self.device_apps_seen(on_device)
         except Exception as e:
-            log("apps: the device's apps are unknown (%s)" % e)
+            log.error("apps: the device's apps are unknown (%s)" % e)
         with self.lock:
             self.i["app_ids"] = {"list": label_app_ids(ids, apps, install.installed()),
                                  "left": max(portal_mod.FREE_APP_IDS - len(ids), 0), "max": portal_mod.FREE_APP_IDS,
@@ -1247,7 +1252,7 @@ class App:
                 os.remove(state.path("certificate.json"))
         except (OSError, ValueError):
             pass
-        log("certificates: revoked %s" % serial)
+        log.ok("certificates: revoked %s" % serial)
         return "Revoked. Apps signed with it stop opening until they are installed again."
 
     def signing_cert(self):
@@ -1275,7 +1280,7 @@ class App:
                 "serial": cert.serial, "name": der.name_value(info.subject, "2.5.4.3") or "",
                 "expires": info.not_after or 0, "team": self.i["setup"].get("team") or ""}))
         except (ValueError, IndexError, OSError) as e:
-            log("certificate: what it is cannot be kept (%s)" % e)
+            log.error("certificate: what it is cannot be kept (%s)" % e)
 
     def certificate_info(self):
         """The developer certificate in use, from what is stored here: the
@@ -1347,7 +1352,7 @@ class App:
         apple = self.apple()
         self.step("Checking the certificate with Apple")
         serial = portal_mod.Portal(apple[0], apple[1]).adopt(self.team().id, cert, key)
-        log("certificates: imported %s; sidestore signs with it now" % serial)
+        log.ok("certificates: imported %s; sidestore signs with it now" % serial)
         return ("sidestore signs with this certificate now, as the device it came from does, so neither revokes the "
                 "other's. Apps installed here with another certificate are signed again at their next refresh.")
 
@@ -1541,7 +1546,7 @@ class App:
         finally:
             self.busy_lock.release()
         origin, what, when = switch.summary(payload, files)
-        log("switch: took over %d files from %s %s%s: %s" % (len(files), origin, payload.get("version") or "",
+        log.ok("switch: took over %d files from %s %s%s: %s" % (len(files), origin, payload.get("version") or "",
                                                               when, what))
         deleted = False
         if path:
@@ -1566,7 +1571,7 @@ class App:
             pass
         stored = stored_ipas()
         freed += remove_ipas(lambda p: p not in stored, self.busy())
-        log("cache: cleared %d MB" % (freed // 1000000))
+        log.ok("cache: cleared %d MB" % (freed // 1000000))
         return "Freed %d MB." % ((freed + 500000) // 1000000)
 
     def clear_ipas(self):
@@ -1576,7 +1581,7 @@ class App:
         store app again, and an added one must be added again."""
         stored = stored_ipas()
         freed = remove_ipas(lambda p: p in stored, self.busy())
-        log("cache: stored IPAs cleared, %d MB" % (freed // 1000000))
+        log.ok("cache: stored IPAs cleared, %d MB" % (freed // 1000000))
         return "Freed %d MB." % ((freed + 500000) // 1000000)
 
     def cache_sizes(self):
@@ -1613,7 +1618,7 @@ class App:
 
         def restart():
             time.sleep(1.5)     # time for the page to see the task's end
-            log("update: %s is installed; starting it" % version)
+            log.ok("update: %s is installed; starting it" % version)
             if self.on_updated:
                 self.on_updated()
 
@@ -1640,7 +1645,7 @@ def replacing(entry, reuse):
                  and i.original_id == entry.original_id), None)
     if copy is None:
         return reuse
-    log("install: %s goes over %s (%s)" % (entry.name, copy.name, copy.bundle_id))
+    log.ok("install: %s goes over %s (%s)" % (entry.name, copy.name, copy.bundle_id))
     entry.bundle_id, entry.ids = copy.bundle_id, dict(copy.ids)
     return install.Reuse()
 
@@ -1737,7 +1742,7 @@ def stopped_task():
     title = saved.get("title") if isinstance(saved, dict) else None
     if not isinstance(title, str):
         return None
-    log("task: %s did not finish: sidestore stopped during it" % title)
+    log.error("task: %s did not finish: sidestore stopped during it" % title)
     return {"title": title, "step": "", "progress": None, "done": True, "next": None,
             "error": "sidestore stopped before this was done. %s" % held.WHY,
             "retry": saved.get("retry")}
@@ -1774,7 +1779,7 @@ def prune_files():
             except OSError:
                 pass
     if freed:
-        log("cache: %d MB of IPAs no app needs removed" % (freed // 1000000))
+        log.ok("cache: %d MB of IPAs no app needs removed" % (freed // 1000000))
 
 
 def stored_ipas():

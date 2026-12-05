@@ -6,7 +6,7 @@ them, all on the device itself — no computer, no AltServer, no account of
 ours. Python 3, running in [a-Shell](https://apps.apple.com/app/id1473805438)
 (or a-Shell mini), with its page in a-Shell's own web view.
 
-This is the **public** channel: the stable release (version 1.3.9-public.1). The
+This is the **public** channel: the stable release (version 1.4.0-public). The
 **beta** channel (the `beta` branch) holds the newest builds.
 
 ## Install it
@@ -19,7 +19,7 @@ curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install
 
 It downloads the branch, puts the store in `Documents/.sidestore/app` and the
 `sidestore` command in `Documents/bin` (a-Shell looks for commands there),
-and prints `sidestore 1.3.9-public.1`. Then type `sidestore` and press Return. The
+and prints `sidestore 1.4.0-public`. Then type `sidestore` and press Return. The
 store opens its page in a-Shell's web view; the terminal stays behind it and
 `quit` in the terminal closes the store.
 
@@ -68,7 +68,7 @@ Typed in the store's own window: `quit` closes it, `log` prints its log.
 
 Every push to `beta` or `main` runs the checks and publishes a release named
 after the version in `sidestore/__init__.py`: `v1.40-beta.2` on beta,
-`v1.3.9-public.1` on main. The beta release is a pre-release, the public one
+`v1.4.0-public` on main. The beta release is a pre-release, the public one
 is the latest. Each release holds the sources as a tarball and the notes of
 what changed since the last release of that channel; a push that does not
 change the version refreshes the release instead of making a new one.

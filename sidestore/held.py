@@ -8,7 +8,7 @@ task cut short needs no notice)."""
 import threading
 import time
 
-from .log import line as log
+from .log import log
 
 WHY = "Keep a-Shell open until sidestore is done."
 
@@ -50,7 +50,7 @@ def _tick():
             count += 1
             with _lock:
                 _last = Hold(count, int(gap + 0.5), now)
-            log("held: iOS stopped a-Shell for %d s" % int(gap + 0.5))
+            log.error("held: iOS stopped a-Shell for %d s" % int(gap + 0.5))
 
 
 def last():

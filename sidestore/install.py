@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from . import der, icons, state
 from .apple import portal as portal_mod
 from .device import services
-from .log import line as log
+from .log import log
 from .sign import bundle, codesign, p12
 
 # What an app does with sidestore's files (`kind_for`), from its IPA, never
@@ -343,7 +343,7 @@ def fit_app_ids(ctx, apps, main, ids, sh, status):
         if pick not in labels:
             raise InstallError("Cancelled")
         chosen = free.pop(labels.index(pick))
-        log("install: reusing App ID %s for %s" % (chosen.identifier, main.name))
+        log.info("install: reusing App ID %s for %s" % (chosen.identifier, main.name))
         ids.clear()
         ids.update(identifiers(apps, main, chosen.identifier))
     if wants_extensions or missing() > left:
@@ -354,7 +354,7 @@ def fit_app_ids(ctx, apps, main, ids, sh, status):
             at = next((i for i, a in enumerate(free) if a.identifier.startswith(main_new + ".")), None)
             if at is not None:
                 pick = free.pop(at)
-                log("install: reusing App ID %s for %s" % (pick.identifier, b.name))
+                log.info("install: reusing App ID %s for %s" % (pick.identifier, b.name))
                 ids[b.dir] = pick.identifier
     if missing() > left:
         raise out_of_ids()
@@ -457,7 +457,7 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
     ipa = bundle.Ipa(ipa_path, reading)
     log("install: read in %.1f s" % (time.monotonic() - started))
     if opts.remove_extensions:
-        log("install: removed %d extension files" % ipa.drop_extensions())
+        log.ok("install: removed %d extension files" % ipa.drop_extensions())
     if opts.copy:
         bundle.livecontainer_copy(ipa, opts.copy, team)
     main = ipa.main_app()
@@ -505,7 +505,7 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
                     raise InstallError("Apple refused the App ID %s (%s). An App ID belongs to one developer "
                                        "everywhere: choose another." % (new_id, e))
                 raise
-            log("install: new App ID %s for %s" % (found.identifier, b.name))
+            log.ok("install: new App ID %s for %s" % (found.identifier, b.name))
             sh.app_ids.append(found)
         app_ids[b.dir] = found
     if ids[main.dir] not in sh.on_device:
@@ -521,7 +521,7 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
             try:
                 portal.add_increased_memory(team, app_id)
             except portal_mod.PortalError as e:
-                log("install: increased memory refused: %s" % e)
+                log.error("install: increased memory refused: %s" % e)
         return grouped, portal.profile(team, app_id)
 
     with ThreadPoolExecutor(min(len(apps), 8)) as pool:
@@ -557,10 +557,10 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
     kind = "" if opts.copy else kind_for(main.id, has_sidestore_framework(ipa))
     packing = bundle.sign(ipa, plan, signed_path(),
                           lambda n, t: progress("Signing %d of %d" % (n, t), n * 100 // max(t, 1)))
-    log("install: signed in %.1f s" % (time.monotonic() - started))
+    log.ok("install: signed in %.1f s" % (time.monotonic() - started))
     status("Packing the app")
     size = ipa.write(packing)
-    log("install: signed and packed in %.1f s" % (time.monotonic() - started))
+    log.ok("install: signed and packed in %.1f s" % (time.monotonic() - started))
     return Prepared(signed_path(), size, ids[main.dir], expires or 0, main.version, ids, increased_memory, kind,
                     cert.serial)
 
@@ -579,13 +579,13 @@ def alt_certificate(bundles, main, cert, udid, info_edits):
     if target is None:
         return []
     if not cert.machine_id or not cert.serial:
-        log("install: the portal did not list the certificate's serial or machine id; no ALTCertificate.p12")
+        log.error("install: the portal did not list the certificate's serial or machine id; no ALTCertificate.p12")
         return []
     data = p12.pkcs12(cert.der, cert.key, cert.machine_id, "sidestore")
     info_edits.setdefault(target.dir, {})["ALTCertificateID"] = cert.serial
     if main.id.startswith("com.rileytestut.AltStore"):
         info_edits.setdefault(main.dir, {})["ALTDeviceID"] = udid
-    log("install: ALTCertificate.p12 for %s (certificate %s)" % (target.name, cert.serial))
+    log.ok("install: ALTCertificate.p12 for %s (certificate %s)" % (target.name, cert.serial))
     return [(target.dir + "/ALTCertificate.p12", data)]
 
 
@@ -745,7 +745,7 @@ def place_pairing_file(session, installed_id, kind, record):
             afc.write_file(prefs, _Bytes(xml), len(xml))
     finally:
         afc.close()
-    log("install: pairing file written into %s" % installed_id)
+    log.ok("install: pairing file written into %s" % installed_id)
     return True
 
 

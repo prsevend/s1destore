@@ -18,7 +18,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import icons, install, state, store, switch
-from .log import line as log
+from .log import log
 from .sign import bundle
 
 HEAD_WAIT = 15      # a request's head must come this soon (browsers open connections ahead of need)
@@ -37,7 +37,7 @@ class Server(ThreadingHTTPServer):
         e = sys.exc_info()[1]
         if not isinstance(e, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, socket.timeout,
                               TimeoutError)):
-            log("web: %s" % e)
+            log.error("web: %s" % e)
 
 
 class Share:
@@ -239,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
         except bundle.BundleError as e:
             os.remove(path)
             return {"ok": False, "message": str(e)}
-        log("upload: %s %s (%d MB in %.1f s)" % (info.id, info.version, n // 1000000, time.monotonic() - started))
+        log.ok("upload: %s %s (%d MB in %.1f s)" % (info.id, info.version, n // 1000000, time.monotonic() - started))
         return {"ok": True, "path": path, "name": info.name, "bundle_id": info.id, "version": info.version,
                 "size": n, "icon_url": icons.ipa_icon_url(path),
                 "info": {"extensions": info.extensions, "removable": info.removable}}
@@ -319,7 +319,7 @@ class Web:
                 misses = 0
                 continue
             misses += 1
-            log("web: the page's address did not answer (%d)" % misses)
+            log.error("web: the page's address did not answer (%d)" % misses)
             if misses >= 2:
                 log("web: making the page's listener again")
                 try:
@@ -367,10 +367,10 @@ def switch_in(app, r):
     try:
         done = app.switch_in(_s(r, "text"), _s(r, "password"), _s(r, "path"))
     except TaskError as e:
-        log("switch: %s" % e)
+        log.error("switch: %s" % e)
         return {"ok": False, "message": str(e)}
     except Exception as e:
-        log("switch: failed: %r" % e)
+        log.error("switch: failed: %r" % e)
         return {"ok": False, "message": "The switch failed: %s" % (str(e) or type(e).__name__)}
     done["ok"] = True
     return done
@@ -563,6 +563,8 @@ def action(app, r, web):
             return ok("saved")
         if name == "log":
             return ok(doctor.report(app, False))
+        if name == "errorlog":
+            return {"ok": True, "lines": log.tail(300)}
         if name == "checks":
             return ok(doctor.report(app, True))
         if name == "reset":
@@ -579,5 +581,5 @@ def action(app, r, web):
         return {"ok": False, "message": "unknown action %s" % name}
     except Exception as e:
         if not isinstance(e, (TaskError, ValueError, RuntimeError, OSError)):
-            log("page: %s failed: %r" % (name, e))
+            log.error("page: %s failed: %r" % (name, e))
         return {"ok": False, "message": str(e) or type(e).__name__}

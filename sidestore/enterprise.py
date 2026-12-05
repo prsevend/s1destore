@@ -12,7 +12,7 @@ import os
 import time
 
 from . import crypto, der, icons, state
-from .log import line as log
+from .log import log
 from .sign import bundle, codesign, p12
 
 DIR = "enterprise"
@@ -101,7 +101,7 @@ def save(p12_data, password, profile, udid):
     state.write_private(_path("cert.der"), cert)
     state.write_private(_path("key.der"), crypto.rsa_to_der(key))
     state.write_private(_path("profile.mobileprovision"), profile)
-    log("enterprise: %s (team %s, App ID %s) in use" % (ent.name, ent.team, ent.app_id))
+    log.ok("enterprise: %s (team %s, App ID %s) in use" % (ent.name, ent.team, ent.app_id))
     return ent
 
 
@@ -175,7 +175,7 @@ def prepare_and_sign(ent, ipa_path, opts, previous, status, progress):
     try:
         chain = install.chain_for(ent.info)
     except install.InstallError:
-        log("enterprise: the certificate's issuer is no Apple CA sidestore knows; signing without a chain")
+        log.error("enterprise: the certificate's issuer is no Apple CA sidestore knows; signing without a chain")
         chain = []
     plan = bundle.Plan(codesign.Identity(ent.cert_der, chain, ent.key, ent.team, ent.name), plan_bundles, {}, [])
     status("Signing")
@@ -185,7 +185,7 @@ def prepare_and_sign(ent, ipa_path, opts, previous, status, progress):
                           lambda n, t: progress("Signing %d of %d" % (n, t), n * 100 // max(t, 1)))
     status("Packing the app")
     size = ipa.write(packing)
-    log("install: signed with the enterprise certificate and packed in %.1f s" % (time.monotonic() - started))
+    log.ok("install: signed with the enterprise certificate and packed in %.1f s" % (time.monotonic() - started))
     memory = ent.entitlements.get(install.INCREASED_MEMORY) is True
     return install.Prepared(install.signed_path(), size, ids[main.dir], ent.json()["expires"], main.version, ids,
                             memory, kind, ent.serial)

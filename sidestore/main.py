@@ -7,7 +7,8 @@
     sidestore updated         show the store's page again (the installer
                               runs it when it has finished)
     sidestore log             print the log
-    sidestore -v              show the version, channel and build hash
+    sidestore --log           print the log with its tags
+    sidestore -v              show the version and build hash
     sidestore --uninstall     remove sidestore and everything it keeps
 
 The store runs in the a-Shell window it was started in and shows its page
@@ -30,7 +31,7 @@ import threading
 import time
 
 from . import BRANCH, VERSION, ashell, held, state
-from .log import line as log
+from .log import log
 
 UPDATED = 75        # main()'s answer when the store is to start again into a new build
 
@@ -44,6 +45,7 @@ sidestore update --check
                     only say what is out there
 sidestore updated   show the store's page again
 sidestore log       print the log
+sidestore --log     print the log with its tags
 sidestore -v        show the version, channel and build hash
 sidestore --uninstall
                     remove sidestore, its settings and its command"""
@@ -134,7 +136,7 @@ def local_network_first():
     say(style(BOLD, "Then press Return."))
     read_line()
     if _ask_local_network(wifi):
-        log("pair: Local Network allowed")
+        log.ok("pair: Local Network allowed")
     else:
         say(style(RED, "✗ Still off: pairing cannot work."))
     say()
@@ -148,7 +150,7 @@ def _ask_local_network(addr):
         s.sendto(question, (addr, mdns.PORT))
         return True
     except OSError as e:
-        log("pair: no Local Network access yet (%s)" % e)
+        log.error("pair: no Local Network access yet (%s)" % e)
         return False
     finally:
         s.close()
@@ -239,10 +241,30 @@ def build_hash():
     return update.current_hash()
 
 
+def print_log(count=400):
+    """The log, as the terminal shows it: a timestamp, and the tag in
+    colour. Only the tag is coloured; the rest of the line is plain."""
+    entries = log.tail(count)
+    if not entries:
+        say("Nothing has been logged yet.")
+        return
+    for entry in entries:
+        stamp, tag, text = log.split(entry)
+        parts = []
+        if stamp:
+            parts.append(style(DIM, stamp))
+        if tag:
+            colour = log.COLORS.get(tag)
+            parts.append(style(colour, "[%s]" % tag) if colour else "[%s]" % tag)
+        if text:
+            parts.append(text)
+        say(" ".join(parts))
+
+
 def version_line():
     """The version and commit hash, as `sidestore -v` shows them.
 
-    The version carries its channel and build: 1.3.9-public.1.
+    The version carries its channel and build: 1.40-beta.1.
     """
     from . import update
     commit = build_hash()
@@ -262,6 +284,9 @@ def main(argv, restarted=False, kept=None):
     if command == "log":
         from . import app, doctor
         say(doctor.report(app.App(), False))
+        return 0
+    if command in ("--log", "-log"):
+        print_log()
         return 0
     if command not in (None, "refresh", "update", "updated", "openjit") or (command == "openjit" and len(argv) < 2):
         say(USAGE)
@@ -403,7 +428,7 @@ def uninstall():
         try:
             os.remove(command)
         except OSError as e:
-            log("uninstall: %s not removed: %s" % (command, e))
+            log.error("uninstall: %s not removed: %s" % (command, e))
     say(style(GREEN, "✓") + " " + style(BOLD, "sidestore was uninstalled."))
     say("Its settings, pairing and app list were removed with it.")
     say("The apps you installed stay on the device; your exported files stay in ~/Documents/sidestore.")
@@ -630,6 +655,8 @@ def serve(saved, restarted, kept):
             if word in ("log", "sidestore log"):
                 from . import doctor
                 say(doctor.report(store, False))
+            elif word in ("--log", "-log", "sidestore --log"):
+                print_log()
             else:
                 lines("sidestore runs here: quit closes it, log prints its log.")
     except KeyboardInterrupt:

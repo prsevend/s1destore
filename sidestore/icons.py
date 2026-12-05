@@ -20,7 +20,7 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 
 from . import png, state
-from .log import line as log
+from .log import log
 
 try:
     from PIL import Image
@@ -342,11 +342,11 @@ def prefetch(urls, size):
         try:
             get(client, url, size)
         except ValueError as e:
-            log("icons: %s: %s" % (url, e))
+            log.error("icons: %s: %s" % (url, e))
 
     with ThreadPoolExecutor(2) as pool:
         list(pool.map(one, missing))
-    log("icons: %d at %d px made in %.1f s" % (len(missing), size, time.monotonic() - started))
+    log.ok("icons: %d at %d px made in %.1f s" % (len(missing), size, time.monotonic() - started))
 
 
 def prune(keep):
@@ -385,4 +385,4 @@ def prune(keep):
         except OSError:
             pass
     if freed:
-        log("icons: %d KB of pictures no longer shown removed" % (freed // 1000))
+        log.ok("icons: %d KB of pictures no longer shown removed" % (freed // 1000))

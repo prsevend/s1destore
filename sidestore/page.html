@@ -159,9 +159,21 @@ ol.how li { margin: 6px 0; }
 .choice.on .radio { border: 6px solid var(--accent); }
 textarea.log { width: 100%; height: 300px; font: 12px/1.35 ui-monospace, Menlo, monospace; background: var(--card); color: var(--text);
   border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 10px; }
+.loglines { font: 12px/1.5 ui-monospace, Menlo, monospace; margin-top: 8px; }
+.logline { padding: 4px 0; border-bottom: 1px solid var(--line); word-break: break-word; }
+.logline:last-child { border-bottom: 0; }
+.logline .lt { color: var(--muted); }
+.logline .lm { color: var(--text); }
+.logtag { font-weight: 700; letter-spacing: .03em; }
+.logtag.error { color: var(--bad); }
+.logtag.ok { color: var(--good); }
+.logtag.info { color: var(--muted); }
 .empty { text-align: center; padding: 24px 10px; color: var(--muted); }
 .notice { border-left: 3px solid var(--warn); padding: 8px 12px; background: var(--card); border-radius: 10px; margin: 10px 0; font-size: 14px; }
 .notice.bad { border-color: var(--bad); }
+.task-error { display: flex; align-items: flex-start; gap: 10px; }
+.error-badge { flex: none; padding: 3px 8px; border-radius: 999px; background: var(--bad); color: #fff;
+  font-size: 11px; font-weight: 800; letter-spacing: .04em; }
 .note { color: var(--warn); font-size: 13px; margin-top: 4px; }
 details summary { color: var(--accent); font-weight: 600; padding: 12px 0; cursor: pointer; }
 .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -293,6 +305,45 @@ nav.tabs.dragging .lens::before { transform: scale(1.06); background-color: colo
 .appcard-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px;
   border-top: .5px solid var(--line); }
 .appcard-foot .pill { padding: 5px 16px; font-size: 14px; }
+.appcard-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.appcard-actions .refresh-pill { position: relative; overflow: hidden; isolation: isolate; padding: 6px 13px;
+  font-size: 14px; background: var(--good); color: #fff; }
+.appcard-actions .refresh-pill .pill-label { position: relative; z-index: 1; }
+.appcard-actions .refresh-pill .pill-fill { position: absolute; z-index: 0; inset: 0 auto 0 0; width: 0;
+  background: var(--good); transition: width .3s ease; }
+/* While it refreshes: what is left of the pill is gray, the green takes it over. */
+.appcard-actions .refresh-pill.active { background: color-mix(in srgb, var(--muted) 45%, var(--card)); color: var(--text); }
+.appcard-actions .refresh-pill.active .pill-fill { width: var(--progress, 0%); }
+.appcard-actions .refresh-pill.active.unknown .pill-fill { width: 0; animation: pill-fill 8s linear forwards; }
+.appcard-actions .refresh-pill.active .pill-label { opacity: .9; }
+.appcard-actions .refresh-pill.error { background: var(--bad); color: #fff; }
+.appcard-actions .refresh-pill:disabled { opacity: 1; }
+@keyframes pill-fill { from { width: 0; } to { width: 100%; } }
+/* My Apps' apps: one card each; side by side on an iPad when there are
+   enough of them, a lone app filling the row. */
+.appcards { display: grid; gap: 10px; }
+.appcards .appcard { margin-bottom: 0; }
+/* iPad: more room for everything, bigger type, apps side by side. */
+@media (min-width: 820px) {
+  .wrap { max-width: 960px; }
+  .appcards { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+  body { font-size: 17px; }
+  header.top.large .large-title { font-size: 40px; line-height: 46px; }
+  h1 { font-size: 40px; line-height: 46px; }
+  h2 { font-size: 24px; }
+  .appcard { padding: 18px; }
+  .appcard-name { font-size: 18px; }
+  .appcard-actions .refresh-pill { font-size: 15px; padding: 8px 16px; }
+  .appcard-actions .pill.quiet { font-size: 15px; padding: 8px 14px; }
+  nav.tabs { width: min(520px, calc(100% - 32px)); }
+  nav.tabs button { font-size: 12px; }
+  nav.tabs svg { width: 28px; height: 28px; }
+  .sheet { max-width: 760px; }
+}
+/* My Apps' App IDs action: below the app cards, as plain highlighted text. */
+.appids-entry { display: block; width: 100%; margin: 12px 0; padding: 6px 0; text-align: center;
+  border: 0; background: none; color: var(--accent); font: inherit; font-size: 15px; font-weight: 650; }
+.appids-entry:active { opacity: .55; }
 /* My Apps' "+" (Add IPA), as SideStore's: a bare plus at the end of the nav bar. */
 header.top .plus { position: relative; z-index: 1; flex: none; width: 30px; height: 30px; padding: 0 0 2px;
   display: grid; place-items: center; font-size: 27px; font-weight: 300; line-height: 1;
@@ -301,18 +352,6 @@ header.top .plus:active { opacity: .45; }
 /* The logo beside a large title (My Apps), as SideStore's pages show the app's. */
 header.top.large .titlerow { display: flex; align-items: center; gap: 10px; min-width: 0; }
 header.top .navlogo { width: 34px; height: 34px; border-radius: 9px; flex: none; }
-/* iPad: more room for everything, bigger type. */
-@media (min-width: 820px) {
-  .wrap { max-width: 960px; }
-  body { font-size: 17px; }
-  header.top.large .large-title { font-size: 40px; line-height: 46px; }
-  h1 { font-size: 40px; line-height: 46px; }
-  h2 { font-size: 24px; }
-  nav.tabs { width: min(520px, calc(100% - 32px)); }
-  nav.tabs button { font-size: 12px; }
-  nav.tabs svg { width: 28px; height: 28px; }
-  .sheet { max-width: 760px; }
-}
 /* Settings, as SideStore's: small capitals over groups of rows, a foot under them, and the page in purple. */
 body[data-tab="options"] { background: linear-gradient(180deg, #F0DEFF 0, #E6CCFF 50%, #F5EBFF 100%); }
 body[data-tab="options"] header.top.large { background: transparent; }
@@ -1335,32 +1374,92 @@ function foundCard(d) {
       onclick="openSheet({kind:'edit',id:this.dataset.id,detected:true})">Edit</button></div>
     <div class="appcard-foot"><span class="chip">Install it from sidestore to renew it</span></div></div>`;
 }
+/** The refresh running for this app, so its pill can show the work and its failure. */
+function refreshTaskFor(bundleId) {
+  const t = S?.task;
+  if (!t || t.action !== "refresh" || t.bundle_id !== bundleId) return null;
+  if (t.error) return { error: t.error };
+  if (!t.done) return { active: true, unknown: t.progress == null,
+    progress: t.progress == null ? null : Math.max(0, Math.min(100, t.progress)) };
+  return null;
+}
+let refreshErrorShown = "";
+const refreshStarted = {};
+/** What a failed refresh says: the error, and a button to try again. */
+function refreshErrorKey(task) { return `${task.bundle_id || ""}|${task.error || ""}`; }
+function refreshErrorSheet(task) {
+  const name = task.name || "That app";
+  return {
+    title: `${name} did not refresh`,
+    body: `<div class="notice bad task-error"><span class="error-badge">ERROR</span><span>${esc(task.error)}</span></div>
+      <div class="small muted" style="text-align:center;margin-top:10px">The refresh did not finish. Try again, or close this and refresh the app later from its card.</div>`,
+    foot: `<button class="btn" data-id="${esc(task.bundle_id)}" data-name="${esc(task.name)}" onclick="retryRefresh(this.dataset.id,this.dataset.name)">Retry</button>
+      <button class="btn secondary" onclick="closeSheet()">Close</button>`,
+  };
+}
+/** A refresh of one app, on its own: no sheet, only its pill. */
+function startRefresh(id, name) {
+  refreshErrorShown = "";
+  act("refresh", { bundle_id: id, name: name, quiet: true });
+}
+/** The retry in the error sheet: the failed task goes, the app is refreshed again. */
+async function retryRefresh(id, name) {
+  closeSheet();
+  refreshErrorShown = "";
+  await act("dismiss");
+  startRefresh(id, name);
+}
 function myAppsView() {
   const list = (S.installed || []).slice().sort((a, b) => a.name.localeCompare(b.name));
   const found = detectedApps();
   const apps = list.map((i) => {
-    const left = timeLeft(i.expires);
+    const days = i.expires ? Math.max(0, Math.ceil((i.expires * 1000 - Date.now()) / 86400000)) : null;
+    const task = refreshTaskFor(i.bundle_id);
+    const label = task?.error ? "ERROR" : days === null ? "Refresh" : `${days} ${days === 1 ? "day" : "days"}`;
+    const cls = task?.error ? "error" : task?.active ? `active${task.unknown ? " unknown" : ""}` : "";
+    const progress = task?.active && task.progress != null ? `--progress:${task.progress}%` : "";
+    // The fill is a sweep of its own: the page is redrawn whenever the state
+    // changes, so the sweep starts where the refresh really is, not at zero.
+    const since = refreshStarted[i.bundle_id] || 0;
+    const delay = task?.active && task.unknown && since ? `style="animation-delay:-${Math.max(0, Date.now() - since)}ms"` : "";
+    const detail = task?.error ? `ERROR: ${task.error}` : `Refresh ${i.name}${days === null ? "" : `, ${days} days left`}`;
+    const refreshPill = `<button class="pill refresh-pill ${cls}" style="${progress}" data-id="${esc(i.bundle_id)}" data-name="${esc(i.name)}"
+      onclick="startRefresh(this.dataset.id,this.dataset.name)" aria-label="${esc(detail)}" title="${esc(detail)}"${task?.active ? " disabled" : ""}>
+      <span class="pill-fill" ${delay}></span><span class="pill-label">${esc(label)}</span></button>`;
     return `<div class="appcard"><div class="appcard-top">${iconHtml(i)}<div class="grow">
-      <div class="ell appcard-name">${esc(i.name)}</div><div class="ell muted small">${esc(i.version)}</div>
-      ${left ? `<div class="ell left ${left.cls}">${left.short}</div>` : ""}</div>
-      <button class="pill quiet" data-id="${esc(i.bundle_id)}" onclick="openSheet({kind:'appmenu',id:this.dataset.id})" aria-label="More">•••</button></div>
-      <div class="appcard-foot"><button class="pill" data-id="${esc(i.bundle_id)}" data-name="${esc(i.name)}" onclick="act('refresh',{bundle_id:this.dataset.id,name:this.dataset.name})">Refresh</button></div></div>`;
+      <div class="ell appcard-name">${esc(i.name)}</div><div class="ell muted small">${esc(i.version)}</div></div>
+      <div class="appcard-actions">${refreshPill}
+      <button class="pill quiet" data-id="${esc(i.bundle_id)}" onclick="openSheet({kind:'appmenu',id:this.dataset.id})" aria-label="More">•••</button></div></div></div>`;
   }).join("");
   // Apps already on the device are in the same list, not a section of their own:
   // one list of every app the device holds, each saying what sidestore knows of it.
   const all = apps + found.map(foundCard).join("");
+  const cards = `<div class="appcards">${all}</div>`;
   const n = (S.updates || []).length + (S.self_update ? 1 : 0);
   return `<div class="wrap">
     ${header("My Apps", `<button class="pill quiet" onclick="openSheet({kind:'updates'})">Updates${n ? `<span class="badge">${n}</span>` : ""}</button>
       ${list.length ? `<button class="pill" onclick="act('refresh_all')">Refresh all</button>` : ""}
       <button class="plus" onclick="pickIpa()" aria-label="Add IPA" title="Add IPA">+</button>`, true)}
-    ${all || `<div class="card"><div class="empty">Apps you install from sidestore appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div></div>`}
+    ${all ? cards : `<div class="card"><div class="empty">Apps you install from sidestore appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div></div>`}
     ${freeTeam() ? `<div class="small muted" style="text-align:center;margin-bottom:6px">A free Apple ID can have 3 of these apps at a time. sidestore itself runs in ${APP} and does not count.</div>` : ""}
     ${found.length ? `<div class="small muted" style="text-align:center;margin-bottom:6px">Apps tagged On this device are in the device's app list, not signed by sidestore: install one from sidestore to renew it.</div>` : ""}
+    ${S.setup.signed_in ? appIdsEntry() : ""}
     ${appIdsHtml()}
   </div>`;
 }
-/** My Apps › Updates: newer versions from the apps' sources (each on its own track), and a newer sidestore. */
+/** My Apps's App IDs action: it opens the list below the apps and closes it again. */
+function appIdsEntry() {
+  const shown = !!S.settings?.show_app_ids;
+  return `<button class="appids-entry" onclick="toggleAppIds()" aria-expanded="${shown}"
+    aria-label="${shown ? "Hide" : "Show"} App IDs">${shown ? "Hide App IDs" : "Show App IDs"}</button>`;
+}
+function toggleAppIds() {
+  const shown = !S.settings?.show_app_ids;
+  S.settings.show_app_ids = shown;
+  act("settings", { settings: { show_app_ids: shown } });
+  render();
+  if (shown) loadAppIds();
+}
 /** Settings › Update channel: which builds sidestore updates itself from. */
 function channelSheet() {
   const current = S.channel === "beta" ? "beta" : "public";
@@ -1382,6 +1481,7 @@ function chooseChannel(name) {
     message: "sidestore installs the newest build of that channel and starts again into it.",
     ok: "Switch", run: () => act("update", { branch: name }) });
 }
+/** My Apps › Updates: newer versions from the apps' sources (each on its own track), and a newer sidestore. */
 function updatesSheet() {
   const ups = S.updates || [];
   const rows = ups.map((u) => `<div class="row">${iconHtml({ name: u.name, icon_url: u.icon_url })}
@@ -1409,12 +1509,16 @@ async function checkUpdates() {
   if (sheet?.kind !== "updates") return;
   sheet.checking = false; sheet.error = r.ok ? "" : r.message; renderSheet();
 }
+function retryAppIds() {
+  appIdsError = "";
+  loadAppIds(true);
+}
 function appIdsHtml() {
-  if (!S.setup.signed_in) return "";
+  if (!S.setup.signed_in || !S.settings?.show_app_ids) return "";
   const ids = S.app_ids;
   if (!ids || !ids.list) {
     return `<h2>App IDs</h2><div class="card"><div class="empty">${appIdsError
-      ? `${esc(appIdsError)}<br><button class="link" style="text-align:center" onclick="appIdsError='';render()">Try again</button>`
+      ? `${esc(appIdsError)}<br><button class="link" style="text-align:center" onclick="retryAppIds()">Try again</button>`
       : "Loading your App IDs…"}</div></div>`;
   }
   const rows = ids.list.slice().sort((a, b) => a.expires - b.expires).map((a) => `<div class="row"><div class="grow">
@@ -1463,7 +1567,7 @@ function appMenuSheet(id) {
         ${i.custom_icon || i.options.icon ? `<div class="row"><button class="link" data-id="${esc(id)}" onclick="changeApp(this.dataset.id, { icon: '' }, 'its own icon')">Use its own icon again</button></div>` : ""}
       </div>
       <div class="card">
-        <div class="row"><button class="link" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="closeSheet();act('refresh',{bundle_id:this.dataset.id,name:this.dataset.name})">Refresh</button></div>
+        <div class="row"><button class="link" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="closeSheet();startRefresh(this.dataset.id,this.dataset.name)">Refresh</button></div>
         ${jitScriptRow(i)}
         ${lc ? `<div class="row"><button class="link" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="closeSheet();act('lc_certificate',{bundle_id:this.dataset.id,name:this.dataset.name})">Give it the certificate</button></div>` : ""}
         ${PAIRING_KINDS.includes(i.kind) ? `<div class="row"><button class="link" data-id="${esc(id)}" onclick="closeSheet();act('place_pairing',{bundle_id:this.dataset.id})">Give it the pairing file again</button></div>` : ""}
@@ -1641,7 +1745,7 @@ function optionsView() {
     + toggleRow("increased_memory", "Increased Memory Limit", "More memory for emulators and LiveContainer.", set.increased_memory);
   const techy = toggleRow("preview", "Preview Account",
       "Show Alexander White's account instead of yours, for screenshots and demos.", set.preview)
-    + srow("Error Log", "", "showLog()") + srow("Clear Cache", esc(mbText(cacheBytes)), "confirmClearCache()")
+    + srow("Error Log", "", "showErrorLog()") + srow("Diagnostics", "", "showLog()") + srow("Clear Cache", esc(mbText(cacheBytes)), "confirmClearCache()")
     + srow("Clear Stored IPAs", esc(mbText(ipaBytes)), "confirmClearIpas()", "bad");
   const channelName = S.channel === "beta" ? "Beta" : "Public";
   const about = srow("Version", `sidestore ${esc(S.version)}`) + srow("Update channel", esc(channelName), "openSheet({kind:'channel'})")
@@ -1967,16 +2071,53 @@ async function copyLog() {
   try { await navigator.clipboard.writeText(sheet.text); toast("Copied. Paste it where you asked for help."); }
   catch (e) { const t = $(".sheet textarea"); t.focus(); t.select(); toast("Selected: tap Copy."); }
 }
+/** The log, as the terminal shows it: a timestamp, a tag and the text. The tag
+ *  alone is coloured; the rest of the line is plain. */
+function splitLog(l) {
+  const m = /^(\S+)\s+\[(\w+)\]\s?([\s\S]*)$/.exec(l || "");
+  if (m) return { stamp: m[1], tag: m[2], cls: m[2].toLowerCase(), text: m[3] };
+  return { stamp: "", tag: "", cls: "info", text: l || "" };
+}
+async function showErrorLog() {
+  openSheet({ kind: "errorlog", lines: [] });
+  const r = await act("errorlog");
+  if (sheet?.kind === "errorlog") { sheet.lines = r.lines || []; renderSheet(); }
+}
+async function copyErrorLog() {
+  const text = (sheet.lines || []).join("\n");
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it where you asked for help."); }
+  catch (e) { toast("Could not copy the log."); }
+}
+/** Settings › Error Log: what sidestore wrote, newest last. */
+function errorLogSheet() {
+  const lines = sheet.lines || [];
+  const body = lines.length
+    ? `<div class="loglines">${lines.map((l) => {
+        const p = splitLog(l);
+        return `<div class="logline"><span class="lt">${esc(p.stamp)}</span> <span class="logtag ${p.cls}">${esc(p.tag ? "[" + p.tag + "]" : "")}</span> <span class="lm">${esc(p.text)}</span></div>`;
+      }).join("")}</div>`
+    : `<p class="muted small">Nothing has been logged yet.</p>`;
+  return { title: "Error Log", body,
+    foot: `<button class="btn" onclick="copyErrorLog()">Copy</button>` };
+}
 
 // ---------------------------------------------------------------- sheets
 function openSheet(s) { sheet = s; renderSheet(); }
-function closeSheet() { sheet = null; renderSheet(); }
+function closeSheet() {
+  // A failed refresh keeps its place on the pill (ERROR); it says its piece
+  // once, and closing the sheet is saying it was read.
+  const t = S?.task;
+  if (t?.quiet && t.error) refreshErrorShown = refreshErrorKey(t);
+  sheet = null;
+  renderSheet();
+}
 /** An in-page confirmation, in the page's own look. */
 function ask({ title, message, ok, danger, run }) { openSheet({ kind: "confirm", title, message, ok, danger, run }); }
 function confirmed() { const run = sheet?.run; closeSheet(); if (run) run(); }
 
 function taskSheet(task) {
   const pct = task.progress;
+  const isRefresh = task.action === "refresh";
   const code = S.pairing_code;
   // The how-to is there from the start, so the sheet keeps its height while it slides in.
   const pairing = (S.pairing_waiting || task.action === "pair") && !task.done;
@@ -1985,9 +2126,9 @@ function taskSheet(task) {
   return {
     title: task.title, closable: task.done,
     body: `${code && !task.done ? `<div class="muted small" style="text-align:center;margin-top:12px">Pairing code</div><div class="code">${esc(code.slice(0, 3))} ${esc(code.slice(3))}</div>` : ""}
-      ${task.error ? `<div class="notice bad" style="white-space:pre-wrap">${esc(task.error)}</div>` : `<p>${esc(task.step || "Working…")}</p>`}
+      ${task.error ? `<div class="notice bad task-error" style="white-space:pre-wrap"><span class="error-badge">ERROR</span><span>${esc(task.error)}</span></div>` : `<p>${esc(task.step || "Working…")}</p>`}
       ${task.done && task.next?.share?.password ? `<div class="secret">${esc(task.next.share.password)}</div>` : ""}
-      ${task.done ? "" : `<div class="bar ${pct == null ? "indet" : ""}"><i style="width:${pct ?? 35}%"></i></div>`}
+      ${task.done || isRefresh ? "" : `<div class="bar ${pct == null ? "indet" : ""}"><i style="width:${pct ?? 35}%"></i></div>`}
       ${offerPip ? `<button class="btn secondary" onclick="startPip(pipKind())">Show Picture in Picture</button>
         <div class="muted small" style="margin-top:6px">It keeps sidestore running while you are in another app.</div>` : ""}
       ${pairing ? pairingHow() : ""}`,
@@ -2012,7 +2153,13 @@ function questionSheet(q) {
 function sheetParts() {
   const q = S?.question, task = S?.task;
   if (q) return { key: "q" + q.id, ...questionSheet(q) };
-  if (task) return { key: "t", ...taskSheet(task) };
+  // A quiet task (one app's refresh) shows itself in that app's pill; it does
+  // not put a sheet over the page. A failed one does say so, with a retry.
+  if (task?.quiet && task.error) {
+    if (refreshErrorShown === refreshErrorKey(task)) return null;
+    return { key: "re", closable: true, ...refreshErrorSheet(task) };
+  }
+  if (task && !task.quiet) return { key: "t", ...taskSheet(task) };
   if (!sheet) return null;
   switch (sheet.kind) {
     case "detail": return detail ? { key: "detail", closable: true, ...detailSheet() } : null;
@@ -2026,9 +2173,10 @@ function sheetParts() {
       body: `<p class="muted">${esc(sheet.message)}</p>`,
       foot: `<button class="btn ${sheet.danger ? "danger" : ""}" onclick="confirmed()">${esc(sheet.ok)}</button>
         <button class="btn secondary" onclick="closeSheet()">Cancel</button>` };
-    case "log": return { key: "log", closable: true, title: "Log",
+    case "log": return { key: "log", closable: true, title: "Diagnostics",
       body: `<p class="muted small">No password, token or key is in here.</p><textarea class="log" readonly>${esc(sheet.text)}</textarea>`,
       foot: `<button class="btn" onclick="copyLog()">Copy</button><button class="btn secondary" onclick="showLog(true)">Run checks</button>` };
+    case "errorlog": return { key: "errorlog", closable: true, ...errorLogSheet() };
     case "picking": return { key: "picking", closable: true, ...pickingSheet() };
     case "upload": return { key: "upload", ...uploadSheet() };
     case "local": return { key: "local", closable: true, ...localSheet(sheet.ipa) };
@@ -2212,7 +2360,7 @@ async function loadAppIds(forSheet) {
   appIdsLoading = false;
   if (!r.ok) { appIdsError = r.message || "Could not load the App IDs."; render(); }
 }
-let lastState = "", failures = 0, boot = null, polling = false;
+let lastState = "", failures = 0, boot = null, polling = false, quietDismissed = false;
 async function poll() {
   if (polling) return;
   polling = true;
@@ -2224,6 +2372,18 @@ async function poll() {
     if (failures) { failures = 0; stopped(false); }
     const text = JSON.stringify({ ...s, log: null });
     S = s;
+    // A quiet task (one app's refresh) that is done and fine leaves no trace:
+    // its pill goes back to the days left.
+    if (s.task && s.task.quiet && s.task.done && !s.task.error) {
+      if (!quietDismissed) { quietDismissed = true; act("dismiss"); }
+    } else if (!s.task) {
+      quietDismissed = false;
+    }
+    // When a refresh starts, the page notes the time: the pill's fill goes
+    // from there, even though the page is redrawn while it runs.
+    if (s.task && s.task.action === "refresh" && s.task.bundle_id && !s.task.done) {
+      if (!refreshStarted[s.task.bundle_id]) refreshStarted[s.task.bundle_id] = Date.now();
+    }
     if (s.app_name && s.app_name !== APP) {
       APP = s.app_name;
       START_AGAIN = `Type <b>sidestore</b> in ${APP}, or tap the sidestore Shortcut.`;

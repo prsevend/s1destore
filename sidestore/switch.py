@@ -27,7 +27,7 @@ import re
 import time
 
 from . import ashell, crypto, state
-from .log import line as log
+from .log import log
 
 FORMAT = 1
 AAD = b"sidestore switch 1"
@@ -119,7 +119,7 @@ def checked(payload):
         except ValueError:
             raise SwitchError("The file is damaged (%s): make it again in the old sidestore." % name)
     if skipped:
-        log("switch: left out %s" % ", ".join(sorted(skipped)))
+        log.error("switch: left out %s" % ", ".join(sorted(skipped)))
     if "pairing.plist" not in files and "account.plist" not in files:
         raise SwitchError("The file holds no pairing and no Apple ID: set sidestore up here instead.")
     if "pairing.plist" in files and identity.PairingRecord.from_bytes(files["pairing.plist"]) is None:
