@@ -301,18 +301,6 @@ header.top .plus:active { opacity: .45; }
 /* The logo beside a large title (My Apps), as SideStore's pages show the app's. */
 header.top.large .titlerow { display: flex; align-items: center; gap: 10px; min-width: 0; }
 header.top .navlogo { width: 34px; height: 34px; border-radius: 9px; flex: none; }
-/* The wordmark: the name as vertical bars, white (black on a light page). */
-header.top .navwordmark { width: auto; height: 22px; border-radius: 0; flex: none; }
-:root[data-theme="light"] header.top .navwordmark { filter: invert(1); }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) header.top .navwordmark { filter: invert(1); } }
-/* A phone: the wordmark and the big title on one line, the buttons under them. */
-@media (max-width: 600px) {
-  header.top.large { flex-wrap: wrap; row-gap: 10px; }
-  header.top.large .titlerow { flex: 1 0 100%; }
-  header.top.large .grow { display: none; }
-  header.top.large .plus { margin-left: auto; }
-  header.top .navwordmark { height: 20px; }
-}
 /* iPad: more room for everything, bigger type. */
 @media (min-width: 820px) {
   .wrap { max-width: 1040px; }
@@ -493,11 +481,10 @@ const tabIcons = {
 const GEAR = tabIcons.options;
 /** The logo and the title; with buttons, they take the top row (as iOS's toolbars) and the title goes under them. */
 /** A nav bar with the title in it, as SideStore's compact one; `large` for its large-title pages (34 px). */
-function header(title, extra = "", large = false, logo = false) {
-  const pic = logo ? `<img src="wordmark.png" alt="sidestore" class="navwordmark">` : "";
+function header(title, extra = "", large = false) {
   return large
-    ? `<header class="top large"><div class="titlerow">${pic}<h1 class="large-title">${title}</h1></div><div class="grow"></div>${extra}</header>`
-    : `<header class="top">${pic}<h1 class="nav-title">${title}</h1><div class="grow"></div>${extra}</header>`;
+    ? `<header class="top large"><div class="titlerow"><h1 class="large-title">${title}</h1></div><div class="grow"></div>${extra}</header>`
+    : `<header class="top"><h1 class="nav-title">${title}</h1><div class="grow"></div>${extra}</header>`;
 }
 function toggleRow(id, label, note, on, disabled) {
   return `<div class="row"><div class="grow"><div>${label}</div><div class="muted small">${note}</div></div>
@@ -888,7 +875,7 @@ function featuredView() {
   const present = new Set(C.apps.map(categoryOf));
   const chips = [["", "All"], ...CATEGORIES.filter(([k]) => present.has(k))];
   return `<div class="wrap">
-    ${header("Browse", `<button class="pill quiet" onclick="openSheet({kind:'sources'})">Sources</button>`, true, true)}
+    ${header("Browse", `<button class="pill quiet" onclick="openSheet({kind:'sources'})">Sources</button>`, true)}
     <input class="search" type="search" placeholder="Search apps" value="${esc(query)}" oninput="query=this.value;renderList()">
     <div class="cats">${chips.map(([k, l]) => `<button class="cat ${category === k ? "on" : ""}" data-c="${k}" onclick="pickCategory(this.dataset.c)">${l}</button>`).join("")}</div>
     <div id="list">${listHtml()}</div>
@@ -1366,7 +1353,7 @@ function myAppsView() {
   return `<div class="wrap">
     ${header("My Apps", `<button class="pill quiet" onclick="openSheet({kind:'updates'})">Updates${n ? `<span class="badge">${n}</span>` : ""}</button>
       ${list.length ? `<button class="pill" onclick="act('refresh_all')">Refresh all</button>` : ""}
-      <button class="plus" onclick="pickIpa()" aria-label="Add IPA" title="Add IPA">+</button>`, true, true)}
+      <button class="plus" onclick="pickIpa()" aria-label="Add IPA" title="Add IPA">+</button>`, true)}
     ${all || `<div class="card"><div class="empty">Apps you install from sidestore appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div></div>`}
     ${freeTeam() ? `<div class="small muted" style="text-align:center;margin-bottom:6px">A free Apple ID can have 3 of these apps at a time. sidestore itself runs in ${APP} and does not count.</div>` : ""}
     ${found.length ? `<div class="small muted" style="text-align:center;margin-bottom:6px">Apps tagged On this device are in the device's app list, not signed by sidestore: install one from sidestore to renew it.</div>` : ""}
@@ -1663,7 +1650,7 @@ function optionsView() {
     + srow("Reset sidestore", "", "ask({title:'Reset sidestore?', message:'sidestore forgets the Apple ID session, the pairing, sources, settings and its app list, and starts setup again. Apps stay on the device.', ok:'Reset', danger:true, run:reset})", "bad")
     + srow("Quit sidestore", "", "quit()", "bad");
   return `<div class="wrap">
-    ${header("Settings", "", true, true)}
+    ${header("Settings", "", true)}
     ${sec("ACCOUNT", account, st.signed_in || st.enterprise ? "" : "Sign in with your Apple ID to download apps from sidestore.")}
     ${sec("PAIRING", pairing, "Developer Mode must be on: Settings \u203a Privacy & Security \u203a Developer Mode." + (st.devmode === false ? " It is off now." : ""))}
     ${sec("DISPLAY", display, "Personalize your sidestore experience.")}
