@@ -58,17 +58,21 @@ def app_dir():
 
 
 def key(version):
-    """A version for comparing: 1.40 < 1.40-beta.1 < 1.40-beta.2 < 1.41.
+    """A version for comparing: 1.4.0 < 1.4.0-public < 1.40-beta.2 < 1.41.
 
     Two-part versions are allowed too: 1.40 is 1.40.0. A channel build
-    (the -beta.1 in 1.40-beta.1) counts above the plain release it belongs
+    (the -beta.2 in 1.40-beta.2) counts above the plain release it belongs
     to, so a build that names its channel is newer than one that does not.
+    A channel without a build number (1.4.0-public) is the first build of
+    that channel.
     """
-    m = re.match(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-[a-z]+\.?(\d+))?$", version.strip())
+    m = re.match(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([a-z]+)(?:\.(\d+))?)?$", version.strip())
     if not m:
         return None
-    major, minor, patch, pre = m.groups()
-    return int(major), int(minor or 0), int(patch or 0), (2, int(pre)) if pre else (1, 0)
+    major, minor, patch, channel, build = m.groups()
+    if channel:
+        return int(major), int(minor or 0), int(patch or 0), (2, int(build or 0))
+    return int(major), int(minor or 0), int(patch or 0), (1, 0)
 
 
 def version_in(text):
