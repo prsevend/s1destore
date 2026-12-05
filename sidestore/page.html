@@ -307,13 +307,10 @@ nav.tabs.dragging .lens::before { transform: scale(1.06); background-color: colo
 .appcard-actions .refresh-pill.error { background: var(--bad); }
 .appcard-actions .refresh-pill:disabled { opacity: 1; }
 @keyframes pill-fill { from { width: 0; } to { width: 100%; } }
-/* My Apps' App IDs action: below the app cards, as SideStore's black-and-purple entry. */
-.appids-entry { display: block; width: 100%; margin: 14px 0; padding: 18px 16px; text-align: center;
-  border: 0; border-top: 3px solid var(--accent); border-radius: 22px; color: #fff;
-  background: linear-gradient(180deg, #1C0D36, #0A0710); box-shadow: 0 8px 24px rgba(45,24,89,.28); }
-.appids-entry-title { display: block; font-size: 20px; font-weight: 750; letter-spacing: -.02em; }
-.appids-entry-sub { display: block; margin-top: 5px; color: #C56BFF; font-size: 13px; font-weight: 600; }
-.appids-entry:active { transform: scale(.98); }
+/* My Apps' App IDs action: below the app cards, as plain highlighted text. */
+.appids-entry { display: block; width: 100%; margin: 12px 0; padding: 6px 0; text-align: center;
+  border: 0; background: none; color: var(--accent); font: inherit; font-size: 15px; font-weight: 650; }
+.appids-entry:active { opacity: .55; }
 /* My Apps' "+" (Add IPA), as SideStore's: a bare plus at the end of the nav bar. */
 header.top .plus { position: relative; z-index: 1; flex: none; width: 30px; height: 30px; padding: 0 0 2px;
   display: grid; place-items: center; font-size: 27px; font-weight: 300; line-height: 1;
@@ -1390,11 +1387,8 @@ function myAppsView() {
 /** My Apps's App IDs action: it opens the list below the apps and closes it again. */
 function appIdsEntry() {
   const shown = !!S.settings?.show_app_ids;
-  const ids = S.app_ids;
-  const detail = ids?.list ? `${ids.left} of ${ids.max} left` : "Show your registered App IDs";
   return `<button class="appids-entry" onclick="toggleAppIds()" aria-expanded="${shown}"
-    aria-label="${shown ? "Hide" : "View"} App IDs"><span class="appids-entry-title">${shown ? "Hide App IDs" : "View App IDs"}</span>
-    <span class="appids-entry-sub">${esc(detail)}</span></button>`;
+    aria-label="${shown ? "Hide" : "Show"} App IDs">${shown ? "Hide App IDs" : "Show App IDs"}</button>`;
 }
 function toggleAppIds() {
   const shown = !S.settings?.show_app_ids;
@@ -1452,12 +1446,16 @@ async function checkUpdates() {
   if (sheet?.kind !== "updates") return;
   sheet.checking = false; sheet.error = r.ok ? "" : r.message; renderSheet();
 }
+function retryAppIds() {
+  appIdsError = ""; appIdsTries = 0;
+  loadAppIds(true);
+}
 function appIdsHtml() {
   if (!S.setup.signed_in || !S.settings?.show_app_ids) return "";
   const ids = S.app_ids;
   if (!ids || !ids.list) {
     return `<h2>App IDs</h2><div class="card"><div class="empty">${appIdsError
-      ? `${esc(appIdsError)}<br><button class="link" style="text-align:center" onclick="appIdsError='';render()">Try again</button>`
+      ? `${esc(appIdsError)}<br><button class="link" style="text-align:center" onclick="retryAppIds()">Try again</button>`
       : "Loading your App IDs…"}</div></div>`;
   }
   const rows = ids.list.slice().sort((a, b) => a.expires - b.expires).map((a) => `<div class="row"><div class="grow">
@@ -2245,15 +2243,24 @@ function switchTab(t) {
   // Once per page: is a newer sidestore published?
   if (t === "apps" && !selfChecked) { selfChecked = true; act("check_self_update"); }
 }
-let appIdsError = "", appIdsLoading = false;
-/** The App IDs (My Apps, install sheets): asked for when shown and not known yet. */
+let appIdsError = "", appIdsLoading = false, appIdsTries = 0;
+/** The App IDs: asked for as soon as the store is up, so they are there the
+ * moment the user wants to install something or to see them. */
 async function loadAppIds(forSheet) {
-  if (appIdsLoading || appIdsError || (tab !== "apps" && !forSheet) || (!forSheet && !S.settings?.show_app_ids)
-      || needsSetup() || !S.setup.signed_in || S.app_ids) return;
+  if (appIdsLoading || !S || needsSetup() || !S.setup?.signed_in || S.app_ids) return;
+  if (appIdsError && !forSheet) return;
   appIdsLoading = true;
   const r = await act("app_ids");
   appIdsLoading = false;
-  if (!r.ok) { appIdsError = r.message || "Could not load the App IDs."; render(); }
+  if (r.ok) { appIdsError = ""; appIdsTries = 0; return; }
+  const message = r.message || "Could not load the App IDs.";
+  if (forSheet) { appIdsError = message; render(); return; }
+  // A start-up try that failed (no network yet, Apple said no): try again a
+  // few times, then leave it to the App IDs list to say what happened.
+  appIdsTries++;
+  if (appIdsTries < 4) { setTimeout(() => loadAppIds(), 10000); return; }
+  appIdsError = message;
+  render();
 }
 let lastState = "", failures = 0, boot = null, polling = false;
 async function poll() {
@@ -2316,6 +2323,8 @@ async function loadCatalog() {
 }
 (async () => {
   await poll();
+  // The App IDs are asked for now, not when the user happens to want them.
+  loadAppIds();
   await loadCatalog();
   act("catalog_refresh").then(() => setTimeout(loadCatalog, 800));
   check();
