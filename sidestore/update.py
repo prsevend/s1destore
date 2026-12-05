@@ -10,14 +10,13 @@ import os
 import re
 import shutil
 import tarfile
-import time
 
 from . import BRANCH, REPOSITORY, VERSION, http, state, store
 from .log import line as log
 
 VERSION_URL = "https://raw.githubusercontent.com/%s/%s/sidestore/__init__.py" % (REPOSITORY, BRANCH)
 TARBALL_URL = "https://codeload.github.com/%s/tar.gz/refs/heads/%s" % (REPOSITORY, BRANCH)
-HASH_URL = "https://api.github.com/repos/%s/commits/%s" % (REPOSITORY, BRANCH)
+HASH_URL = "https://github.com/%s/commit/%s.patch" % (REPOSITORY, BRANCH)
 
 
 def app_dir():
@@ -59,13 +58,11 @@ def published():
 def published_hash():
     """The commit the branch points at, or "" when GitHub cannot say."""
     try:
-        url = "%s?t=%d" % (HASH_URL, int(time.time()))
-        r = store.client().get(url, headers={"Accept": "application/vnd.github+json",
-                                               "Cache-Control": "no-cache"}, timeout=20)
+        r = store.client().get(HASH_URL, headers={"Cache-Control": "no-cache"}, timeout=20)
         text = r.text() if r.ok else ""
     except (http.HttpError, OSError):
         return ""
-    m = re.search(r'"sha"\s*:\s*"([0-9a-f]{40})"', text)
+    m = re.search(r"^From ([0-9a-f]{40})\b", text, re.M)
     return m.group(1) if m else ""
 
 
