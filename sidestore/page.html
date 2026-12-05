@@ -2190,14 +2190,24 @@ function switchTab(t) {
   // Once per page: is a newer sidestore published?
   if (t === "apps" && !selfChecked) { selfChecked = true; act("check_self_update"); }
 }
-let appIdsError = "", appIdsLoading = false;
-/** The App IDs (My Apps, install sheets): asked for when shown and not known yet. */
+let appIdsError = "", appIdsLoading = false, appIdsTries = 0;
+/** The App IDs: asked for as soon as the store is up, so they are there the
+ * moment the user wants to install something or to see them. */
 async function loadAppIds(forSheet) {
-  if (appIdsLoading || appIdsError || (tab !== "apps" && !forSheet) || needsSetup() || !S.setup.signed_in || S.app_ids) return;
+  if (appIdsLoading || !S || needsSetup() || !S.setup?.signed_in || S.app_ids) return;
+  if (appIdsError && !forSheet) return;
   appIdsLoading = true;
   const r = await act("app_ids");
   appIdsLoading = false;
-  if (!r.ok) { appIdsError = r.message || "Could not load the App IDs."; render(); }
+  if (r.ok) { appIdsError = ""; appIdsTries = 0; return; }
+  const message = r.message || "Could not load the App IDs.";
+  if (forSheet) { appIdsError = message; render(); return; }
+  // A start-up try that failed (no network yet, Apple said no): try again a
+  // few times, then leave it to the App IDs list to say what happened.
+  appIdsTries++;
+  if (appIdsTries < 4) { setTimeout(() => loadAppIds(), 10000); return; }
+  appIdsError = message;
+  render();
 }
 let lastState = "", failures = 0, boot = null, polling = false;
 async function poll() {
@@ -2260,6 +2270,8 @@ async function loadCatalog() {
 }
 (async () => {
   await poll();
+  // The App IDs are asked for now, not when the user happens to want them.
+  loadAppIds();
   await loadCatalog();
   act("catalog_refresh").then(() => setTimeout(loadCatalog, 800));
   check();
