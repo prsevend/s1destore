@@ -16,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/beta/install
 
 It downloads the beta branch, puts the store in `Documents/.sidestore/app` and the
 `sidestore` command in `Documents/bin` (a-Shell looks for commands there),
-and prints `sidestore 1.40`. Then type `sidestore` and press Return. The
+and prints `sidestore 1.40` with its build hash. Then type `sidestore` and press Return. The
 store opens its page in a-Shell's web view; the terminal stays behind it and
 `quit` in the terminal closes the store.
 
@@ -46,7 +46,7 @@ sidestore                 open the store
 sidestore refresh         refresh every installed app
 sidestore update          install the newest build
 sidestore log             print the log
-sidestore --version
+sidestore -v              show the version and build hash
 ```
 
 Typed in the store's own window: `quit` closes it, `log` prints its log.

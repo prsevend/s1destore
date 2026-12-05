@@ -16,6 +16,7 @@ from .log import line as log
 
 VERSION_URL = "https://raw.githubusercontent.com/%s/%s/sidestore/__init__.py" % (REPOSITORY, BRANCH)
 TARBALL_URL = "https://codeload.github.com/%s/tar.gz/refs/heads/%s" % (REPOSITORY, BRANCH)
+HASH_URL = "https://api.github.com/repos/%s/commits/%s" % (REPOSITORY, BRANCH)
 
 
 def app_dir():
@@ -52,6 +53,18 @@ def published():
     if not version or key(version) is None:
         raise RuntimeError("the branch has no sidestore build (HTTP %d)" % r.status)
     return version
+
+
+def published_hash():
+    """The commit the branch points at, or "" when GitHub cannot say."""
+    try:
+        r = store.client().get(HASH_URL, headers={"Accept": "application/vnd.github+json",
+                                                    "Cache-Control": "no-cache"}, timeout=20)
+        text = r.text() if r.ok else ""
+    except (http.HttpError, OSError):
+        return ""
+    m = re.search(r'"sha"\s*:\s*"([0-9a-f]{40})"', text)
+    return m.group(1) if m else ""
 
 
 def newer_available():
@@ -91,6 +104,16 @@ def download_and_replace(step):
             got = version_in(f.read())
         if got != version:
             raise RuntimeError("the download is version %s, not %s" % (got, version))
+        # Keep the exact commit beside the installed code: an archive has no .git,
+        # so `sidestore -v` could not otherwise name the build it is running.
+        commit = published_hash()
+        try:
+            if commit:
+                state.write_private(state.path("build-hash"), commit + "\n")
+            elif os.path.isfile(state.path("build-hash")):
+                os.remove(state.path("build-hash"))
+        except OSError as e:
+            log("update: the build hash was not kept: %s" % e)
         # Compiled in memory: no file is written. It was compiled into a
         # TemporaryDirectory, whose clean-up is shutil.rmtree, which hung the
         # running store as Clear cache had (owner, alpha.4 and alpha.5: the

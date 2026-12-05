@@ -7,7 +7,7 @@
     sidestore updated         show the store's page again (the installer
                               runs it when it has finished)
     sidestore log             print the log
-    sidestore --version
+    sidestore -v              show the version and build hash
 
 The store runs in the a-Shell window it was started in and shows its page
 in that window's own web view (`internalbrowser`). Typed in that window
@@ -22,13 +22,15 @@ address (the page reloads by itself)."""
 
 import os
 import queue
+import re
 import socket
+import subprocess
 import sys
 import textwrap
 import threading
 import time
 
-from . import VERSION, ashell, held, state
+from . import BRANCH, VERSION, ashell, held, state
 from .log import line as log
 
 UPDATED = 75        # main()'s answer when the store is to start again into a new build
@@ -40,7 +42,7 @@ sidestore openjit APP [universal|legacy|detach]
 sidestore update    update sidestore
 sidestore updated   show the store's page again
 sidestore log       print the log
-sidestore --version"""
+sidestore -v        show the version and build hash"""
 
 BOLD, DIM, GREEN, RED, CYAN = "1", "2", "32", "31", "36"
 WIDTH = 34          # lines fit the smallest iPhone upright
@@ -223,12 +225,38 @@ def leave_group_folder():
         pass
 
 
+def build_hash():
+    """The Git commit this build came from.
+
+    An installed a-Shell build has no .git folder, so the installer keeps the
+    hash beside it. A checkout finds its own hash with git.
+    """
+    text = state.read_text("build-hash").strip().lower()
+    if re.fullmatch(r"[0-9a-f]{7,40}", text):
+        return text
+    try:
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        text = subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"],
+                                       stderr=subprocess.DEVNULL, timeout=3).decode().strip().lower()
+        if re.fullmatch(r"[0-9a-f]{40}", text):
+            return text
+    except (OSError, subprocess.SubprocessError, UnicodeDecodeError):
+        pass
+    return ""
+
+
+def version_line():
+    """The version, branch and commit hash, as `sidestore -v` shows them."""
+    commit = build_hash()
+    return "sidestore %s (%s%s)" % (VERSION, BRANCH, ", hash " + commit if commit else ", hash unknown")
+
+
 def main(argv, restarted=False, kept=None):
     os.makedirs(state.home(), exist_ok=True)
     leave_group_folder()
     command = argv[0] if argv else None
-    if command in ("--version", "-V"):
-        say("sidestore %s" % VERSION)
+    if command in ("--version", "-V", "-v"):
+        say(version_line())
         return 0
     if command == "log":
         from . import app, doctor
