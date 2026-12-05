@@ -1329,7 +1329,7 @@
     if (name === "log") {
       openSheet(
         "Error Log",
-        '<pre class="log-view">12:04:11  page served on 127.0.0.1\n12:04:11  POST /api/use · 200\n12:06:02  refresh · 3 profiles renewed\n12:06:02  no errors</pre>' +
+        '<pre class="log-view">12:04:11 [INFO] page served on 127.0.0.1\n12:04:11 [INFO] POST /api/use · 200\n12:06:02 [OK] refresh · 3 profiles renewed\n12:06:02 [ERROR] one app could not be renewed</pre>' +
           '<p class="sheet-copy">The log holds no passwords or keys. Long runs scroll back further in the host\u2019s own log.</p>'
       );
       return;

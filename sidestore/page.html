@@ -159,6 +159,15 @@ ol.how li { margin: 6px 0; }
 .choice.on .radio { border: 6px solid var(--accent); }
 textarea.log { width: 100%; height: 300px; font: 12px/1.35 ui-monospace, Menlo, monospace; background: var(--card); color: var(--text);
   border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 10px; }
+.loglines { font: 12px/1.5 ui-monospace, Menlo, monospace; margin-top: 8px; }
+.logline { padding: 4px 0; border-bottom: 1px solid var(--line); word-break: break-word; }
+.logline:last-child { border-bottom: 0; }
+.logline .lt { color: var(--muted); }
+.logline .lm { color: var(--text); }
+.logtag { font-weight: 700; letter-spacing: .03em; }
+.logtag.error { color: var(--bad); }
+.logtag.ok { color: var(--good); }
+.logtag.info { color: var(--muted); }
 .empty { text-align: center; padding: 24px 10px; color: var(--muted); }
 .notice { border-left: 3px solid var(--warn); padding: 8px 12px; background: var(--card); border-radius: 10px; margin: 10px 0; font-size: 14px; }
 .notice.bad { border-color: var(--bad); }
@@ -1736,7 +1745,7 @@ function optionsView() {
     + toggleRow("increased_memory", "Increased Memory Limit", "More memory for emulators and LiveContainer.", set.increased_memory);
   const techy = toggleRow("preview", "Preview Account",
       "Show Alexander White's account instead of yours, for screenshots and demos.", set.preview)
-    + srow("Error Log", "", "showLog()") + srow("Clear Cache", esc(mbText(cacheBytes)), "confirmClearCache()")
+    + srow("Error Log", "", "showErrorLog()") + srow("Diagnostics", "", "showLog()") + srow("Clear Cache", esc(mbText(cacheBytes)), "confirmClearCache()")
     + srow("Clear Stored IPAs", esc(mbText(ipaBytes)), "confirmClearIpas()", "bad");
   const channelName = S.channel === "beta" ? "Beta" : "Public";
   const about = srow("Version", `sidestore ${esc(S.version)}`) + srow("Update channel", esc(channelName), "openSheet({kind:'channel'})")
@@ -2062,6 +2071,35 @@ async function copyLog() {
   try { await navigator.clipboard.writeText(sheet.text); toast("Copied. Paste it where you asked for help."); }
   catch (e) { const t = $(".sheet textarea"); t.focus(); t.select(); toast("Selected: tap Copy."); }
 }
+/** The log, as the terminal shows it: a timestamp, a tag and the text. The tag
+ *  alone is coloured; the rest of the line is plain. */
+function splitLog(l) {
+  const m = /^(\S+)\s+\[(\w+)\]\s?([\s\S]*)$/.exec(l || "");
+  if (m) return { stamp: m[1], tag: m[2], cls: m[2].toLowerCase(), text: m[3] };
+  return { stamp: "", tag: "", cls: "info", text: l || "" };
+}
+async function showErrorLog() {
+  openSheet({ kind: "errorlog", lines: [] });
+  const r = await act("errorlog");
+  if (sheet?.kind === "errorlog") { sheet.lines = r.lines || []; renderSheet(); }
+}
+async function copyErrorLog() {
+  const text = (sheet.lines || []).join("\n");
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it where you asked for help."); }
+  catch (e) { toast("Could not copy the log."); }
+}
+/** Settings › Error Log: what sidestore wrote, newest last. */
+function errorLogSheet() {
+  const lines = sheet.lines || [];
+  const body = lines.length
+    ? `<div class="loglines">${lines.map((l) => {
+        const p = splitLog(l);
+        return `<div class="logline"><span class="lt">${esc(p.stamp)}</span> <span class="logtag ${p.cls}">${esc(p.tag ? "[" + p.tag + "]" : "")}</span> <span class="lm">${esc(p.text)}</span></div>`;
+      }).join("")}</div>`
+    : `<p class="muted small">Nothing has been logged yet.</p>`;
+  return { title: "Error Log", body,
+    foot: `<button class="btn" onclick="copyErrorLog()">Copy</button>` };
+}
 
 // ---------------------------------------------------------------- sheets
 function openSheet(s) { sheet = s; renderSheet(); }
@@ -2135,9 +2173,10 @@ function sheetParts() {
       body: `<p class="muted">${esc(sheet.message)}</p>`,
       foot: `<button class="btn ${sheet.danger ? "danger" : ""}" onclick="confirmed()">${esc(sheet.ok)}</button>
         <button class="btn secondary" onclick="closeSheet()">Cancel</button>` };
-    case "log": return { key: "log", closable: true, title: "Log",
+    case "log": return { key: "log", closable: true, title: "Diagnostics",
       body: `<p class="muted small">No password, token or key is in here.</p><textarea class="log" readonly>${esc(sheet.text)}</textarea>`,
       foot: `<button class="btn" onclick="copyLog()">Copy</button><button class="btn secondary" onclick="showLog(true)">Run checks</button>` };
+    case "errorlog": return { key: "errorlog", closable: true, ...errorLogSheet() };
     case "picking": return { key: "picking", closable: true, ...pickingSheet() };
     case "upload": return { key: "upload", ...uploadSheet() };
     case "local": return { key: "local", closable: true, ...localSheet(sheet.ipa) };

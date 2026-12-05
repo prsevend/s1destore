@@ -18,7 +18,7 @@ import subprocess
 import tarfile
 
 from . import BRANCH, REPOSITORY, VERSION, http, state, store
-from .log import line as log
+from .log import log
 
 CHANNELS = {"public": "main", "main": "main", "beta": "beta"}
 
@@ -183,7 +183,7 @@ def download_and_replace(step, branch=None):
         data = r.read()
     except http.HttpError as e:
         raise RuntimeError("download failed: %s" % e) from e
-    log("update: %s downloaded (%d KB)" % (version, len(data) // 1000))
+    log.ok("update: %s downloaded (%d KB)" % (version, len(data) // 1000))
     step("Checking the new build")
     new = app_dir() + ".new"
     state.remove_tree(new)
@@ -202,7 +202,7 @@ def download_and_replace(step, branch=None):
             elif os.path.isfile(state.path("build-hash")):
                 os.remove(state.path("build-hash"))
         except OSError as e:
-            log("update: the build hash was not kept: %s" % e)
+            log.error("update: the build hash was not kept: %s" % e)
         # Compiled in memory: no file is written. It was compiled into a
         # TemporaryDirectory, whose clean-up is shutil.rmtree, which hung the
         # running store as Clear cache had (owner, alpha.4 and alpha.5: the
@@ -213,7 +213,7 @@ def download_and_replace(step, branch=None):
                     path = os.path.join(root, name)
                     with open(path, "rb") as f:
                         compile(f.read(), path, "exec", dont_inherit=True)
-        log("update: %s checked" % version)
+        log.ok("update: %s checked" % version)
     except (RuntimeError, OSError, ValueError, SyntaxError, tarfile.TarError) as e:
         state.remove_tree(new)
         raise RuntimeError("the new build is not usable (%s); nothing was changed" % e) from e
@@ -228,8 +228,8 @@ def download_and_replace(step, branch=None):
         try:
             shutil.copyfile(os.path.join(app_dir(), "sidestore", "command.py"), command)
         except OSError as e:
-            log("update: %s not replaced: %s" % (command, e))
-    log("update: %s installed in place of %s" % (version, VERSION))
+            log.error("update: %s not replaced: %s" % (command, e))
+    log.ok("update: %s installed in place of %s" % (version, VERSION))
     return version
 
 

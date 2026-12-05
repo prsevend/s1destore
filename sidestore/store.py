@@ -19,7 +19,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from . import VERSION, http, state
-from .log import line as log
+from .log import log
 
 # Open-source, widely used AltSources: preloaded on first run, and offered
 # again under Sources › Suggested once removed.
@@ -125,7 +125,7 @@ def get(c, url, accept):
             if e.timeout or wait is None:
                 raise
             why = str(e)
-        log("store: %s: %s; trying again in %d s" % (url, why, wait))
+        log.info("store: %s: %s; trying again in %d s" % (url, why, wait))
         time.sleep(wait)
 
 
@@ -300,10 +300,10 @@ def picks(c):
                     cache[repo] = listed if isinstance(listed, list) else []
                 else:
                     r.read()
-                    log("store: %s: HTTP %d" % (url, r.status))
+                    log.error("store: %s: HTTP %d" % (url, r.status))
                     cache[repo] = []
             except http.HttpError as e:
-                log("store: %s: %s" % (url, e))
+                log.error("store: %s: %s" % (url, e))
                 cache[repo] = []
 
         def asset_of(rel):
@@ -365,7 +365,7 @@ def refresh():
             s["name"], apps = parse_source(doc, s)
             s["error"] = ""
         else:
-            log("store: %s: %s" % (s["url"], doc))
+            log.error("store: %s: %s" % (s["url"], doc))
             s["error"] = doc
             apps = [a for a in cached if any(v.get("source_url") == s["url"] for v in a.get("versions", []))]
         for app in apps:
