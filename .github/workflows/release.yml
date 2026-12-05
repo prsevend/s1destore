@@ -85,8 +85,10 @@ jobs:
           CHANNEL: ${{ steps.v.outputs.channel }}
           BRANCH: ${{ steps.v.outputs.branch }}
         run: |
-          LAST=$(git describe --tags --abbrev=0 --match "v*-$CHANNEL*" 2>/dev/null || true)
-          if [ -n "$LAST" ]; then RANGE="$LAST..HEAD"; else RANGE="HEAD"; fi
+          # The release before this one on this branch: the newest tag that
+          # is in this branch's history, except the release being made now.
+          PREV=$(git tag --merged HEAD --sort=-v:refname | grep -v "^v$VERSION$" | head -1)
+          if [ -n "$PREV" ]; then RANGE="$PREV..HEAD"; else RANGE="HEAD"; fi
           COMMITS=$(git log --no-merges --pretty=format:'- %s (%h)' $RANGE)
           COUNT=$(printf '%s\n' "$COMMITS" | grep -c . || true)
           SHA=$(git rev-parse --short=6 HEAD)
