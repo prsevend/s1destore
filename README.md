@@ -64,6 +64,15 @@ under Settings › Update channel.
 
 Typed in the store's own window: `quit` closes it, `log` prints its log.
 
+## Releases
+
+Every push to `beta` or `main` runs the checks and publishes a release named
+after the version in `sidestore/__init__.py`: `v1.40-beta.2` on beta,
+`v1.3.9-public.1` on main. The beta release is a pre-release, the public one
+is the latest. Each release holds the sources as a tarball and the notes of
+what changed since the last release of that channel; a push that does not
+change the version refreshes the release instead of making a new one.
+
 ## What it keeps
 
 Everything is in `~/Documents/.sidestore`, which the Files app does not show:

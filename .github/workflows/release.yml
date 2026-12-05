@@ -1,0 +1,133 @@
+name: Release
+
+# Every push to a release branch checks the sources and publishes the
+# version the branch holds: sidestore/__init__.py says which version it is
+# (1.40-beta.2 on beta, 1.3.9-public.1 on main) and the release is named
+# after it. The same version twice refreshes the release instead of failing,
+# so a fix that does not change the version still ships.
+on:
+  push:
+    branches: [beta, main]
+  pull_request:
+    branches: [beta, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the sources
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: The Python
+        run: |
+          python3 -m compileall -q sidestore
+          python3 -c "import sys; sys.path.insert(0, '.'); from sidestore import VERSION; print('version', VERSION)"
+
+      - name: The installer
+        run: sh -n install.sh
+
+      - name: The page's script
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          text = Path("sidestore/page.html").read_text(encoding="utf-8")
+          Path("page.js").write_text(text.rsplit("<script>", 1)[1].split("</script>", 1)[0], encoding="utf-8")
+          PY
+          node --check page.js
+
+      - name: The website's script
+        run: |
+          for f in js/*.js; do node --check "$f"; done
+
+  release:
+    name: Publish the release
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: The version and the channel
+        id: v
+        run: |
+          VERSION=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' sidestore/__init__.py)
+          BRANCH=$(git rev-parse --abbrev-ref HEAD)
+          if [ "$BRANCH" = "main" ]; then CHANNEL=public; else CHANNEL=beta; fi
+          if [ -z "$VERSION" ]; then
+            echo "sidestore/__init__.py has no VERSION" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "channel=$CHANNEL" >> "$GITHUB_OUTPUT"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "sidestore $VERSION ($CHANNEL)"
+
+      - name: The tarball
+        run: |
+          tar -czf "sidestore-${{ steps.v.outputs.version }}.tar.gz" sidestore install.sh README.md
+          echo "sidestore-${{ steps.v.outputs.version }}.tar.gz"
+
+      - name: The notes
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          CHANNEL: ${{ steps.v.outputs.channel }}
+          BRANCH: ${{ steps.v.outputs.branch }}
+        run: |
+          LAST=$(git describe --tags --abbrev=0 --match "v*-$CHANNEL*" 2>/dev/null || true)
+          if [ -n "$LAST" ]; then RANGE="$LAST..HEAD"; else RANGE="HEAD"; fi
+          COMMITS=$(git log --no-merges --pretty=format:'- %s (%h)' $RANGE)
+          COUNT=$(printf '%s\n' "$COMMITS" | grep -c . || true)
+          SHA=$(git rev-parse --short=6 HEAD)
+          {
+            echo "sidestore $VERSION — the $CHANNEL channel."
+            echo
+            echo "Build: \`$SHA\`"
+            echo
+            echo "What is in it:"
+            echo
+            printf '%s\n' "$COMMITS" | head -15
+            if [ "$COUNT" -gt 15 ]; then echo "- …and $((COUNT - 15)) more commits"; fi
+            echo
+            echo
+            echo "Install it in a-Shell (or a-Shell mini):"
+            echo
+            echo '    curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/'"$BRANCH"'/install.sh | sh'
+            echo
+            echo "An installed store updates itself with \`sidestore update\`."
+          } > notes.md
+          cat notes.md
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+          CHANNEL: ${{ steps.v.outputs.channel }}
+        run: |
+          TAG="v$VERSION"
+          FILE="sidestore-$VERSION.tar.gz"
+          TITLE="sidestore $VERSION ($CHANNEL)"
+          if [ "$CHANNEL" = "beta" ]; then
+            FLAG="--prerelease"
+          else
+            FLAG="--latest"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG is already there: the asset and the notes are refreshed."
+            gh release upload "$TAG" "$FILE" --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file notes.md $FLAG
+          else
+            gh release create "$TAG" "$FILE" --title "$TITLE" --notes-file notes.md $FLAG --target "$GITHUB_SHA"
+          fi
+          gh release view "$TAG"
