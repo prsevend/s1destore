@@ -148,7 +148,6 @@ ol.how li { margin: 6px 0; }
 .switch span { position: absolute; inset: 0; background: var(--line); border-radius: 31px; transition: .2s; }
 .switch span::after { content: ""; position: absolute; width: 27px; height: 27px; left: 2px; top: 2px; background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
 .switch input:checked + span { background: var(--good); }
-.switch.accent input:checked + span { background: var(--accent); }
 .switch input:checked + span::after { transform: translateX(20px); }
 .switch input:disabled + span { opacity: .45; }
 .seg { display: flex; background: var(--chip); border-radius: 10px; padding: 2px; margin: 12px 0; }
@@ -308,12 +307,13 @@ nav.tabs.dragging .lens::before { transform: scale(1.06); background-color: colo
 .appcard-actions .refresh-pill.error { background: var(--bad); }
 .appcard-actions .refresh-pill:disabled { opacity: 1; }
 @keyframes pill-fill { from { width: 0; } to { width: 100%; } }
-/* My Apps' App IDs control: below the app cards, in SideStore's dark purple. */
-.appids-toggle { margin-top: 14px; color: #fff; border: 0;
-  background: linear-gradient(135deg, #2D1859, #1C0D36); box-shadow: 0 8px 24px rgba(45,24,89,.24); }
-.appids-toggle .muted { color: rgba(255,255,255,.7); }
-.appids-toggle .switch span { background: rgba(255,255,255,.26); }
-.appids-toggle .switch.accent input:checked + span { background: #C56BFF; }
+/* My Apps' App IDs action: below the app cards, as SideStore's black-and-purple entry. */
+.appids-entry { display: block; width: 100%; margin: 14px 0; padding: 18px 16px; text-align: center;
+  border: 0; border-top: 3px solid var(--accent); border-radius: 22px; color: #fff;
+  background: linear-gradient(180deg, #1C0D36, #0A0710); box-shadow: 0 8px 24px rgba(45,24,89,.28); }
+.appids-entry-title { display: block; font-size: 20px; font-weight: 750; letter-spacing: -.02em; }
+.appids-entry-sub { display: block; margin-top: 5px; color: #C56BFF; font-size: 13px; font-weight: 600; }
+.appids-entry:active { transform: scale(.98); }
 /* My Apps' "+" (Add IPA), as SideStore's: a bare plus at the end of the nav bar. */
 header.top .plus { position: relative; z-index: 1; flex: none; width: 30px; height: 30px; padding: 0 0 2px;
   display: grid; place-items: center; font-size: 27px; font-weight: 300; line-height: 1;
@@ -498,7 +498,7 @@ function header(title, extra = "", large = false, logo = false) {
 }
 function toggleRow(id, label, note, on, disabled) {
   return `<div class="row"><div class="grow"><div>${label}</div><div class="muted small">${note}</div></div>
-    <label class="switch${id === "show_app_ids" ? " accent" : ""}"><input type="checkbox" data-id="${id}" ${on ? "checked" : ""} ${disabled ? "disabled" : ""}
+    <label class="switch"><input type="checkbox" data-id="${id}" ${on ? "checked" : ""} ${disabled ? "disabled" : ""}
       onchange="toggled(this.dataset.id, this.checked)"><span></span></label></div>`;
 }
 function toggled(id, value) {
@@ -506,7 +506,6 @@ function toggled(id, value) {
   if (S?.settings) { S.settings[id] = value; applyTheme(); }
   act("settings", { settings: { [id]: value } });
   if (id === "preview" || id === "oled") render();   // both are visible on the page itself
-  if (id === "show_app_ids") { render(); if (value) loadAppIds(); }
 }
 
 // ---------------------------------------------------------------- setup
@@ -1384,9 +1383,25 @@ function myAppsView() {
     ${all || `<div class="card"><div class="empty">Apps you install from sidestore appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div></div>`}
     ${freeTeam() ? `<div class="small muted" style="text-align:center;margin-bottom:6px">A free Apple ID can have 3 of these apps at a time. sidestore itself runs in ${APP} and does not count.</div>` : ""}
     ${found.length ? `<div class="small muted" style="text-align:center;margin-bottom:6px">Apps tagged On this device are in the device's app list, not signed by sidestore: install one from sidestore to renew it.</div>` : ""}
-    ${S.setup.signed_in ? `<div class="card appids-toggle">${toggleRow("show_app_ids", "Show App IDs", "Show your App IDs below your apps.", !!S.settings?.show_app_ids)}</div>` : ""}
+    ${S.setup.signed_in ? appIdsEntry() : ""}
     ${appIdsHtml()}
   </div>`;
+}
+/** My Apps's App IDs action: it opens the list below the apps and closes it again. */
+function appIdsEntry() {
+  const shown = !!S.settings?.show_app_ids;
+  const ids = S.app_ids;
+  const detail = ids?.list ? `${ids.left} of ${ids.max} left` : "Show your registered App IDs";
+  return `<button class="appids-entry" onclick="toggleAppIds()" aria-expanded="${shown}"
+    aria-label="${shown ? "Hide" : "View"} App IDs"><span class="appids-entry-title">${shown ? "Hide App IDs" : "View App IDs"}</span>
+    <span class="appids-entry-sub">${esc(detail)}</span></button>`;
+}
+function toggleAppIds() {
+  const shown = !S.settings?.show_app_ids;
+  S.settings.show_app_ids = shown;
+  act("settings", { settings: { show_app_ids: shown } });
+  render();
+  if (shown) loadAppIds();
 }
 /** My Apps › Updates: newer versions from the apps' sources (each on its own track), and a newer sidestore. */
 function updatesSheet() {
