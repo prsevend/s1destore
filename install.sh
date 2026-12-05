@@ -26,7 +26,21 @@ if [ "$TERM_PROGRAM" != "a-Shell" ]; then
 fi
 
 DOCS="$HOME/Documents"
-TARBALL="${SIDESTORE_TARBALL:-https://codeload.github.com/prsevend/sidestorewasm/tar.gz/refs/heads/main}"
+REPOSITORY="prsevend/sidestorewasm"
+BRANCH="main"
+BUILD_HASH="${SIDESTORE_HASH:-}"
+if [ -z "$BUILD_HASH" ]; then
+  BUILD_HASH=$(printf '%s\n' "$SIDESTORE_TARBALL" | sed -n 's#.*/\([0-9a-f]\{40\}\).*#\1#p')
+fi
+if [ -z "$BUILD_HASH" ]; then
+  BUILD_HASH=$(curl -fsSL -H "Cache-Control: no-cache" "https://github.com/$REPOSITORY/commit/$BRANCH.patch" 2>/dev/null \
+    | sed -n 's/^From \([0-9a-f]\{40\}\).*/\1/p' | head -1)
+fi
+if [ -n "$BUILD_HASH" ]; then
+  TARBALL="${SIDESTORE_TARBALL:-https://codeload.github.com/$REPOSITORY/tar.gz/$BUILD_HASH}"
+else
+  TARBALL="${SIDESTORE_TARBALL:-https://codeload.github.com/$REPOSITORY/tar.gz/refs/heads/$BRANCH}"
+fi
 APP="$DOCS/.sidestore/app"
 WORK="$DOCS/.sidestore/install"
 
@@ -63,6 +77,11 @@ if [ "$ok" = 1 ]; then
 fi
 rm -rf "$WORK"
 if [ "$ok" = 1 ]; then
+  if [ -n "$BUILD_HASH" ]; then
+    printf '%s\n' "$BUILD_HASH" > "$DOCS/.sidestore/build-hash"
+  else
+    rm -f "$DOCS/.sidestore/build-hash"
+  fi
   # The pairing tool older a-Shell builds kept here; the store's own files stay.
   rm -rf "$DOCS/sidestore/pair.py" "$DOCS/sidestore/page.html" "$DOCS/sidestore/pairing"
   python3 "$DOCS/bin/sidestore" --version

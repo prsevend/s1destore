@@ -531,7 +531,8 @@ def action(app, r, web):
         if name == "update_all":
             return started("Updating apps", lambda a: a.update_all())
         if name == "update":
-            return started("Updating sidestore", lambda a: a.update())
+            branch = _s(r, "branch")
+            return started("Updating sidestore", lambda a: a.update(branch or None))
         if name == "place_pairing":
             bid = _s(r, "bundle_id")
             return started("Pairing file", lambda a: a.place_pairing(bid))

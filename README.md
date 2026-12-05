@@ -44,10 +44,20 @@ a-Shell build now: same code, same page, renamed to `sidestore`.
 ```sh
 sidestore                 open the store
 sidestore refresh         refresh every installed app
-sidestore update          install the newest build
+sidestore update          install the newest build of this build's channel
+sidestore update beta     install the newest beta build (or switch to beta)
+sidestore update public   install the newest public build (or switch to public)
+sidestore update --check  only say what is out there, change nothing
 sidestore log             print the log
-sidestore --version
+sidestore -v              show the version, channel and build hash
+sidestore --uninstall     remove sidestore, its settings and its command
 ```
+
+The channel is the branch a build belongs to: `beta` or `public` (`main`).
+`sidestore -v` says which one is running, and `sidestore update` follows it
+without being told. `sidestore update beta` and `sidestore update public`
+pick one instead, so the choice is always the user's; the page says the same
+under Settings › Update channel.
 
 Typed in the store's own window: `quit` closes it, `log` prints its log.
 

@@ -7,7 +7,8 @@
     sidestore updated         show the store's page again (the installer
                               runs it when it has finished)
     sidestore log             print the log
-    sidestore --version
+    sidestore -v              show the version, channel and build hash
+    sidestore --uninstall     remove sidestore and everything it keeps
 
 The store runs in the a-Shell window it was started in and shows its page
 in that window's own web view (`internalbrowser`). Typed in that window
@@ -28,7 +29,7 @@ import textwrap
 import threading
 import time
 
-from . import VERSION, ashell, held, state
+from . import BRANCH, VERSION, ashell, held, state
 from .log import line as log
 
 UPDATED = 75        # main()'s answer when the store is to start again into a new build
@@ -37,10 +38,15 @@ USAGE = """sidestore           open the store
 sidestore refresh   refresh apps
 sidestore openjit APP [universal|legacy|detach]
                     open an app with JIT
-sidestore update    update sidestore
+sidestore update [beta|public]
+                    update sidestore, or switch to that channel
+sidestore update --check
+                    only say what is out there
 sidestore updated   show the store's page again
 sidestore log       print the log
-sidestore --version"""
+sidestore -v        show the version, channel and build hash
+sidestore --uninstall
+                    remove sidestore, its settings and its command"""
 
 BOLD, DIM, GREEN, RED, CYAN = "1", "2", "32", "31", "36"
 WIDTH = 34          # lines fit the smallest iPhone upright
@@ -223,13 +229,31 @@ def leave_group_folder():
         pass
 
 
+def build_hash():
+    """The Git commit this build came from.
+
+    An installed a-Shell build has no .git folder, so the installer keeps the
+    hash beside it. A checkout finds its own hash with git.
+    """
+    from . import update
+    return update.current_hash()
+
+
+def version_line():
+    """The version, branch and commit hash, as `sidestore -v` shows them."""
+    commit = build_hash()
+    return "sidestore %s (%s%s)" % (VERSION, BRANCH, ", hash " + commit if commit else ", hash unknown")
+
+
 def main(argv, restarted=False, kept=None):
     os.makedirs(state.home(), exist_ok=True)
     leave_group_folder()
     command = argv[0] if argv else None
-    if command in ("--version", "-V"):
-        say("sidestore %s" % VERSION)
+    if command in ("--version", "-V", "-v"):
+        say(version_line())
         return 0
+    if command in ("--uninstall", "uninstall"):
+        return uninstall()
     if command == "log":
         from . import app, doctor
         say(doctor.report(app.App(), False))
@@ -244,13 +268,24 @@ def main(argv, restarted=False, kept=None):
     if command == "openjit":
         return open_jit(argv[1], argv[2] if len(argv) > 2 else None, there)
     if command == "update":
+        try:
+            branch, check = update_options(argv[1:])
+        except ValueError as e:
+            say(style(RED, "✗ %s" % e))
+            say(USAGE)
+            return 0
+        if check:
+            return update_check(branch)
         if there:
             say(style(BOLD, "sidestore is running:"))
             say("it updates itself now.")
-            there.ask("api/action", {"action": "update"})
+            request = {"action": "update"}
+            if branch:
+                request["branch"] = branch
+            there.ask("api/action", request)
             show_page(there.url())
             return 0
-        return update()
+        return update(branch)
     if command == "updated":
         return reopen(there)
     if there and not restarted:
@@ -287,10 +322,49 @@ def open_jit(name, script, there):
     return code
 
 
-def update():
+def update_options(args):
+    """What `sidestore update` was asked: the channel (none = this build's)
+    and whether it only wants to know what is out there."""
+    branch = None
+    check = False
+    for arg in args:
+        low = str(arg).strip().lower()
+        if low in ("--check", "-n"):
+            check = True
+        elif low in ("beta", "public", "main"):
+            branch = low
+        else:
+            raise ValueError("unknown update option %s" % arg)
+    return branch, check
+
+
+def update_check(branch=None):
+    """`sidestore update --check`: what the channel holds, without changing
+    anything."""
     from . import update as updater
     try:
-        version = updater.download_and_replace(lambda step: say(step))
+        info = updater.status(branch)
+    except RuntimeError as e:
+        say(style(RED, "✗ %s" % e))
+        return 1
+    where = info["branch"]
+    name = "public" if where == "main" else where
+    commit = ", hash " + info["hash"][:12] if info["hash"] else ""
+    if info["available"]:
+        if where != BRANCH:
+            say(style(BOLD, "Another channel:") + " sidestore %s is on %s%s." % (info["version"], name, commit))
+            say("Type `sidestore update %s` to switch to it." % name)
+        else:
+            say(style(BOLD, "Update available:") + " sidestore %s (%s%s)." % (info["version"], name, commit))
+    else:
+        say("sidestore %s (%s%s) is up to date." % (VERSION, name, commit))
+    return 0
+
+
+def update(branch=None):
+    from . import update as updater
+    try:
+        version = updater.download_and_replace(lambda step: say(step), branch)
     except RuntimeError as e:
         say(style(RED, "✗ %s" % e))
         return 1
@@ -299,6 +373,35 @@ def update():
     else:
         say(style(GREEN, "✓") + " " + style(BOLD, "Updated to %s." % version))
         say("Type sidestore to open it.")
+    return 0
+
+
+def uninstall():
+    """`sidestore --uninstall`: the store is closed, its code, its settings
+    and its command are removed. The apps it installed stay on the device,
+    and the files the user exported stay in ~/Documents/sidestore."""
+    running = Running.load()
+    if running and running.ask("api/ping"):
+        say("Closing the running store…")
+        running.ask("api/action", {"action": "quit"})
+        for _ in range(20):
+            if not running.ask("api/ping"):
+                break
+            time.sleep(0.2)
+    home = state.home()
+    command = os.path.join(os.path.dirname(home), "bin", "sidestore")
+    for name in ("app.new", "app.old"):
+        state.remove_tree(state.path(name))
+    state.remove_tree(state.path("app"))
+    state.remove_tree(home)
+    if os.path.isfile(command):
+        try:
+            os.remove(command)
+        except OSError as e:
+            log("uninstall: %s not removed: %s" % (command, e))
+    say(style(GREEN, "✓") + " " + style(BOLD, "sidestore was uninstalled."))
+    say("Its settings, pairing and app list were removed with it.")
+    say("The apps you installed stay on the device; your exported files stay in ~/Documents/sidestore.")
     return 0
 
 
