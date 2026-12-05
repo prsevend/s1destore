@@ -33,6 +33,12 @@ def channel(name=None):
     return CHANNELS[key]
 
 
+def channel_name(branch=None):
+    """The name people know a channel by: public (the main branch) or beta."""
+    branch = channel(branch)
+    return "public" if branch == "main" else branch
+
+
 def version_url(branch):
     return "https://raw.githubusercontent.com/%s/%s/sidestore/__init__.py" % (REPOSITORY, branch)
 
@@ -141,7 +147,7 @@ def download_and_replace(step, branch=None):
     """The newest build in place of this one; its version, or None when this
     one is the newest."""
     branch = channel(branch)
-    step("Asking for the newest %s build" % branch)
+    step("Asking for the newest %s build" % channel_name(branch))
     info = status(branch)
     version = info["version"]
     if not info["available"]:

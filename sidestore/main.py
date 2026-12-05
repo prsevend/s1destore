@@ -240,9 +240,11 @@ def build_hash():
 
 
 def version_line():
-    """The version, branch and commit hash, as `sidestore -v` shows them."""
+    """The version, channel and commit hash, as `sidestore -v` shows them."""
+    from . import update
     commit = build_hash()
-    return "sidestore %s (%s%s)" % (VERSION, BRANCH, ", hash " + commit if commit else ", hash unknown")
+    name = update.channel_name(BRANCH)
+    return "sidestore %s (%s%s)" % (VERSION, name, ", hash " + commit if commit else ", hash unknown")
 
 
 def main(argv, restarted=False, kept=None):
@@ -348,7 +350,7 @@ def update_check(branch=None):
         say(style(RED, "✗ %s" % e))
         return 1
     where = info["branch"]
-    name = "public" if where == "main" else where
+    name = updater.channel_name(where)
     commit = ", hash " + info["hash"][:12] if info["hash"] else ""
     if info["available"]:
         if where != BRANCH:
