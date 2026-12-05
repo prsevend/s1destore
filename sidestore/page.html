@@ -316,6 +316,10 @@ nav.tabs.dragging .lens::before { transform: scale(1.06); background-color: colo
 .appcard-actions .refresh-pill.active .pill-fill { width: var(--progress, 0%); }
 .appcard-actions .refresh-pill.active.unknown .pill-fill { width: 0; animation: pill-fill 8s linear forwards; }
 .appcard-actions .refresh-pill.active .pill-label { opacity: .9; }
+/* A refresh that has just finished: its fill takes the rest of the pill. */
+.appcard-actions .refresh-pill.rest { color: #fff; }
+.appcard-actions .refresh-pill.rest .pill-fill { width: 100%; animation: pill-rest 2ms linear forwards; }
+@keyframes pill-rest { from { width: var(--from, 0%); } to { width: 100%; } }
 .appcard-actions .refresh-pill.error { background: var(--bad); color: #fff; }
 .appcard-actions .refresh-pill:disabled { opacity: 1; }
 @keyframes pill-fill { from { width: 0; } to { width: 100%; } }
@@ -1385,6 +1389,15 @@ function refreshTaskFor(bundleId) {
 }
 let refreshErrorShown = "";
 const refreshStarted = {};
+/** Where a running refresh's fill is, and the fill that finishes it. */
+const fillStop = {}, fillRest = {};
+/** The fill of a refresh that has just finished: the rest of the way. */
+function fillRestFor(bundleId) {
+  const r = fillRest[bundleId];
+  if (!r) return null;
+  if (Date.now() > r.until) { delete fillRest[bundleId]; return null; }
+  return r;
+}
 /** What a failed refresh says: the error, and a button to try again. */
 function refreshErrorKey(task) { return `${task.bundle_id || ""}|${task.error || ""}`; }
 function refreshErrorSheet(task) {
@@ -1415,9 +1428,10 @@ function myAppsView() {
   const apps = list.map((i) => {
     const days = i.expires ? Math.max(0, Math.ceil((i.expires * 1000 - Date.now()) / 86400000)) : null;
     const task = refreshTaskFor(i.bundle_id);
+    const rest = fillRestFor(i.bundle_id);
     const label = task?.error ? "ERROR" : days === null ? "Refresh" : `${days} ${days === 1 ? "day" : "days"}`;
-    const cls = task?.error ? "error" : task?.active ? `active${task.unknown ? " unknown" : ""}` : "";
-    const progress = task?.active && task.progress != null ? `--progress:${task.progress}%` : "";
+    const cls = task?.error ? "error" : task?.active ? `active${task.unknown ? " unknown" : ""}` : rest ? "active rest" : "";
+    const progress = task?.active && task.progress != null ? `--progress:${task.progress}%` : rest ? `--from:${rest.from}%` : "";
     // The fill is a sweep of its own: the page is redrawn whenever the state
     // changes, so the sweep starts where the refresh really is, not at zero.
     const since = refreshStarted[i.bundle_id] || 0;
@@ -2383,12 +2397,25 @@ async function poll() {
     // from there, even though the page is redrawn while it runs.
     if (s.task && s.task.action === "refresh" && s.task.bundle_id && !s.task.done) {
       if (!refreshStarted[s.task.bundle_id]) refreshStarted[s.task.bundle_id] = Date.now();
+      // And where its fill is, so the pill can take the rest of the way when
+      // the refresh is done.
+      if (s.task.progress != null) fillStop[s.task.bundle_id] = s.task.progress;
+    }
+    // A refresh that has just finished: its pill fills the rest of the way.
+    if (s.task && s.task.action === "refresh" && s.task.bundle_id && s.task.done && !s.task.error
+        && !fillRest[s.task.bundle_id]) {
+      fillRest[s.task.bundle_id] = { from: fillStop[s.task.bundle_id] || 0, until: Date.now() + 1200 };
+    }
+    // The fill has had its moment: the pill goes back to the days left.
+    let finished = false;
+    for (const id in fillRest) {
+      if (Date.now() > fillRest[id].until) { delete fillRest[id]; finished = true; }
     }
     if (s.app_name && s.app_name !== APP) {
       APP = s.app_name;
       START_AGAIN = `Type <b>sidestore</b> in ${APP}, or tap the sidestore Shortcut.`;
     }
-    if (text !== lastState) { lastState = text; render(); }
+    if (text !== lastState || finished) { lastState = text; render(); }
   } catch (e) {
     // Starting again into a new build (after an update), making its listener again (after iOS took it), or gone.
     failures++;
