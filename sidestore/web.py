@@ -140,6 +140,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, pkgutil.get_data(__package__, "page.html"), "text/html; charset=utf-8")
         if route == "/logo.png":
             return self._send(200, pkgutil.get_data(__package__, "logo.png"), "image/png", "private, max-age=604800")
+        if route == "/wordmark.png":
+            return self._send(200, pkgutil.get_data(__package__, "wordmark.png"), "image/png", "private, max-age=604800")
         if route == "/icon":
             q = urllib.parse.parse_qs(query)
             url = (q.get("u") or [""])[0]

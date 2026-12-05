@@ -66,7 +66,7 @@ header.top .nav-title { position: absolute; left: 0; right: 0; bottom: 10px; mar
 header.top .grow, header.top .pill, header.top .gear { position: relative; z-index: 1; }
 header.top.large { position: static; min-height: 0; padding: calc(10px + env(safe-area-inset-top)) 16px 6px;
   background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 0; }
-header.top.large .large-title { font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -.026em; }
+header.top.large .large-title { font-size: 34px; line-height: 41px; font-weight: 600; letter-spacing: -.026em; }
 header.top .pill { padding: 6px 12px; font-size: 14px; }
 header.top .nav-title { color: var(--text); }
 h1.large { margin: 2px 0 10px; }
@@ -301,6 +301,30 @@ header.top .plus:active { opacity: .45; }
 /* The logo beside a large title (My Apps), as SideStore's pages show the app's. */
 header.top.large .titlerow { display: flex; align-items: center; gap: 10px; min-width: 0; }
 header.top .navlogo { width: 34px; height: 34px; border-radius: 9px; flex: none; }
+/* The wordmark: the name as vertical bars, white (black on a light page). */
+header.top .navwordmark { width: auto; height: 22px; border-radius: 0; flex: none; }
+:root[data-theme="light"] header.top .navwordmark { filter: invert(1); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) header.top .navwordmark { filter: invert(1); } }
+/* A phone: the wordmark and the big title on one line, the buttons under them. */
+@media (max-width: 600px) {
+  header.top.large { flex-wrap: wrap; row-gap: 10px; }
+  header.top.large .titlerow { flex: 1 0 100%; }
+  header.top.large .grow { display: none; }
+  header.top.large .plus { margin-left: auto; }
+  header.top .navwordmark { height: 20px; }
+}
+/* iPad: more room for everything, bigger type. */
+@media (min-width: 820px) {
+  .wrap { max-width: 1040px; }
+  body { font-size: 17px; }
+  header.top.large .large-title { font-size: 40px; line-height: 46px; }
+  h1 { font-size: 40px; line-height: 46px; }
+  h2 { font-size: 24px; }
+  nav.tabs { width: min(520px, calc(100% - 32px)); }
+  nav.tabs button { font-size: 12px; }
+  nav.tabs svg { width: 28px; height: 28px; }
+  .sheet { max-width: 760px; }
+}
 /* Settings, as SideStore's: small capitals over groups of rows, a foot under them, and the page in purple. */
 body[data-tab="options"] { background: linear-gradient(180deg, #F0DEFF 0, #E6CCFF 50%, #F5EBFF 100%); }
 body[data-tab="options"] header.top.large { background: transparent; }
@@ -470,7 +494,7 @@ const GEAR = tabIcons.options;
 /** The logo and the title; with buttons, they take the top row (as iOS's toolbars) and the title goes under them. */
 /** A nav bar with the title in it, as SideStore's compact one; `large` for its large-title pages (34 px). */
 function header(title, extra = "", large = false, logo = false) {
-  const pic = logo ? `<img src="logo.png" alt="" class="navlogo">` : "";
+  const pic = logo ? `<img src="wordmark.png" alt="sidestore" class="navwordmark">` : "";
   return large
     ? `<header class="top large"><div class="titlerow">${pic}<h1 class="large-title">${title}</h1></div><div class="grow"></div>${extra}</header>`
     : `<header class="top">${pic}<h1 class="nav-title">${title}</h1><div class="grow"></div>${extra}</header>`;
@@ -864,7 +888,7 @@ function featuredView() {
   const present = new Set(C.apps.map(categoryOf));
   const chips = [["", "All"], ...CATEGORIES.filter(([k]) => present.has(k))];
   return `<div class="wrap">
-    ${header("Browse", `<button class="pill quiet" onclick="openSheet({kind:'sources'})">Sources</button>`, true)}
+    ${header("Browse", `<button class="pill quiet" onclick="openSheet({kind:'sources'})">Sources</button>`, true, true)}
     <input class="search" type="search" placeholder="Search apps" value="${esc(query)}" oninput="query=this.value;renderList()">
     <div class="cats">${chips.map(([k, l]) => `<button class="cat ${category === k ? "on" : ""}" data-c="${k}" onclick="pickCategory(this.dataset.c)">${l}</button>`).join("")}</div>
     <div id="list">${listHtml()}</div>
@@ -1639,7 +1663,7 @@ function optionsView() {
     + srow("Reset sidestore", "", "ask({title:'Reset sidestore?', message:'sidestore forgets the Apple ID session, the pairing, sources, settings and its app list, and starts setup again. Apps stay on the device.', ok:'Reset', danger:true, run:reset})", "bad")
     + srow("Quit sidestore", "", "quit()", "bad");
   return `<div class="wrap">
-    ${header("Settings", "", true)}
+    ${header("Settings", "", true, true)}
     ${sec("ACCOUNT", account, st.signed_in || st.enterprise ? "" : "Sign in with your Apple ID to download apps from sidestore.")}
     ${sec("PAIRING", pairing, "Developer Mode must be on: Settings \u203a Privacy & Security \u203a Developer Mode." + (st.devmode === false ? " It is off now." : ""))}
     ${sec("DISPLAY", display, "Personalize your sidestore experience.")}
@@ -2190,24 +2214,16 @@ function switchTab(t) {
   // Once per page: is a newer sidestore published?
   if (t === "apps" && !selfChecked) { selfChecked = true; act("check_self_update"); }
 }
-let appIdsError = "", appIdsLoading = false, appIdsTries = 0;
-/** The App IDs: asked for as soon as the store is up, so they are there the
- * moment the user wants to install something or to see them. */
+let appIdsError = "", appIdsLoading = false;
+/** The App IDs (My Apps, install sheets): asked for when the user asks for
+ * them, not before. */
 async function loadAppIds(forSheet) {
-  if (appIdsLoading || !S || needsSetup() || !S.setup?.signed_in || S.app_ids) return;
-  if (appIdsError && !forSheet) return;
+  if (appIdsLoading || appIdsError || !S || (tab !== "apps" && !forSheet) || (!forSheet && !S.settings?.show_app_ids)
+      || needsSetup() || !S.setup?.signed_in || S.app_ids) return;
   appIdsLoading = true;
   const r = await act("app_ids");
   appIdsLoading = false;
-  if (r.ok) { appIdsError = ""; appIdsTries = 0; return; }
-  const message = r.message || "Could not load the App IDs.";
-  if (forSheet) { appIdsError = message; render(); return; }
-  // A start-up try that failed (no network yet, Apple said no): try again a
-  // few times, then leave it to the App IDs list to say what happened.
-  appIdsTries++;
-  if (appIdsTries < 4) { setTimeout(() => loadAppIds(), 10000); return; }
-  appIdsError = message;
-  render();
+  if (!r.ok) { appIdsError = r.message || "Could not load the App IDs."; render(); }
 }
 let lastState = "", failures = 0, boot = null, polling = false;
 async function poll() {
@@ -2270,8 +2286,6 @@ async function loadCatalog() {
 }
 (async () => {
   await poll();
-  // The App IDs are asked for now, not when the user happens to want them.
-  loadAppIds();
   await loadCatalog();
   act("catalog_refresh").then(() => setTimeout(loadCatalog, 800));
   check();
