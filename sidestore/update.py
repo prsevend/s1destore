@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import tarfile
+import time
 
 from . import BRANCH, REPOSITORY, VERSION, http, state, store
 from .log import line as log
@@ -58,8 +59,9 @@ def published():
 def published_hash():
     """The commit the branch points at, or "" when GitHub cannot say."""
     try:
-        r = store.client().get(HASH_URL, headers={"Accept": "application/vnd.github+json",
-                                                    "Cache-Control": "no-cache"}, timeout=20)
+        url = "%s?t=%d" % (HASH_URL, int(time.time()))
+        r = store.client().get(url, headers={"Accept": "application/vnd.github+json",
+                                               "Cache-Control": "no-cache"}, timeout=20)
         text = r.text() if r.ok else ""
     except (http.HttpError, OSError):
         return ""
