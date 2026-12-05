@@ -157,6 +157,14 @@ class App:
             t = self._task()
             t["step"], t["progress"] = text, min(int(pct), 100)
 
+    def at(self, text, pct):
+        """A step with a percent: the page's pill follows it (the refresh
+        says how far it is, not only what it is doing)."""
+        log("task: %s (%d%%)" % (text, pct))
+        with self.lock:
+            t = self._task()
+            t["step"], t["progress"] = text, max(0, min(100, int(pct)))
+
     def ask(self, kind, title, message, options=()):
         """Shows a question on the page and waits for the answer (None:
         cancelled)."""
@@ -287,7 +295,19 @@ class App:
             record = flow.load_record()
             if record is None:
                 raise TaskError("This device is not paired yet.")
-            s = _bounded(lambda: session_mod.Session(record), 45, session_mod.NO_ROUTE)
+            s = None
+            for attempt in (1, 2):
+                try:
+                    s = _bounded(lambda: session_mod.Session(record), 45, session_mod.NO_ANSWER)
+                    break
+                except Exception as e:
+                    # The tunnel does not always come up at once: iOS may have
+                    # moved the pairing service to another port, and the long
+                    # search for it can be cut short. Try once more.
+                    if attempt == 2:
+                        raise
+                    log("device: the tunnel did not come up (%s); trying once more" % e)
+                    time.sleep(1)
             try:
                 dm = services.developer_mode(s)
             except Exception:
@@ -746,14 +766,16 @@ class App:
         if job.enterprise is not None:
             return self.refresh_enterprise(job, entries)
         started = time.monotonic()
-        self.step("Checking the certificate, App IDs and apps")
+        self.at("Checking the certificate, App IDs and apps", 10)
         self.ensure_shared(job)
         sh = job.shared[0]
         gone = self.forget_missing(sh.on_device)
         gone_ids = {g.bundle_id for g in gone}
         entries = [e for e in entries if e.bundle_id not in gone_ids]
+        self.at("Asking Apple for new profiles", 30)
         results = install.refresh_profiles(portal_mod.Portal(job.apple[0], job.apple[1]), job.team.id, job.session,
                                            entries, sh, self.step)
+        self.at("New profiles installed", 60)
         refreshed, slow = [], []
         saved = install.installed()
         for e, r in zip(entries, results):
@@ -773,6 +795,7 @@ class App:
             if len(slow) > 1:
                 with self.lock:
                     self._task()["title"] = "Signing again: %d of %d" % (n + 1, len(slow))
+                self.at("Signing again: %d of %d" % (n + 1, len(slow)), 60 + 40 * n // max(len(slow), 1))
             try:
                 self.resign(job, e)
                 refreshed.append(e.bundle_id)

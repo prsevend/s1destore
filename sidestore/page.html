@@ -317,7 +317,7 @@ nav.tabs.dragging .lens::before { transform: scale(1.06); background-color: colo
 /* No percent yet: the fill sweeps from 20% to 50%. */
 .appcard-actions .refresh-pill.active.unknown .pill-fill { width: 20%; animation: pill-fill 8s linear forwards; }
 /* A percent was seen: the fill goes from where it was to what the percent says. */
-.appcard-actions .refresh-pill.active.step .pill-fill { animation: pill-step .3s ease forwards; }
+.appcard-actions .refresh-pill.active.step .pill-fill { animation: pill-step .18s ease forwards; }
 .appcard-actions .refresh-pill.active .pill-label { opacity: .9; }
 /* A refresh that has just finished: its fill takes the rest of the way,
  * to 50%. */
@@ -1404,7 +1404,7 @@ let refreshTracked = null;
  *  the next (downloading, then uploading, then installing): they total up to
  *  about 200. That total is shrunk to 100, and the pill goes from 20% filled
  *  to 50% filled as it goes. */
-const FILL_MIN = 20, FILL_MAX = 50, FILL_TOTAL = 200, FILL_SECONDS = 8;
+const FILL_MIN = 20, FILL_MAX = 50, FILL_TOTAL = 200, FILL_SECONDS = 4;
 /** What a total percent fills of the pill. */
 function fillFor(total) {
   return FILL_MIN + (FILL_MAX - FILL_MIN) * Math.max(0, Math.min(1, total / FILL_TOTAL));

@@ -29,6 +29,7 @@ PAIRING_PORT = 49152
 NO_WIFI = "Not on Wi-Fi. Join Wi-Fi and try again."
 NO_VPN = "LocalDevVPN is not connected. Open it and tap Connect."
 NO_ROUTE = "No connection to the device. Join Wi-Fi and connect LocalDevVPN."
+NO_ANSWER = "The device does not answer through LocalDevVPN. Try again in a moment."
 
 
 class OpenError(Exception):
@@ -131,12 +132,13 @@ def route():
 ANSWERED, CLOSED, SILENT = "answered", "closed", "silent"
 
 
-def knock(host, port, answer):
+def knock(host, port, answer, connect=3):
     """Does `port` answer an RPPairing handshake (the RemotePairing service)?
     ANSWERED; CLOSED (refused, or something else took it: look elsewhere);
-    SILENT (nothing came back: LocalDevVPN is not carrying it)."""
+    SILENT (nothing came back: the packet went nowhere, or the port is
+    filtered and the connection timed out)."""
     try:
-        s = socket.create_connection((host, port), timeout=3)
+        s = socket.create_connection((host, port), timeout=connect)
     except (ConnectionRefusedError, ConnectionResetError):
         return CLOSED
     except OSError:
@@ -172,21 +174,21 @@ def endpoint():
         return e
     first = [p for p in (_saved_port(), PAIRING_PORT) if p]
     for port in first:
-        k = knock(LOOPBACK, port, 5)
+        k = knock(LOOPBACK, port, 2)
         if k == ANSWERED:
             return LOOPBACK, port
-        if k == SILENT:
-            raise NoRoute(NO_ROUTE)
-        log("device: port %d refused" % port)
+        # A port that did not answer is not the end of it: the service can be
+        # on another port, and the tunnel can be there all the same.
+        log("device: port %d %s" % (port, "did not answer" if k == SILENT else "refused"))
     log("device: %d is not the pairing service; knocking on the other dynamic ports" % PAIRING_PORT)
     started = time.monotonic()
     ports = [p for p in range(PAIRING_PORT + 1, 65536) if p != 62078 and p not in first]
-    with ThreadPoolExecutor(32) as pool:
-        for at in range(0, len(ports), 32):
+    with ThreadPoolExecutor(64) as pool:
+        for at in range(0, len(ports), 64):
             if time.monotonic() - started > 90:
                 break
-            chunk = ports[at:at + 32]
-            results = list(pool.map(lambda p: (p, knock(LOOPBACK, p, 0.3)), chunk))
+            chunk = ports[at:at + 64]
+            results = list(pool.map(lambda p: (p, knock(LOOPBACK, p, 0.3, connect=0.5)), chunk))
             found = next((p for p, k in results if k == ANSWERED), None)
             if found:
                 log("device: the pairing service answers on %d" % found)
@@ -196,7 +198,7 @@ def endpoint():
                     pass
                 return LOOPBACK, found
             if all(k == SILENT for _, k in results):
-                raise NoRoute(NO_ROUTE)
+                raise OpenError(NO_ANSWER)
     raise OpenError("The device does not answer through LocalDevVPN: restart the device and try again.")
 
 
