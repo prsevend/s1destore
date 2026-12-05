@@ -301,11 +301,13 @@ nav.tabs.dragging .lens::before { transform: scale(1.06); background-color: colo
   font-size: 14px; background: var(--good); color: #fff; }
 .appcard-actions .refresh-pill .pill-label { position: relative; z-index: 1; }
 .appcard-actions .refresh-pill .pill-fill { position: absolute; z-index: 0; inset: 0 auto 0 0; width: 0;
-  background: rgba(255,255,255,.30); transition: width .3s ease; }
+  background: var(--good); transition: width .3s ease; }
+/* While it refreshes: what is left of the pill is gray, the green takes it over. */
+.appcard-actions .refresh-pill.active { background: color-mix(in srgb, var(--muted) 45%, var(--card)); color: var(--text); }
 .appcard-actions .refresh-pill.active .pill-fill { width: var(--progress, 0%); }
 .appcard-actions .refresh-pill.active.unknown .pill-fill { width: 0; animation: pill-fill 8s linear forwards; }
-.appcard-actions .refresh-pill.active .pill-label { opacity: .85; }
-.appcard-actions .refresh-pill.error { background: var(--bad); }
+.appcard-actions .refresh-pill.active .pill-label { opacity: .9; }
+.appcard-actions .refresh-pill.error { background: var(--bad); color: #fff; }
 .appcard-actions .refresh-pill:disabled { opacity: 1; }
 @keyframes pill-fill { from { width: 0; } to { width: 100%; } }
 /* My Apps' apps: one card each; side by side on an iPad when there are
@@ -1372,6 +1374,32 @@ function refreshTaskFor(bundleId) {
     progress: t.progress == null ? null : Math.max(0, Math.min(100, t.progress)) };
   return null;
 }
+let refreshErrorShown = "";
+const refreshStarted = {};
+/** What a failed refresh says: the error, and a button to try again. */
+function refreshErrorKey(task) { return `${task.bundle_id || ""}|${task.error || ""}`; }
+function refreshErrorSheet(task) {
+  const name = task.name || "That app";
+  return {
+    title: `${name} did not refresh`,
+    body: `<div class="notice bad task-error"><span class="error-badge">ERROR</span><span>${esc(task.error)}</span></div>
+      <div class="small muted" style="text-align:center;margin-top:10px">The refresh did not finish. Try again, or close this and refresh the app later from its card.</div>`,
+    foot: `<button class="btn" data-id="${esc(task.bundle_id)}" data-name="${esc(task.name)}" onclick="retryRefresh(this.dataset.id,this.dataset.name)">Retry</button>
+      <button class="btn secondary" onclick="closeSheet()">Close</button>`,
+  };
+}
+/** A refresh of one app, on its own: no sheet, only its pill. */
+function startRefresh(id, name) {
+  refreshErrorShown = "";
+  act("refresh", { bundle_id: id, name: name, quiet: true });
+}
+/** The retry in the error sheet: the failed task goes, the app is refreshed again. */
+async function retryRefresh(id, name) {
+  closeSheet();
+  refreshErrorShown = "";
+  await act("dismiss");
+  startRefresh(id, name);
+}
 function myAppsView() {
   const list = (S.installed || []).slice().sort((a, b) => a.name.localeCompare(b.name));
   const found = detectedApps();
@@ -1381,10 +1409,14 @@ function myAppsView() {
     const label = task?.error ? "ERROR" : days === null ? "Refresh" : `${days} ${days === 1 ? "day" : "days"}`;
     const cls = task?.error ? "error" : task?.active ? `active${task.unknown ? " unknown" : ""}` : "";
     const progress = task?.active && task.progress != null ? `--progress:${task.progress}%` : "";
+    // The fill is a sweep of its own: the page is redrawn whenever the state
+    // changes, so the sweep starts where the refresh really is, not at zero.
+    const since = refreshStarted[i.bundle_id] || 0;
+    const delay = task?.active && task.unknown && since ? `style="animation-delay:-${Math.max(0, Date.now() - since)}ms"` : "";
     const detail = task?.error ? `ERROR: ${task.error}` : `Refresh ${i.name}${days === null ? "" : `, ${days} days left`}`;
     const refreshPill = `<button class="pill refresh-pill ${cls}" style="${progress}" data-id="${esc(i.bundle_id)}" data-name="${esc(i.name)}"
-      onclick="act('refresh',{bundle_id:this.dataset.id,name:this.dataset.name,quiet:true})" aria-label="${esc(detail)}" title="${esc(detail)}"${task?.active ? " disabled" : ""}>
-      <span class="pill-fill"></span><span class="pill-label">${esc(label)}</span></button>`;
+      onclick="startRefresh(this.dataset.id,this.dataset.name)" aria-label="${esc(detail)}" title="${esc(detail)}"${task?.active ? " disabled" : ""}>
+      <span class="pill-fill" ${delay}></span><span class="pill-label">${esc(label)}</span></button>`;
     return `<div class="appcard"><div class="appcard-top">${iconHtml(i)}<div class="grow">
       <div class="ell appcard-name">${esc(i.name)}</div><div class="ell muted small">${esc(i.version)}</div></div>
       <div class="appcard-actions">${refreshPill}
@@ -1526,7 +1558,7 @@ function appMenuSheet(id) {
         ${i.custom_icon || i.options.icon ? `<div class="row"><button class="link" data-id="${esc(id)}" onclick="changeApp(this.dataset.id, { icon: '' }, 'its own icon')">Use its own icon again</button></div>` : ""}
       </div>
       <div class="card">
-        <div class="row"><button class="link" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="closeSheet();act('refresh',{bundle_id:this.dataset.id,name:this.dataset.name,quiet:true})">Refresh</button></div>
+        <div class="row"><button class="link" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="closeSheet();startRefresh(this.dataset.id,this.dataset.name)">Refresh</button></div>
         ${jitScriptRow(i)}
         ${lc ? `<div class="row"><button class="link" data-id="${esc(id)}" data-name="${esc(i.name)}" onclick="closeSheet();act('lc_certificate',{bundle_id:this.dataset.id,name:this.dataset.name})">Give it the certificate</button></div>` : ""}
         ${PAIRING_KINDS.includes(i.kind) ? `<div class="row"><button class="link" data-id="${esc(id)}" onclick="closeSheet();act('place_pairing',{bundle_id:this.dataset.id})">Give it the pairing file again</button></div>` : ""}
@@ -2033,7 +2065,14 @@ async function copyLog() {
 
 // ---------------------------------------------------------------- sheets
 function openSheet(s) { sheet = s; renderSheet(); }
-function closeSheet() { sheet = null; renderSheet(); }
+function closeSheet() {
+  // A failed refresh keeps its place on the pill (ERROR); it says its piece
+  // once, and closing the sheet is saying it was read.
+  const t = S?.task;
+  if (t?.quiet && t.error) refreshErrorShown = refreshErrorKey(t);
+  sheet = null;
+  renderSheet();
+}
 /** An in-page confirmation, in the page's own look. */
 function ask({ title, message, ok, danger, run }) { openSheet({ kind: "confirm", title, message, ok, danger, run }); }
 function confirmed() { const run = sheet?.run; closeSheet(); if (run) run(); }
@@ -2077,7 +2116,11 @@ function sheetParts() {
   const q = S?.question, task = S?.task;
   if (q) return { key: "q" + q.id, ...questionSheet(q) };
   // A quiet task (one app's refresh) shows itself in that app's pill; it does
-  // not put a sheet over the page.
+  // not put a sheet over the page. A failed one does say so, with a retry.
+  if (task?.quiet && task.error) {
+    if (refreshErrorShown === refreshErrorKey(task)) return null;
+    return { key: "re", closable: true, ...refreshErrorSheet(task) };
+  }
   if (task && !task.quiet) return { key: "t", ...taskSheet(task) };
   if (!sheet) return null;
   switch (sheet.kind) {
@@ -2278,7 +2321,7 @@ async function loadAppIds(forSheet) {
   appIdsLoading = false;
   if (!r.ok) { appIdsError = r.message || "Could not load the App IDs."; render(); }
 }
-let lastState = "", failures = 0, boot = null, polling = false, quietTask = "";
+let lastState = "", failures = 0, boot = null, polling = false, quietDismissed = false;
 async function poll() {
   if (polling) return;
   polling = true;
@@ -2292,9 +2335,15 @@ async function poll() {
     S = s;
     // A quiet task (one app's refresh) that is done and fine leaves no trace:
     // its pill goes back to the days left.
-    if (s.task && s.task.quiet && s.task.done && !s.task.error && quietTask !== s.task.title) {
-      quietTask = s.task.title;
-      act("dismiss");
+    if (s.task && s.task.quiet && s.task.done && !s.task.error) {
+      if (!quietDismissed) { quietDismissed = true; act("dismiss"); }
+    } else if (!s.task) {
+      quietDismissed = false;
+    }
+    // When a refresh starts, the page notes the time: the pill's fill goes
+    // from there, even though the page is redrawn while it runs.
+    if (s.task && s.task.action === "refresh" && s.task.bundle_id && !s.task.done) {
+      if (!refreshStarted[s.task.bundle_id]) refreshStarted[s.task.bundle_id] = Date.now();
     }
     if (s.app_name && s.app_name !== APP) {
       APP = s.app_name;
