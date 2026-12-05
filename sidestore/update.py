@@ -47,8 +47,14 @@ def tarball_url(branch):
     return "https://codeload.github.com/%s/tar.gz/refs/heads/%s" % (REPOSITORY, branch)
 
 
-def hash_url(branch):
-    return "https://github.com/%s/commit/%s.patch" % (REPOSITORY, branch)
+def ref_url(branch):
+    """Where the API says what commit a branch holds."""
+    return "https://api.github.com/repos/%s/git/ref/heads/%s" % (REPOSITORY, branch)
+
+
+def feed_url(branch):
+    """The feed of a branch's commits: its first entry is its head."""
+    return "https://github.com/%s/commits/%s.atom" % (REPOSITORY, branch)
 
 
 def app_dir():
@@ -109,15 +115,24 @@ def published(branch=None):
 
 
 def published_hash(branch=None):
-    """The commit the branch points at, or "" when GitHub cannot say."""
+    """The commit the branch points at, or "" when GitHub cannot say.
+
+    The API says it, and the branch's own feed of commits says it too. A
+    patch of the branch does not: a branch whose head is a merge is a
+    series of patches, and the first of them is its oldest commit.
+    """
     branch = channel(branch)
-    try:
-        r = store.client().get(hash_url(branch), headers={"Cache-Control": "no-cache"}, timeout=20)
-        text = r.text() if r.ok else ""
-    except (http.HttpError, OSError):
-        return ""
-    m = re.search(r"^From ([0-9a-f]{40})\b", text, re.M)
-    return m.group(1) if m else ""
+    for url, pattern in ((ref_url(branch), r'"sha"\s*:\s*"([0-9a-f]{40})"'),
+                          (feed_url(branch), r"Commit/([0-9a-f]{40})")):
+        try:
+            r = store.client().get(url, headers={"Cache-Control": "no-cache"}, timeout=20)
+            text = r.text() if r.ok else ""
+        except (http.HttpError, OSError):
+            continue
+        m = re.search(pattern, text, re.M)
+        if m:
+            return m.group(1)
+    return ""
 
 
 def current_hash():
