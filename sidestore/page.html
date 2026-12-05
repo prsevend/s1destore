@@ -148,6 +148,7 @@ ol.how li { margin: 6px 0; }
 .switch span { position: absolute; inset: 0; background: var(--line); border-radius: 31px; transition: .2s; }
 .switch span::after { content: ""; position: absolute; width: 27px; height: 27px; left: 2px; top: 2px; background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
 .switch input:checked + span { background: var(--good); }
+.switch.accent input:checked + span { background: var(--accent); }
 .switch input:checked + span::after { transform: translateX(20px); }
 .switch input:disabled + span { opacity: .45; }
 .seg { display: flex; background: var(--chip); border-radius: 10px; padding: 2px; margin: 12px 0; }
@@ -162,6 +163,9 @@ textarea.log { width: 100%; height: 300px; font: 12px/1.35 ui-monospace, Menlo, 
 .empty { text-align: center; padding: 24px 10px; color: var(--muted); }
 .notice { border-left: 3px solid var(--warn); padding: 8px 12px; background: var(--card); border-radius: 10px; margin: 10px 0; font-size: 14px; }
 .notice.bad { border-color: var(--bad); }
+.task-error { display: flex; align-items: flex-start; gap: 10px; }
+.error-badge { flex: none; padding: 3px 8px; border-radius: 999px; background: var(--bad); color: #fff;
+  font-size: 11px; font-weight: 800; letter-spacing: .04em; }
 .note { color: var(--warn); font-size: 13px; margin-top: 4px; }
 details summary { color: var(--accent); font-weight: 600; padding: 12px 0; cursor: pointer; }
 .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -294,7 +298,16 @@ nav.tabs.dragging .lens::before { transform: scale(1.06); background-color: colo
   border-top: .5px solid var(--line); }
 .appcard-foot .pill { padding: 5px 16px; font-size: 14px; }
 .appcard-actions { display: flex; align-items: center; gap: 8px; flex: none; }
-.appcard-actions .refresh-pill { padding: 6px 13px; font-size: 14px; background: var(--good); color: #fff; }
+.appcard-actions .refresh-pill { position: relative; overflow: hidden; isolation: isolate; padding: 6px 13px;
+  font-size: 14px; background: var(--good); color: #fff; }
+.appcard-actions .refresh-pill .pill-label { position: relative; z-index: 1; }
+.appcard-actions .refresh-pill .pill-fill { position: absolute; z-index: 0; inset: 0 auto 0 0; width: 0;
+  background: rgba(255,255,255,.24); transition: width .3s ease; }
+.appcard-actions .refresh-pill.active .pill-fill { width: var(--progress, 0%); }
+.appcard-actions .refresh-pill.active.unknown .pill-fill { width: 0; animation: pill-fill 6s linear forwards; }
+.appcard-actions .refresh-pill.error { background: var(--bad); }
+.appcard-actions .refresh-pill:disabled { opacity: 1; }
+@keyframes pill-fill { from { width: 0; } to { width: 100%; } }
 /* My Apps' "+" (Add IPA), as SideStore's: a bare plus at the end of the nav bar. */
 header.top .plus { position: relative; z-index: 1; flex: none; width: 30px; height: 30px; padding: 0 0 2px;
   display: grid; place-items: center; font-size: 27px; font-weight: 300; line-height: 1;
@@ -479,7 +492,7 @@ function header(title, extra = "", large = false, logo = false) {
 }
 function toggleRow(id, label, note, on, disabled) {
   return `<div class="row"><div class="grow"><div>${label}</div><div class="muted small">${note}</div></div>
-    <label class="switch"><input type="checkbox" data-id="${id}" ${on ? "checked" : ""} ${disabled ? "disabled" : ""}
+    <label class="switch${id === "show_app_ids" ? " accent" : ""}"><input type="checkbox" data-id="${id}" ${on ? "checked" : ""} ${disabled ? "disabled" : ""}
       onchange="toggled(this.dataset.id, this.checked)"><span></span></label></div>`;
 }
 function toggled(id, value) {
@@ -1327,15 +1340,28 @@ function foundCard(d) {
       onclick="openSheet({kind:'edit',id:this.dataset.id,detected:true})">Edit</button></div>
     <div class="appcard-foot"><span class="chip">Install it from sidestore to renew it</span></div></div>`;
 }
+/** The refresh running for this app, so its pill can show the work and its failure. */
+function refreshTaskFor(bundleId) {
+  const t = S?.task;
+  if (!t || t.action !== "refresh" || t.bundle_id !== bundleId) return null;
+  if (t.error) return { error: t.error };
+  if (!t.done) return { active: true, unknown: t.progress == null,
+    progress: t.progress == null ? null : Math.max(0, Math.min(100, t.progress)) };
+  return null;
+}
 function myAppsView() {
   const list = (S.installed || []).slice().sort((a, b) => a.name.localeCompare(b.name));
   const found = detectedApps();
   const apps = list.map((i) => {
     const days = i.expires ? Math.max(0, Math.ceil((i.expires * 1000 - Date.now()) / 86400000)) : null;
-    const refreshPill = days === null ? `<button class="pill quiet refresh-pill" data-id="${esc(i.bundle_id)}" data-name="${esc(i.name)}"
-      onclick="act('refresh',{bundle_id:this.dataset.id,name:this.dataset.name})" aria-label="Refresh ${esc(i.name)}">Refresh</button>`
-      : `<button class="pill refresh-pill" data-id="${esc(i.bundle_id)}" data-name="${esc(i.name)}"
-      onclick="act('refresh',{bundle_id:this.dataset.id,name:this.dataset.name})" aria-label="Refresh ${esc(i.name)}, ${days} days left">${days} ${days === 1 ? "day" : "days"}</button>`;
+    const task = refreshTaskFor(i.bundle_id);
+    const label = task?.error ? "ERROR" : days === null ? "Refresh" : `${days} ${days === 1 ? "day" : "days"}`;
+    const cls = task?.error ? "error" : task?.active ? `active${task.unknown ? " unknown" : ""}` : "";
+    const progress = task?.active && task.progress != null ? `--progress:${task.progress}%` : "";
+    const detail = task?.error ? `ERROR: ${task.error}` : `Refresh ${i.name}${days === null ? "" : `, ${days} days left`}`;
+    const refreshPill = `<button class="pill refresh-pill ${cls}" style="${progress}" data-id="${esc(i.bundle_id)}" data-name="${esc(i.name)}"
+      onclick="act('refresh',{bundle_id:this.dataset.id,name:this.dataset.name})" aria-label="${esc(detail)}" title="${esc(detail)}"${task?.active ? " disabled" : ""}>
+      <span class="pill-fill"></span><span class="pill-label">${esc(label)}</span></button>`;
     return `<div class="appcard"><div class="appcard-top">${iconHtml(i)}<div class="grow">
       <div class="ell appcard-name">${esc(i.name)}</div><div class="ell muted small">${esc(i.version)}</div></div>
       <div class="appcard-actions">${refreshPill}
@@ -1950,6 +1976,7 @@ function confirmed() { const run = sheet?.run; closeSheet(); if (run) run(); }
 
 function taskSheet(task) {
   const pct = task.progress;
+  const isRefresh = task.action === "refresh";
   const code = S.pairing_code;
   // The how-to is there from the start, so the sheet keeps its height while it slides in.
   const pairing = (S.pairing_waiting || task.action === "pair") && !task.done;
@@ -1958,9 +1985,9 @@ function taskSheet(task) {
   return {
     title: task.title, closable: task.done,
     body: `${code && !task.done ? `<div class="muted small" style="text-align:center;margin-top:12px">Pairing code</div><div class="code">${esc(code.slice(0, 3))} ${esc(code.slice(3))}</div>` : ""}
-      ${task.error ? `<div class="notice bad" style="white-space:pre-wrap">${esc(task.error)}</div>` : `<p>${esc(task.step || "Working…")}</p>`}
+      ${task.error ? `<div class="notice bad task-error" style="white-space:pre-wrap"><span class="error-badge">ERROR</span><span>${esc(task.error)}</span></div>` : `<p>${esc(task.step || "Working…")}</p>`}
       ${task.done && task.next?.share?.password ? `<div class="secret">${esc(task.next.share.password)}</div>` : ""}
-      ${task.done ? "" : `<div class="bar ${pct == null ? "indet" : ""}"><i style="width:${pct ?? 35}%"></i></div>`}
+      ${task.done || isRefresh ? "" : `<div class="bar ${pct == null ? "indet" : ""}"><i style="width:${pct ?? 35}%"></i></div>`}
       ${offerPip ? `<button class="btn secondary" onclick="startPip(pipKind())">Show Picture in Picture</button>
         <div class="muted small" style="margin-top:6px">It keeps sidestore running while you are in another app.</div>` : ""}
       ${pairing ? pairingHow() : ""}`,

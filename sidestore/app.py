@@ -197,7 +197,9 @@ class App:
                     # "action": what the page asked for (its Picture in Picture follows pair and lc_install_local).
                     self.i["task"] = {"title": title, "step": "", "progress": None, "error": "", "done": False,
                                       "retry": None, "next": None,
-                                      "action": retry.get("action", "") if isinstance(retry, dict) else ""}
+                                      "action": retry.get("action", "") if isinstance(retry, dict) else "",
+                                      "bundle_id": retry.get("bundle_id", "") if isinstance(retry, dict) else "",
+                                      "name": retry.get("name", "") if isinstance(retry, dict) else ""}
                 mark_task(title, retry)
                 log("task: start %s" % title)
                 try:
