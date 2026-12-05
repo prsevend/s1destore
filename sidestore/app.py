@@ -8,7 +8,7 @@ import threading
 import time
 import traceback
 
-from . import VERSION, ashell, enterprise, held, install, state, store, switch
+from . import BRANCH, VERSION, ashell, enterprise, held, install, state, store, switch
 from .apple import anisette, gsa, portal as portal_mod
 from .device import jit, services, session as session_mod
 from .install import Installed
@@ -125,7 +125,7 @@ class App:
             entries.append(d)
         with self.lock:
             i = self.i
-            return {"version": VERSION, "app_name": ashell.app_name(), "boot": boot_id(), "setup": dict(i["setup"]),
+            return {"version": VERSION, "channel": BRANCH, "app_name": ashell.app_name(), "boot": boot_id(), "setup": dict(i["setup"]),
                     "task": i["task"],
                     "question": i["question"], "pairing_code": i["pairing_code"],
                     "pairing_waiting": i["pairing_waiting"], "settings": state.settings(), "installed": entries,
@@ -1206,7 +1206,7 @@ class App:
     # --- Apple ID: App IDs, certificates ---------------------------------------------------------
 
     def check_self_update(self):
-        """Whether the branch sidestore updates from holds a newer build (My
+        """Whether the channel sidestore updates from holds a newer build (My
         Apps › Updates shows sidestore then)."""
         from . import update
         newer = update.newer_available()
@@ -1601,12 +1601,13 @@ class App:
                 cache += size
         return cache, ipas
 
-    def update(self):
-        """Options › Update sidestore: the newest build from the branch, then
-        the store starts again into it at the same address (the page reloads
-        by itself)."""
+    def update(self, branch=None):
+        """Options › Update sidestore: the newest build from the channel (the
+        one this build belongs to, unless another is named), then the store
+        starts again into it at the same address (the page reloads by
+        itself)."""
         from . import update
-        version = update.download_and_replace(self.step)
+        version = update.download_and_replace(self.step, branch)
         if version is None:
             return "sidestore %s is the newest build." % VERSION
         with self.lock:

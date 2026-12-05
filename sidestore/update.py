@@ -3,20 +3,46 @@ the branch sidestore is published on (`BRANCH`), its package taken from
 GitHub's tarball of the branch, checked (its version, every file compiles)
 and put in place of the installed one in one rename; the running store then
 starts again into it at the same address (main.py), as Open Minis's
-supervisor did."""
+supervisor did.
+
+Two channels exist: `beta` (this branch) and `public` (the `main` branch).
+The build says which channel it belongs to (`BRANCH`), so `sidestore update`
+follows it without being told; `sidestore update beta` and `sidestore update
+public` pick one, and `--check` only asks what is out there."""
 
 import io
 import os
 import re
 import shutil
+import subprocess
 import tarfile
 
 from . import BRANCH, REPOSITORY, VERSION, http, state, store
 from .log import line as log
 
-VERSION_URL = "https://raw.githubusercontent.com/%s/%s/sidestore/__init__.py" % (REPOSITORY, BRANCH)
-TARBALL_URL = "https://codeload.github.com/%s/tar.gz/refs/heads/%s" % (REPOSITORY, BRANCH)
-HASH_URL = "https://github.com/%s/commit/%s.patch" % (REPOSITORY, BRANCH)
+CHANNELS = {"public": "main", "main": "main", "beta": "beta"}
+
+
+def channel(name=None):
+    """The branch a channel name means: public is `main`, beta is `beta`."""
+    if not name:
+        return BRANCH
+    key = str(name).strip().lower()
+    if key not in CHANNELS:
+        raise ValueError("unknown update channel %s (use beta or public)" % name)
+    return CHANNELS[key]
+
+
+def version_url(branch):
+    return "https://raw.githubusercontent.com/%s/%s/sidestore/__init__.py" % (REPOSITORY, branch)
+
+
+def tarball_url(branch):
+    return "https://codeload.github.com/%s/tar.gz/refs/heads/%s" % (REPOSITORY, branch)
+
+
+def hash_url(branch):
+    return "https://github.com/%s/commit/%s.patch" % (REPOSITORY, branch)
 
 
 def app_dir():
@@ -42,10 +68,11 @@ def version_in(text):
     return m.group(1) if m else None
 
 
-def published():
+def published(branch=None):
     """The version the branch holds now."""
+    branch = channel(branch)
     try:
-        r = store.client().get(VERSION_URL, headers={"Cache-Control": "no-cache"})
+        r = store.client().get(version_url(branch), headers={"Cache-Control": "no-cache"})
         text = r.text()
     except http.HttpError as e:
         raise RuntimeError("the newest build cannot be asked for: %s" % e) from e
@@ -55,10 +82,11 @@ def published():
     return version
 
 
-def published_hash():
+def published_hash(branch=None):
     """The commit the branch points at, or "" when GitHub cannot say."""
+    branch = channel(branch)
     try:
-        r = store.client().get(HASH_URL, headers={"Cache-Control": "no-cache"}, timeout=20)
+        r = store.client().get(hash_url(branch), headers={"Cache-Control": "no-cache"}, timeout=20)
         text = r.text() if r.ok else ""
     except (http.HttpError, OSError):
         return ""
@@ -66,17 +94,57 @@ def published_hash():
     return m.group(1) if m else ""
 
 
-def newer_available():
-    """Whether the branch holds a newer build than this one."""
-    return key(published()) > key(VERSION)
+def current_hash():
+    """The commit of the build that is running.
+
+    An installed build has no .git folder, so the installer keeps the hash
+    beside it; a checkout finds its own hash with git.
+    """
+    text = state.read_text("build-hash").strip().lower()
+    if re.fullmatch(r"[0-9a-f]{7,40}", text):
+        return text
+    try:
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        text = subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"],
+                                       stderr=subprocess.DEVNULL, timeout=3).decode().strip().lower()
+        if re.fullmatch(r"[0-9a-f]{40}", text):
+            return text
+    except (OSError, subprocess.SubprocessError, UnicodeDecodeError):
+        pass
+    return ""
 
 
-def download_and_replace(step):
+def status(branch=None):
+    """What the channel holds and whether it is worth installing: its
+    version, its commit, this build's commit, and whether they differ."""
+    branch = channel(branch)
+    version = published(branch)
+    commit = published_hash(branch)
+    here = current_hash()
+    if branch != BRANCH:
+        # Another channel: switching is the point, even when its version
+        # number is lower (public is older than beta today).
+        available = True
+    elif commit and here:
+        available = commit != here
+    else:
+        available = key(version) > key(VERSION)
+    return {"branch": branch, "version": version, "hash": commit, "current_hash": here, "available": available}
+
+
+def newer_available(branch=None):
+    """Whether the channel holds a build different from this one."""
+    return status(branch)["available"]
+
+
+def download_and_replace(step, branch=None):
     """The newest build in place of this one; its version, or None when this
     one is the newest."""
-    step("Asking for the newest build")
-    version = published()
-    if key(version) <= key(VERSION):
+    branch = channel(branch)
+    step("Asking for the newest %s build" % branch)
+    info = status(branch)
+    version = info["version"]
+    if not info["available"]:
         return None
     # Compared resolved: on iOS /var is a link to /private/var, and the
     # command's path and $HOME name the same folder each their own way (owner,
@@ -86,7 +154,7 @@ def download_and_replace(step):
         raise RuntimeError("sidestore runs from %s, not from its install: update that copy itself." % here)
     step("Downloading sidestore %s" % version)
     try:
-        r = store.client().get(TARBALL_URL, timeout=300)
+        r = store.client().get(tarball_url(branch), timeout=300)
         if not r.ok:
             r.read()
             raise RuntimeError("download failed: HTTP %d" % r.status)
@@ -105,7 +173,7 @@ def download_and_replace(step):
             raise RuntimeError("the download is version %s, not %s" % (got, version))
         # Keep the exact commit beside the installed code: an archive has no .git,
         # so `sidestore -v` could not otherwise name the build it is running.
-        commit = published_hash()
+        commit = published_hash(branch)
         try:
             if commit:
                 state.write_private(state.path("build-hash"), commit + "\n")

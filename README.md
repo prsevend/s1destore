@@ -26,6 +26,14 @@ page again (a window that has gone reopens it): an install that finished runs
 it by itself. A store whose window was closed stops on its own rather than
 holding the port with nothing to show.
 
+Two channels exist: `beta` (this branch, the newest builds) and `public` (the
+`main` branch, stable releases). `sidestore -v` shows which one is running and
+`sidestore update` follows it; `sidestore update beta` and `sidestore update
+public` switch to one, and `sidestore update --check` only asks what is out
+there. `sidestore --uninstall` closes the store and removes it, its settings,
+its pairing and its command; the apps it installed stay on the device and the
+files it exported stay in `~/Documents/sidestore`.
+
 ## Why a-Shell, and not rootshell behind Safari
 
 The store is a page and a server. a-Shell serves the page into **its own** web
@@ -44,10 +52,20 @@ a-Shell build now: same code, same page, renamed to `sidestore`.
 ```sh
 sidestore                 open the store
 sidestore refresh         refresh every installed app
-sidestore update          install the newest build
+sidestore update          install the newest build of this build's channel
+sidestore update beta     install the newest beta build (or switch to beta)
+sidestore update public   install the newest public build (or switch to public)
+sidestore update --check  only say what is out there, change nothing
 sidestore log             print the log
-sidestore -v              show the version and build hash
+sidestore -v              show the version, channel and build hash
+sidestore --uninstall     remove sidestore, its settings and its command
 ```
+
+The channel is the branch a build belongs to: `beta` or `public` (`main`).
+`sidestore -v` says which one is running, and `sidestore update` follows it
+without being told. `sidestore update beta` and `sidestore update public`
+pick one instead, so the choice is always the user's; the page says the same
+under Settings › Update channel.
 
 Typed in the store's own window: `quit` closes it, `log` prints its log.
 

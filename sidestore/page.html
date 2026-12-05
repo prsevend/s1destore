@@ -1403,6 +1403,27 @@ function toggleAppIds() {
   render();
   if (shown) loadAppIds();
 }
+/** Settings › Update channel: which builds sidestore updates itself from. */
+function channelSheet() {
+  const current = S.channel === "beta" ? "beta" : "public";
+  const row = (name, title, note) => `<button class="row" style="width:100%;background:none;border:0;padding:12px 0;text-align:left"
+      onclick="chooseChannel('${name}')"><div class="grow"><div style="font-weight:600">${title}</div>
+      <div class="muted small">${note}</div></div>${current === name ? '<span class="tag">Current</span>' : ""}</button>`;
+  return {
+    title: "Update channel",
+    body: `<div class="card">${row("beta", "Beta", "The newest builds, as they come.")}${row("public", "Public", "Stable releases only.")}</div>
+      <div class="small muted" style="text-align:center;margin-top:10px">Switching installs the newest build of that channel and starts it again.</div>`,
+    foot: `<button class="btn secondary" onclick="closeSheet()">Close</button>`,
+  };
+}
+function chooseChannel(name) {
+  const current = S.channel === "beta" ? "beta" : "public";
+  closeSheet();
+  if (current === name) return;
+  ask({ title: "Switch to " + (name === "beta" ? "Beta" : "Public") + "?",
+    message: "sidestore installs the newest build of that channel and starts again into it.",
+    ok: "Switch", run: () => act("update", { branch: name }) });
+}
 /** My Apps › Updates: newer versions from the apps' sources (each on its own track), and a newer sidestore. */
 function updatesSheet() {
   const ups = S.updates || [];
@@ -1665,7 +1686,9 @@ function optionsView() {
       "Show Alexander White's account instead of yours, for screenshots and demos.", set.preview)
     + srow("Error Log", "", "showLog()") + srow("Clear Cache", esc(mbText(cacheBytes)), "confirmClearCache()")
     + srow("Clear Stored IPAs", esc(mbText(ipaBytes)), "confirmClearIpas()", "bad");
-  const about = srow("Version", `sidestore ${esc(S.version)}`) + srow("Update sidestore", "", "act('update')")
+  const channelName = S.channel === "beta" ? "Beta" : "Public";
+  const about = srow("Version", `sidestore ${esc(S.version)}`) + srow("Update channel", esc(channelName), "openSheet({kind:'channel'})")
+    + srow("Update sidestore", "", "act('update')")
     + srow("Shortcuts", "", "openSheet({kind:'shortcuts'})")
     + srow("Reset sidestore", "", "ask({title:'Reset sidestore?', message:'sidestore forgets the Apple ID session, the pairing, sources, settings and its app list, and starts setup again. Apps stay on the device.', ok:'Reset', danger:true, run:reset})", "bad")
     + srow("Quit sidestore", "", "quit()", "bad");
@@ -2041,6 +2064,7 @@ function sheetParts() {
     case "appmenu": return { key: "appmenu", closable: true, ...appMenuSheet(sheet.id) };
     case "edit": return { key: "edit", closable: true, ...editSheet() };
     case "updates": return { key: "updates", closable: true, ...updatesSheet() };
+    case "channel": return { key: "channel", closable: true, ...channelSheet() };
     case "anisette": return { key: "anisette", closable: true, ...anisetteSheet() };
     case "confirm": return { key: "confirm", closable: true, title: sheet.title,
       body: `<p class="muted">${esc(sheet.message)}</p>`,
