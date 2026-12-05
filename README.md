@@ -11,10 +11,10 @@ device itself. Python 3, running in [a-Shell](https://apps.apple.com/app/id14738
 Open a-Shell (or a-Shell mini, both free on the App Store) and run one line:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/beta/install.sh | sh
 ```
 
-It downloads the branch, puts the store in `Documents/.sidestore/app` and the
+It downloads the beta branch, puts the store in `Documents/.sidestore/app` and the
 `sidestore` command in `Documents/bin` (a-Shell looks for commands there),
 and prints `sidestore 1.40`. Then type `sidestore` and press Return. The
 store opens its page in a-Shell's web view; the terminal stays behind it and

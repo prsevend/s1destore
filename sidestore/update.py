@@ -25,12 +25,15 @@ def app_dir():
 
 
 def key(version):
-    """A version for comparing: 1.2.4-alpha.1 < 1.2.4 < 1.2.5."""
-    m = re.match(r"(\d+)\.(\d+)\.(\d+)(?:-[a-z]+\.?(\d+))?$", version.strip())
+    """A version for comparing: 1.2.4-alpha.1 < 1.2.4 < 1.2.5.
+
+    Two-part versions are allowed too: 1.40 is 1.40.0.
+    """
+    m = re.match(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-[a-z]+\.?(\d+))?$", version.strip())
     if not m:
         return None
     major, minor, patch, pre = m.groups()
-    return int(major), int(minor), int(patch), (0, int(pre)) if pre else (1, 0)
+    return int(major), int(minor or 0), int(patch or 0), (0, int(pre)) if pre else (1, 0)
 
 
 def version_in(text):

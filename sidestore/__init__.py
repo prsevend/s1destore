@@ -7,4 +7,4 @@ VERSION = "1.40"
 # Where this build is published: the branch `sidestore update` and the
 # install line take it from.
 REPOSITORY = "prsevend/sidestorewasm"
-BRANCH = "main"
+BRANCH = "beta"
