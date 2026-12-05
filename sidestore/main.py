@@ -354,7 +354,7 @@ def update_check(branch=None):
         return 1
     where = info["branch"]
     name = updater.channel_name(where)
-    commit = ", hash " + info["hash"][:12] if info["hash"] else ""
+    commit = " (hash %s)" % info["hash"][:12] if info["hash"] else ""
     if info["available"]:
         if where != BRANCH:
             say(style(BOLD, "Another channel:") + " sidestore %s%s." % (updater.version_label(info["version"], where), commit))
