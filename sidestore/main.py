@@ -240,11 +240,14 @@ def build_hash():
 
 
 def version_line():
-    """The version, channel and commit hash, as `sidestore -v` shows them."""
+    """The version and commit hash, as `sidestore -v` shows them.
+
+    The version carries its channel and build: 1.3.9-public.1.
+    """
     from . import update
     commit = build_hash()
-    name = update.channel_name(BRANCH)
-    return "sidestore %s (%s%s)" % (VERSION, name, ", hash " + commit if commit else ", hash unknown")
+    version = update.version_label(VERSION, BRANCH)
+    return "sidestore %s (hash %s)" % (version, commit or "unknown")
 
 
 def main(argv, restarted=False, kept=None):
@@ -354,12 +357,12 @@ def update_check(branch=None):
     commit = ", hash " + info["hash"][:12] if info["hash"] else ""
     if info["available"]:
         if where != BRANCH:
-            say(style(BOLD, "Another channel:") + " sidestore %s is on %s%s." % (info["version"], name, commit))
+            say(style(BOLD, "Another channel:") + " sidestore %s%s." % (updater.version_label(info["version"], where), commit))
             say("Type `sidestore update %s` to switch to it." % name)
         else:
-            say(style(BOLD, "Update available:") + " sidestore %s (%s%s)." % (info["version"], name, commit))
+            say(style(BOLD, "Update available:") + " sidestore %s%s." % (updater.version_label(info["version"], where), commit))
     else:
-        say("sidestore %s (%s%s) is up to date." % (VERSION, name, commit))
+        say("sidestore %s%s is up to date." % (updater.version_label(VERSION, BRANCH), commit))
     return 0
 
 

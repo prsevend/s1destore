@@ -58,20 +58,32 @@ def app_dir():
 
 
 def key(version):
-    """A version for comparing: 1.2.4-alpha.1 < 1.2.4 < 1.2.5.
+    """A version for comparing: 1.40 < 1.40-public.1 < 1.40-public.2 < 1.41.
 
-    Two-part versions are allowed too: 1.40 is 1.40.0.
+    Two-part versions are allowed too: 1.40 is 1.40.0. A channel build
+    (the -public.1 in 1.40-public.1) counts above the plain release it
+    belongs to, so a build that names its channel is newer than one that
+    does not.
     """
     m = re.match(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-[a-z]+\.?(\d+))?$", version.strip())
     if not m:
         return None
     major, minor, patch, pre = m.groups()
-    return int(major), int(minor or 0), int(patch or 0), (0, int(pre)) if pre else (1, 0)
+    return int(major), int(minor or 0), int(patch or 0), (2, int(pre)) if pre else (1, 0)
 
 
 def version_in(text):
     m = re.search(r'^VERSION = "([^"]+)"', text, re.M)
     return m.group(1) if m else None
+
+
+def version_label(version, branch=None):
+    """A version with its channel on it: 1.40-beta.1, 1.3.9-public.1."""
+    name = channel_name(channel(branch))
+    version = (version or "").strip()
+    if not version:
+        return name
+    return version if name in version else "%s-%s" % (version, name)
 
 
 def published(branch=None):
