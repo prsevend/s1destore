@@ -33,7 +33,7 @@ if [ -z "$BUILD_HASH" ]; then
   BUILD_HASH=$(printf '%s\n' "$SIDESTORE_TARBALL" | sed -n 's#.*/\([0-9a-f]\{40\}\).*#\1#p')
 fi
 if [ -z "$BUILD_HASH" ]; then
-  BUILD_HASH=$(curl -fsSL "https://github.com/$REPOSITORY/commit/$BRANCH.patch" 2>/dev/null \
+  BUILD_HASH=$(curl -fsSL -H "Cache-Control: no-cache" "https://github.com/$REPOSITORY/commit/$BRANCH.patch" 2>/dev/null \
     | sed -n 's/^From \([0-9a-f]\{40\}\).*/\1/p' | head -1)
 fi
 if [ -n "$BUILD_HASH" ]; then
