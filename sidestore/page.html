@@ -313,12 +313,21 @@ nav.tabs.dragging .lens::before { transform: scale(1.06); background-color: colo
   background: var(--good); transition: width .3s ease; }
 /* While it refreshes: what is left of the pill is gray, the green takes it over. */
 .appcard-actions .refresh-pill.active { background: color-mix(in srgb, var(--muted) 45%, var(--card)); color: var(--text); }
-.appcard-actions .refresh-pill.active .pill-fill { width: var(--progress, 0%); }
-.appcard-actions .refresh-pill.active.unknown .pill-fill { width: 0; animation: pill-fill 8s linear forwards; }
+.appcard-actions .refresh-pill.active .pill-fill { width: var(--progress, 20%); }
+/* No percent yet: the fill sweeps from 20% to 50%. */
+.appcard-actions .refresh-pill.active.unknown .pill-fill { width: 20%; animation: pill-fill 8s linear forwards; }
+/* A percent was seen: the fill goes from where it was to what the percent says. */
+.appcard-actions .refresh-pill.active.step .pill-fill { animation: pill-step .18s ease forwards; }
 .appcard-actions .refresh-pill.active .pill-label { opacity: .9; }
+/* A refresh that has just finished: its fill takes the rest of the way,
+ * to 50%. */
+.appcard-actions .refresh-pill.rest { color: #fff; }
+.appcard-actions .refresh-pill.rest .pill-fill { width: var(--to, 50%); animation: pill-rest 2ms linear forwards; }
+@keyframes pill-fill { from { width: 20%; } to { width: 50%; } }
+@keyframes pill-step { from { width: var(--from, 20%); } to { width: var(--progress, 50%); } }
+@keyframes pill-rest { from { width: var(--from, 20%); } to { width: var(--to, 50%); } }
 .appcard-actions .refresh-pill.error { background: var(--bad); color: #fff; }
 .appcard-actions .refresh-pill:disabled { opacity: 1; }
-@keyframes pill-fill { from { width: 0; } to { width: 100%; } }
 /* My Apps' apps: one card each; side by side on an iPad when there are
    enough of them, a lone app filling the row. */
 .appcards { display: grid; gap: 10px; }
@@ -717,7 +726,68 @@ function login() {
 // both only inside the tap, never a play() outside one (docs/pairing.md).
 const pipCv = $("#pipcv"), pipCtx = pipCv.getContext("2d"), pipVid = $("#pipvid");
 let pipWanted = "", pipSince = 0, pipDoneAt = 0, pipTick = 0;
-pipVid.srcObject = pipCv.captureStream(8);        // attached at load, not played
+const pipCanvasStream = pipCv.captureStream ? pipCv.captureStream(8) : null;
+pipVid.srcObject = pipCanvasStream;               // attached at load, not played
+
+/** iOS and iPadOS Safari do not show a video that plays a canvas's stream:
+ * the canvas changes, the video stays blank, so the Picture in Picture is an
+ * empty grey box (WebKit bug 181663). A loopback through WebRTC gives the
+ * video an ordinary track, which iOS does show; it is asked for at once, so
+ * it is ready before the first tap, and it is used only if the video really
+ * shows nothing. */
+let pipLoop = null, pipLoopTried = false, pipNeedsLoop = false, pipWatchT = 0, pipBlankKnown = false;
+function pipLoopback() {
+  if (pipLoopTried) return;
+  pipLoopTried = true;
+  if (!window.RTCPeerConnection || !pipCanvasStream) return;
+  try {
+    const track = pipCanvasStream.getVideoTracks()[0];
+    if (!track) return;
+    const a = new RTCPeerConnection(), b = new RTCPeerConnection();
+    window.pipPeers = [a, b];                     // kept alive: closing them stops the track
+    a.onicecandidate = e => { if (e.candidate) b.addIceCandidate(e.candidate).catch(() => {}); };
+    b.onicecandidate = e => { if (e.candidate) a.addIceCandidate(e.candidate).catch(() => {}); };
+    a.addTrack(track, pipCanvasStream);
+    const got = new Promise(res => { b.ontrack = e => res(e.streams[0]); });
+    (async () => {
+      const offer = await a.createOffer();
+      await a.setLocalDescription(offer);
+      await b.setRemoteDescription(offer);
+      const answer = await b.createAnswer();
+      await b.setLocalDescription(answer);
+      await a.setRemoteDescription(answer);
+      pipLoop = await got;
+      if (pipNeedsLoop) pipSwap();
+    })().catch(e => console.warn("pip: the WebRTC loopback did not work", e));
+  } catch (e) { console.warn("pip: no WebRTC here", e); }
+}
+/** Is the video showing anything at all? (iOS with a canvas stream: no.) */
+function pipBlank() {
+  try {
+    if (!pipVid.videoWidth || pipVid.readyState < 2) return false;   // no frame yet: no verdict
+    const c = document.createElement("canvas"); c.width = 16; c.height = 16;
+    const x = c.getContext("2d");
+    x.drawImage(pipVid, 0, 0, 16, 16);
+    const d = x.getImageData(0, 0, 16, 16).data;
+    for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 90) return false;
+    return true;
+  } catch (e) { return false; }
+}
+/** Swaps in the WebRTC loopback: that one iOS shows. */
+function pipSwap() {
+  if (!pipLoop) { pipNeedsLoop = true; return; }
+  if (pipVid.srcObject === pipLoop) return;
+  pipVid.srcObject = pipLoop;
+  pipNeedsLoop = false;
+  pipVid.play().catch(() => {});
+}
+/** A moment after the Picture in Picture opens: if nothing is on the video,
+ * iOS is the one that needs the loopback. */
+function pipWatch() {
+  clearTimeout(pipWatchT);
+  pipWatchT = setTimeout(() => { if (pipBlank()) { pipBlankKnown = true; pipSwap(); } }, 1500);
+}
+pipLoopback();
 const pipLogo = new Image();
 pipLogo.src = "logo.png";
 const PIP_FONT = '-apple-system, "SF Pro Display", system-ui, sans-serif';
@@ -786,15 +856,18 @@ function pipDraw() {
   c.fillStyle = (Date.now() / 500 | 0) % 2 ? "#6E11B8" : "#6E11B9"; c.fillRect(W - 1, H - 1, 1, 1);   // a new frame each time
 }
 setInterval(() => { if (pipWanted || ++pipTick % 4 === 0) pipDraw(); }, 250);
+setInterval(() => { if (pipWanted) { try { pipVid.poster = pipCv.toDataURL("image/png"); } catch (e) {} } }, 5000);
 function toPip() {
   try {
     if (pipVid.webkitSupportsPresentationMode && pipVid.webkitSupportsPresentationMode("picture-in-picture")) pipVid.webkitSetPresentationMode("picture-in-picture");
     else if (pipVid.requestPictureInPicture) pipVid.requestPictureInPicture().catch(() => {});
   } catch (e) {}
+  pipWatch();
 }
 /** Called straight from a tap: kind "pair" or "lc". */
 function startPip(kind) {
   pipWanted = kind; pipSince = Date.now(); pipDoneAt = 0; pipSeen = false;
+  if (pipBlankKnown && pipLoop) pipSwap();     // iOS: the one it shows, before it opens
   pipDraw(); toPip(); pipVid.play().catch(() => {});
 }
 function stopPip() {
@@ -1379,12 +1452,52 @@ function refreshTaskFor(bundleId) {
   const t = S?.task;
   if (!t || t.action !== "refresh" || t.bundle_id !== bundleId) return null;
   if (t.error) return { error: t.error };
-  if (!t.done) return { active: true, unknown: t.progress == null,
-    progress: t.progress == null ? null : Math.max(0, Math.min(100, t.progress)) };
+  if (!t.done) {
+    const seen = fillSeen[bundleId];
+    // With a percent seen, the pill follows it; without one yet, it sweeps.
+    return { active: true, unknown: !seen, fill: seen ? seen.shown : null };
+  }
   return null;
 }
 let refreshErrorShown = "";
 const refreshStarted = {};
+let refreshTracked = null;
+/** The pill's fill while an app refreshes: from 20% of the pill to 50% of it.
+ *
+ *  The store reports 0-100 for each thing it does, and starts again at 0 for
+ *  the next (downloading, then uploading, then installing): they total up to
+ *  about 200. That total is shrunk to 100, and the pill goes from 20% filled
+ *  to 50% filled as it goes. */
+const FILL_MIN = 20, FILL_MAX = 50, FILL_TOTAL = 200, FILL_SECONDS = 4;
+/** What a total percent fills of the pill. */
+function fillFor(total) {
+  return FILL_MIN + (FILL_MAX - FILL_MIN) * Math.max(0, Math.min(1, total / FILL_TOTAL));
+}
+/** Where the sweep (no percent yet) is after a while. */
+function fillSweep(ms) {
+  return FILL_MIN + (FILL_MAX - FILL_MIN) * Math.max(0, Math.min(1, ms / (FILL_SECONDS * 1000)));
+}
+/** What each app's refresh has reported: the percent, its total, the fill. */
+const fillSeen = {}, fillRest = {};
+/** The system sees a percent for this app's refresh: the pill follows it.
+ *  `sweep` is where the fill already is when no percent had been seen. */
+function seenPercent(id, percent, sweep) {
+  const f = fillSeen[id] || (fillSeen[id] = { last: 0, base: 0, shown: sweep == null ? FILL_MIN : sweep, from: null, moved: false });
+  const p = Math.max(0, Math.min(100, Number(percent) || 0));
+  // The next thing starts again at 0: the percents total up.
+  if (p < f.last - 10) f.base += f.last;
+  f.last = p;
+  const to = Math.max(f.shown, fillFor(f.base + p));
+  if (to !== f.shown) { f.from = f.shown; f.shown = to; f.moved = true; }
+  return f.moved;
+}
+/** The fill of a refresh that has just finished: the rest of the way. */
+function fillRestFor(bundleId) {
+  const r = fillRest[bundleId];
+  if (!r) return null;
+  if (Date.now() > r.until) { delete fillRest[bundleId]; return null; }
+  return r;
+}
 /** What a failed refresh says: the error, and a button to try again. */
 function refreshErrorKey(task) { return `${task.bundle_id || ""}|${task.error || ""}`; }
 function refreshErrorSheet(task) {
@@ -1415,9 +1528,17 @@ function myAppsView() {
   const apps = list.map((i) => {
     const days = i.expires ? Math.max(0, Math.ceil((i.expires * 1000 - Date.now()) / 86400000)) : null;
     const task = refreshTaskFor(i.bundle_id);
+    const rest = fillRestFor(i.bundle_id);
+    const seen = fillSeen[i.bundle_id];
+    // A percent just moved the fill: it glides there once, from where it was.
+    const step = seen && seen.moved;
+    if (step) seen.moved = false;
     const label = task?.error ? "ERROR" : days === null ? "Refresh" : `${days} ${days === 1 ? "day" : "days"}`;
-    const cls = task?.error ? "error" : task?.active ? `active${task.unknown ? " unknown" : ""}` : "";
-    const progress = task?.active && task.progress != null ? `--progress:${task.progress}%` : "";
+    const cls = task?.error ? "error" : task?.active
+      ? `active${task.unknown ? " unknown" : step ? " step" : ""}` : rest ? "active rest" : "";
+    const progress = task?.active && !task.unknown
+      ? `--progress:${task.fill}%;--from:${step && seen.from != null ? seen.from : task.fill}%`
+      : rest ? `--from:${rest.from}%;--to:${FILL_MAX}%` : "";
     // The fill is a sweep of its own: the page is redrawn whenever the state
     // changes, so the sweep starts where the refresh really is, not at zero.
     const since = refreshStarted[i.bundle_id] || 0;
@@ -2379,16 +2500,45 @@ async function poll() {
     } else if (!s.task) {
       quietDismissed = false;
     }
-    // When a refresh starts, the page notes the time: the pill's fill goes
-    // from there, even though the page is redrawn while it runs.
-    if (s.task && s.task.action === "refresh" && s.task.bundle_id && !s.task.done) {
-      if (!refreshStarted[s.task.bundle_id]) refreshStarted[s.task.bundle_id] = Date.now();
+    // One app's refresh at a time is followed: its pill's fill goes from 20%
+    // to 50% as the percents the store reports total up.
+    const t = s.task && s.task.action === "refresh" && s.task.bundle_id ? s.task : null;
+    let moved = false;
+    if (t && !t.done) {
+      if (refreshTracked !== t.bundle_id) {
+        // A refresh starts: the page notes the time, so a sweep without a
+        // percent goes from there however often the page is redrawn.
+        refreshTracked = t.bundle_id;
+        refreshStarted[refreshTracked] = Date.now();
+        delete fillSeen[refreshTracked];
+      }
+      // The system sees a percent: the pill follows it.
+      if (t.progress != null) {
+        const sweep = fillSeen[refreshTracked] ? null : fillSweep(Date.now() - refreshStarted[refreshTracked]);
+        moved = seenPercent(refreshTracked, t.progress, sweep);
+      }
+    } else if (refreshTracked) {
+      // Finished or gone: the fill takes the rest of the way to 50%.
+      if (t && !t.error && !fillRest[refreshTracked]) {
+        const seen = fillSeen[refreshTracked];
+        const from = seen ? seen.shown : fillSweep(Date.now() - refreshStarted[refreshTracked]);
+        fillRest[refreshTracked] = { from, until: Date.now() + 1200 };
+        moved = true;
+      }
+      delete refreshStarted[refreshTracked];
+      delete fillSeen[refreshTracked];
+      refreshTracked = null;
+    }
+    // The fill has had its moment: the pill goes back to the days left.
+    let finished = false;
+    for (const id in fillRest) {
+      if (Date.now() > fillRest[id].until) { delete fillRest[id]; finished = true; }
     }
     if (s.app_name && s.app_name !== APP) {
       APP = s.app_name;
       START_AGAIN = `Type <b>sidestore</b> in ${APP}, or tap the sidestore Shortcut.`;
     }
-    if (text !== lastState) { lastState = text; render(); }
+    if (text !== lastState || finished || moved) { lastState = text; render(); }
   } catch (e) {
     // Starting again into a new build (after an update), making its listener again (after iOS took it), or gone.
     failures++;
