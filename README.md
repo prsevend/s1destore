@@ -51,7 +51,8 @@ sidestore update          install the newest build of this build's channel
 sidestore update beta     install the newest beta build (or switch to beta)
 sidestore update public   install the newest public build (or switch to public)
 sidestore update --check  only say what is out there, change nothing
-sidestore log             print the log
+sidestore log             print the diagnostics report
+sidestore --log           print the log, with its tags in colour
 sidestore -v              show the version, channel and build hash
 sidestore --uninstall     remove sidestore, its settings and its command
 ```
@@ -62,7 +63,19 @@ without being told. `sidestore update beta` and `sidestore update public`
 pick one instead, so the choice is always the user's; the page says the same
 under Settings › Update channel.
 
-Typed in the store's own window: `quit` closes it, `log` prints its log.
+Two channels exist: `public` (this branch, the stable releases) and `beta`
+(the `beta` branch, the newest builds). `sidestore --uninstall` closes the
+store and removes it, its settings, its pairing and its command; the apps it
+installed stay on the device and the files it exported stay in
+`~/Documents/sidestore`.
+
+Typed in the store's own window: `quit` closes it, `log` prints the report,
+`--log` prints the log.
+
+Every log line carries a tag — `[ERROR]`, `[OK]` or `[INFO]` — and the
+terminal colours the tag alone: `[ERROR]` is red, `[OK]` green, `[INFO]`
+grey. The same log is under Settings › Techy Things › Error Log in the
+page, and `sidestore --log` prints the same lines in the terminal.
 
 ## Releases
 
