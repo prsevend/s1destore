@@ -1,6 +1,6 @@
 # How it works
 
-What sidestorewasm actually does, from the moment you tap *Install* to the
+What s1destore actually does, from the moment you tap *Install* to the
 moment the app is on the phone. Nothing here happens on a server of ours:
 every step happens on the device, in a-Shell.
 
@@ -36,7 +36,7 @@ outside the device.
    (Apple's own catalog, a source you added, or a sidestore release) and is
    kept in `~/Documents/.sidestore/state/ipas`.
 
-5. **The app is signed.** sidestorewasm signs the app itself, on the device:
+5. **The app is signed.** s1destore signs the app itself, on the device:
    it makes the App ID, asks Apple for the profile, signs the bundle with the
    certificate it made for your team, and puts the profile in. The progress
    is shown in the page (and, if you asked for it, in a Picture in Picture
@@ -55,15 +55,15 @@ outside the device.
 - **Three apps** at a time are signed by one free Apple ID.
 - Each certificate is good for **seven days**.
 
-sidestorewasm keeps an eye on both: My Apps shows the days each app has left,
+s1destore keeps an eye on both: My Apps shows the days each app has left,
 and *Refresh all* renews them before they run out. When a free Apple ID has
-signed three apps, sidestorewasm says so and stops, rather than signing an app
+signed three apps, s1destore says so and stops, rather than signing an app
 that Apple would refuse.
 
 ### App IDs
 
 An App ID is the name a signed app carries (it is often the app's bundle
-identifier, but it can be different). sidestorewasm asks Apple for the App IDs
+identifier, but it can be different). s1destore asks Apple for the App IDs
 it needs, and shows them under **Show App IDs** in My Apps — they are only
 asked for when you want to see them, not at start-up.
 

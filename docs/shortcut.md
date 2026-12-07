@@ -4,14 +4,14 @@ The store's page has the recipes (Settings › About › **Shortcuts**), with th
 commands ready to copy. This page says what they are for and how to make
 them.
 
-A Shortcut is the way to do things with sidestorewasm **without opening the
+A Shortcut is the way to do things with s1destore **without opening the
 store**: a refresh that runs every morning while the phone charges, or an app
 that starts with JIT, with one tap on the Home Screen.
 
 ## What you need
 
 - The **Shortcuts** app (free, on the App Store).
-- sidestorewasm installed in a-Shell (see
+- s1destore installed in a-Shell (see
   [Install and update](install.md)).
 - **LocalDevVPN** — every recipe below either connects it first or tells you
   to.

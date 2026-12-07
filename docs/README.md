@@ -1,10 +1,10 @@
-# sidestorewasm — the docs
+# s1destore — the docs
 
-**sidestorewasm** is an app store for iPhone and iPad that runs inside
+**s1destore** is a sideloader for iPhone and iPad that runs inside
 [a-Shell](https://apps.apple.com/app/id1473805438) (or a-Shell mini). It pairs
-with the device it is running on, signs apps with your own free Apple ID and
-installs them — no computer, no AltServer, and no account of ours anywhere in
-the middle.
+the device with itself, signs apps with your own free Apple ID and installs
+them — no computer, no AltServer, and no account of ours anywhere in the
+middle. Its command is `sidestore`.
 
 ## Start here
 
@@ -23,7 +23,7 @@ the middle.
 2. In a-Shell's terminal, run:
 
    ```sh
-   curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh | sh
+   curl -fsSL https://raw.githubusercontent.com/prsevend/s1destore/main/install.sh | sh
    ```
 
 3. Type `sidestore` and press Return. The store opens in a-Shell's own web
@@ -65,7 +65,7 @@ public` and `sidestore update beta` switch. See
 
 ## Licence and credits
 
-sidestorewasm is MIT. It is built on [BariStore](https://github.com/barismd/BariStore)
+s1destore is MIT. It is built on [BariStore](https://github.com/barismd/BariStore)
 (MIT) by barismd, with ideas from [SideStore](https://sidestore.io) (AGPL-3.0)
 and [siboot](https://github.com/FrizzleM/siboot). Not affiliated with Apple or
 the SideStore team.

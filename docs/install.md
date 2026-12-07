@@ -2,10 +2,11 @@
 
 ## What you need
 
-- An iPhone or iPad with iOS 15 or later.
+- An iPhone or iPad with iOS 16 or later (Developer Mode, which the pairing
+  needs, arrived in iOS 16).
 - [a-Shell](https://apps.apple.com/app/id1473805438) or
   [a-Shell mini](https://apps.apple.com/app/id1495419828), both free on the
-  App Store. sidestorewasm runs *inside* a-Shell: it is a Python program that
+  App Store. s1destore runs *inside* a-Shell: it is a Python program that
   a-Shell carries, with its page in a-Shell's own web view.
 - For the first pairing: **LocalDevVPN** (free, from the App Store), and
   Developer Mode turned on.
@@ -17,7 +18,7 @@ Nothing else. There is no computer in the loop, and no account of ours.
 Open a-Shell, and in its terminal run one line:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/prsevend/s1destore/main/install.sh | sh
 ```
 
 That downloads the store, puts it in `~/Documents/.sidestore/app`, puts the
@@ -40,7 +41,7 @@ The line above installs the **public** channel. For the newest builds, use the
 `beta` branch instead:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/beta/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/prsevend/s1destore/beta/install.sh | sh
 ```
 
 The two channels differ in the version they carry, not in what they do. See

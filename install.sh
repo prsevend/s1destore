@@ -1,6 +1,6 @@
 #!/bin/sh
 # sidestore for a-Shell and a-Shell mini (free on the App Store):
-#   curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/prsevend/s1destore/main/install.sh | sh
 #
 # Puts sidestore in Documents/.sidestore/app and the `sidestore` command in
 # Documents/bin (a-Shell looks for commands there). Run it again to install
@@ -21,12 +21,12 @@
 if [ "$TERM_PROGRAM" != "a-Shell" ]; then
   echo "sidestore runs in a-Shell or a-Shell mini (free on the App Store)."
   echo "Open one of them, then run this line in its terminal:"
-  echo "  curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh | sh"
+  echo "  curl -fsSL https://raw.githubusercontent.com/prsevend/s1destore/main/install.sh | sh"
   exit 0
 fi
 
 DOCS="$HOME/Documents"
-REPOSITORY="prsevend/sidestorewasm"
+REPOSITORY="prsevend/s1destore"
 BRANCH="main"
 BUILD_HASH="${SIDESTORE_HASH:-}"
 if [ -z "$BUILD_HASH" ]; then

@@ -6,5 +6,5 @@ VERSION = "1.4.0"
 
 # Where this build is published: the branch `sidestore update` and the
 # install line take it from.
-REPOSITORY = "prsevend/sidestorewasm"
+REPOSITORY = "prsevend/s1destore"
 BRANCH = "main"

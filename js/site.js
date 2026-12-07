@@ -1,4 +1,4 @@
-/* sidestorewasm — the small amount of JavaScript the page needs.
+/* s1destore — the small amount of JavaScript the page needs.
    Everything here is an enhancement: the page reads and installs fine
    without it. */
 
@@ -39,7 +39,7 @@
     first.appendChild(withBreaks("curl -fsSL " + rawHost));
     var rest = document.createElement("span");
     rest.className = "cmd-break";
-    rest.appendChild(withBreaks("prsevend/sidestorewasm/"));
+    rest.appendChild(withBreaks("prsevend/s1destore/"));
     var tail = document.createElement("span");
     tail.className = "cmd-nowrap";
     tail.textContent = branch + "/install.sh | sh";

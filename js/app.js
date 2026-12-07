@@ -1,17 +1,17 @@
-/* sidestorewasm — view layer + session/idle manager.
+/* s1destore — view layer + session/idle manager.
  *
  * No build step, no dependencies: this runs as the page BariStore's
  * WebAssembly program serves, and equally well from a plain static server.
  *
  * Host bridge: the host can listen for postMessage / CustomEvent
- * "sidestorewasm:session.keepalive" (and session.idle / session.end) instead
+ * "s1destore:session.keepalive" (and session.idle / session.end) instead
  * of applying its own fixed 3-minute quit. See README.md.
  */
 (function () {
   "use strict";
 
   var D = window.SIDESTORE_DATA;
-  var PREFIX = "sidestorewasm.";
+  var PREFIX = "s1destore.";
 
   /* ---------------- storage ------------------------------------------- */
 
@@ -1575,7 +1575,7 @@
     }
 
     function notify(type, extra) {
-      var message = { source: "sidestorewasm", type: type, idleMs: limit() };
+      var message = { source: "s1destore", type: type, idleMs: limit() };
       Object.keys(extra || {}).forEach(function (k) {
         message[k] = extra[k];
       });
@@ -1591,7 +1591,7 @@
       } catch (e) {}
       try {
         window.dispatchEvent(
-          new CustomEvent("sidestorewasm:" + type, { detail: message })
+          new CustomEvent("s1destore:" + type, { detail: message })
         );
       } catch (e) {}
     }

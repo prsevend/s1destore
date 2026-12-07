@@ -1,23 +1,21 @@
-# sidestore
+# s1destore
 
-**An app store for iPhone and iPad that runs inside a-Shell.** It pairs with
-the device it runs on, signs apps with your own free Apple ID and installs
-them, all on the device itself — no computer, no AltServer, no account of
-ours. Python 3, running in [a-Shell](https://apps.apple.com/app/id1473805438)
-(or a-Shell mini), with its page in a-Shell's own web view.
+**A sideloader for iPhone and iPad that runs inside a-Shell.** It pairs the
+device with itself, signs apps with your own free Apple ID and installs them,
+all on the device — no computer, no AltServer, no account of ours. Python 3,
+running in [a-Shell](https://apps.apple.com/app/id1473805438) (or a-Shell
+mini), with its page in a-Shell's own web view.
 
-<<<<<<< HEAD
 This is the **public** channel: the stable release (version 1.4.0-public). The
-**beta** channel (the `beta` branch) holds the newest builds.
-=======
-This is the **public** channel: the stable release (version 1.4.0-public). The
-**beta** channel (the `beta` branch) holds the newest builds.
+**beta** channel (the `beta` branch) holds the newest builds. The store's
+command is `sidestore`; the project is s1destore.
 
 ## The website
 
-The project's page is [index.html](index.html) — what it is, how to install
-it, and the pictures of the store's own page. It is the repository's front
-door.
+The project's page is [index.html](index.html) — what it is, why it works
+without a Mac, how to install it, and the pictures of the store's own page. It
+is the repository's front door, served from `main` at
+[prsevend.github.io/s1destore](https://prsevend.github.io/s1destore/).
 
 ## The docs
 
@@ -25,30 +23,25 @@ Seven short pages, in [docs/](docs/README.md):
 
 | | |
 |---|---|
-| [Start here](docs/README.md) | what sidestorewasm is, and where to begin |
+| [Start here](docs/README.md) | what s1destore is, and where to begin |
 | [Install and update](docs/install.md) | the one line, the two channels, updating, removing it |
 | [Pairing](docs/pairing.md) | Developer Mode, LocalDevVPN, the pairing code, Wi-Fi |
 | [How it works](docs/how-it-works.md) | from the pairing code to the installed app |
 | [Commands](docs/commands.md) | everything the terminal takes |
 | [The Shortcut](docs/shortcut.md) | refreshing from the Shortcuts app, in the background |
 | [When it does not work](docs/troubleshooting.md) | the messages, and what each of them means |
->>>>>>> beta
 
 ## Install it
 
 Open a-Shell (or a-Shell mini, both free on the App Store) and run one line:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/prsevend/s1destore/main/install.sh | sh
 ```
 
 It downloads the branch, puts the store in `Documents/.sidestore/app` and the
 `sidestore` command in `Documents/bin` (a-Shell looks for commands there),
-<<<<<<< HEAD
 and prints `sidestore 1.4.0-public`. Then type `sidestore` and press Return. The
-=======
-and prints `sidestore 1.4.0-public`. Then type `sidestore` and press Return. The
->>>>>>> beta
 store opens its page in a-Shell's web view; the terminal stays behind it and
 `quit` in the terminal closes the store.
 
@@ -69,7 +62,7 @@ page then stops answering (`Safari couldn't open the page`, "the server
 stopped responding"). That is the rootshell build this folder used to carry:
 rootshell 1.0.17 took WebAssembly out, BariStore stopped installing there on
 2026-12-01, and siboot moved to a-Shell for the same reason. So this is the
-a-Shell build now: same code, same page, renamed to `sidestore`.
+a-Shell build now: same code, same page, and the command is `sidestore`.
 
 ## Commands
 
@@ -92,18 +85,11 @@ without being told. `sidestore update beta` and `sidestore update public`
 pick one instead, so the choice is always the user's; the page says the same
 under Settings › Update channel.
 
-<<<<<<< HEAD
-Two channels exist: `public` (this branch, the stable releases) and `beta`
-(the `beta` branch, the newest builds). `sidestore --uninstall` closes the
-store and removes it, its settings, its pairing and its command; the apps it
-installed stay on the device and the files it exported stay in
+Two channels exist: `public` (the `main` branch, the stable releases) and
+`beta` (the `beta` branch, the newest builds). `sidestore --uninstall` closes
+the store and removes it, its settings, its pairing and its command; the apps
+it installed stay on the device and the files it exported stay in
 `~/Documents/sidestore`.
-=======
-Two channels exist: `beta` (this branch, the newest builds) and `public` (the
-`main` branch, stable releases). `sidestore --uninstall` closes the store and
-removes it, its settings, its pairing and its command; the apps it installed
-stay on the device and the files it exported stay in `~/Documents/sidestore`.
->>>>>>> beta
 
 Typed in the store's own window: `quit` closes it, `log` prints the report,
 `--log` prints the log.

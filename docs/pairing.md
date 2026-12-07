@@ -6,23 +6,23 @@ sometimes needs Wi-Fi.
 
 ## What pairing is
 
-sidestorewasm runs inside a-Shell on the phone itself. To sign an app, it has
+s1destore runs inside a-Shell on the phone itself. To sign an app, it has
 to ask the phone's own **pairing service** for a signature — the service that
 Settings › Privacy & Security › Developer Mode uses when you tap *Pair with
 …*.
 
 That service only talks to a *pairable host*: a program on the same device
 that announces itself over mDNS with a name, listens on a port, and answers
-the handshake. sidestorewasm is that program. **The device pairs with
+the handshake. s1destore is that program. **The device pairs with
 itself.**
 
 ## How to do it
 
 1. **Turn on Developer Mode.** Settings › Privacy & Security › Developer
    Mode. On iOS 16 and later the phone asks for a restart — do it, and come
-   back. (sidestorewasm cannot turn this on for you: only Settings can.)
+   back. (s1destore cannot turn this on for you: only Settings can.)
 
-2. **Open sidestorewasm** and tap **Pair with sidestore**. The store opens a
+2. **Open s1destore** and tap **Pair with sidestore**. The store opens a
    small **Picture in Picture** window over Settings. That window shows a
    six-digit pairing code.
 
@@ -43,7 +43,7 @@ before the run is given up. Tap **Pair with sidestore** again to start over.
 Settings looks for the pairable host by asking mDNSResponder — the system's
 own name resolver — who is on the network. a-Shell is not allowed to send
 multicast, and iOS refuses the announcement when it is sent that way
-(`EHOSTUNREACH`), so sidestorewasm sends it the ways iOS does allow:
+(`EHOSTUNREACH`), so s1destore sends it the ways iOS does allow:
 
 - a datagram to the Wi-Fi subnet's **broadcast address**, port 5353;
 - a datagram to one of the device's **own Wi-Fi addresses**, port 5353.
@@ -59,7 +59,7 @@ are tied to the interface they came in on, and Settings cannot reach a host on
 `lo0`), LocalDevVPN's `10.7.0.1`, and the cellular, ipsec, `utun` and `awdl`
 interfaces. Everything has to come in over **Wi-Fi**.
 
-So: sidestorewasm on Wi-Fi, with the device on the same Wi-Fi, and the pairing
+So: s1destore on Wi-Fi, with the device on the same Wi-Fi, and the pairing
 appears within a second or two.
 
 ## LocalDevVPN
@@ -79,7 +79,7 @@ pairing service answers there, on port 49152 by default.
 
 | What you see | What it means |
 |---|---|
-| *Pair with sidestore* is not in Settings | Developer Mode is off, or the announcement did not arrive: check Wi-Fi, and that sidestorewasm is running. |
+| *Pair with sidestore* is not in Settings | Developer Mode is off, or the announcement did not arrive: check Wi-Fi, and that s1destore is running. |
 | The code is refused | A wrong code: a new one is made and shown. After three tries the run stops — tap **Pair with sidestore** again. |
 | "Not on Wi-Fi. Join Wi-Fi and try again." | The phone is on mobile data. |
 | "LocalDevVPN is not connected. Open it and tap Connect." | The tunnel is off. |

@@ -79,5 +79,5 @@ page as well, and the store's log says what it saw.
   issue.
 - `sidestore --log` prints the log with its tags: `[ERROR]` red, `[OK]` green,
   `[INFO]` grey.
-- The [repository](https://github.com/prsevend/sidestorewasm) has the issues,
+- The [repository](https://github.com/prsevend/s1destore) has the issues,
   and the releases.
