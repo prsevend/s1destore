@@ -108,10 +108,10 @@
             </h1>
             <p class="lead">
               s1destore lives inside a-Shell and pairs the iPhone or iPad with
-              <strong>itself</strong>. Developer Mode hands it a six-digit code,
+              <strong>itself</strong>. Developer Mode hands it a pairing code,
               LocalDevVPN carries the connection the device listens on, and it
-              signs apps with your own free Apple ID — no Mac, no AltServer, no
-              account of ours.
+              signs apps with your own free Apple ID, answering Apple's
+              verification itself. No Mac, no AltServer, no account of ours.
             </p>
 
             <div class="install-card" id="install">
@@ -181,7 +181,7 @@
       <!-- ============ At a glance ==================================== -->
       <section class="stats" aria-label="s1destore at a glance">
         <div class="wrap stats-grid">
-          <div class="stat reveal"><b>0</b><span>servers of ours between you and Apple</span></div>
+          <div class="stat reveal"><b>0</b><span>servers of ours between you and Apple's</span></div>
           <div class="stat reveal"><b data-count="10">10</b><span>App IDs a free Apple ID may register, per week</span></div>
           <div class="stat reveal"><b data-count="7">7</b><span>days each App ID and certificate lasts</span></div>
           <div class="stat reveal"><b data-count="3">3</b><span>apps, installed at once, per device</span></div>
@@ -240,8 +240,9 @@
               <p>
                 No paid developer account and no enterprise certificate. The
                 certificate Apple issues a free account is enough to sign, and
-                that is all a sideloaded app needs. There is no server of ours,
-                and nothing to sign up for but Apple.
+                that is all a sideloaded app needs. The one thing it does ask
+                Apple is whether the account is really yours, and the answer
+                is a code you type in.
               </p>
             </article>
           </div>
@@ -453,8 +454,9 @@
               <h3>Sign in and install</h3>
               <p>
                 Add your free Apple ID once (16 or older, as Apple requires).
-                s1destore makes the certificate, asks Apple for the profiles,
-                signs the app, and installs it on that device.
+                Apple sends a six-digit code to your trusted devices or your
+                number; type it in. s1destore then makes the certificate, asks
+                Apple for the profiles, signs the app, and installs it.
               </p>
             </li>
           </ol>
@@ -572,18 +574,22 @@
               <p>
                 No. That is the point of it. s1destore runs entirely on the
                 phone or tablet: pairing, signing and installing all happen
-                there. You need two free apps from the App Store — a-Shell and
-                LocalDevVPN — and a free Apple ID.
+                there, with no account to make but Apple's. The one question
+                it puts to Apple is whether that account is really yours, and
+                Apple answers with a code. You need two free apps from the App
+                Store — a-Shell plus LocalDevVPN — and that free Apple ID.
               </p>
             </details>
             <details class="reveal">
               <summary>Is it safe to use my Apple ID?</summary>
               <p>
-                Your password goes to Apple's servers and stays in a-Shell's
-                memory while sidestore signs; it is never written to disk and
-                never sent to us. The certificate it makes is stored on the
-                device, in <code>~/Documents/.sidestore</code>, where you can
-                read it and delete it.
+                Your password goes to Apple and to nobody else, straight from
+                a-Shell's memory while sidestore signs in; it is never written
+                to disk and never sent to us. Apple answers with a six-digit
+                code to your trusted devices or your number, and that code goes
+                back to Apple. The certificate it makes is stored on the device,
+                in <code>~/Documents/.sidestore</code>, where you can read it and
+                delete it.
               </p>
             </details>
             <details class="reveal">
