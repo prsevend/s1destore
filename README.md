@@ -1,10 +1,33 @@
-# sidestorewasm
+# sidestore
 
-BariStore 1.40-beta.1 — its a-Shell build — with its own name replaced by
-`sidestore`: an app store for iPhone and iPad that pairs with the device it
-runs on, signs apps with your own free Apple ID and installs them, all on the
-device itself. Python 3, running in [a-Shell](https://apps.apple.com/app/id1473805438)
+**An app store for iPhone and iPad that runs inside a-Shell.** It pairs with
+the device it runs on, signs apps with your own free Apple ID and installs
+them, all on the device itself — no computer, no AltServer, no account of
+ours. Python 3, running in [a-Shell](https://apps.apple.com/app/id1473805438)
 (or a-Shell mini), with its page in a-Shell's own web view.
+
+This is the **beta** channel: the newest builds (version 1.40-beta.2). The
+**public** channel (the `main` branch) holds the stable releases.
+
+## The website
+
+The project's page is [index.html](index.html) — what it is, how to install
+it, and the pictures of the store's own page. It is the repository's front
+door.
+
+## The docs
+
+Seven short pages, in [docs/](docs/README.md):
+
+| | |
+|---|---|
+| [Start here](docs/README.md) | what sidestorewasm is, and where to begin |
+| [Install and update](docs/install.md) | the one line, the two channels, updating, removing it |
+| [Pairing](docs/pairing.md) | Developer Mode, LocalDevVPN, the pairing code, Wi-Fi |
+| [How it works](docs/how-it-works.md) | from the pairing code to the installed app |
+| [Commands](docs/commands.md) | everything the terminal takes |
+| [The Shortcut](docs/shortcut.md) | refreshing from the Shortcuts app, in the background |
+| [When it does not work](docs/troubleshooting.md) | the messages, and what each of them means |
 
 ## Install it
 
@@ -14,9 +37,9 @@ Open a-Shell (or a-Shell mini, both free on the App Store) and run one line:
 curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/beta/install.sh | sh
 ```
 
-It downloads the beta branch, puts the store in `Documents/.sidestore/app` and the
+It downloads the branch, puts the store in `Documents/.sidestore/app` and the
 `sidestore` command in `Documents/bin` (a-Shell looks for commands there),
-and prints `sidestore 1.40-beta.1` with its build hash. Then type `sidestore` and press Return. The
+and prints `sidestore 1.40-beta.2`. Then type `sidestore` and press Return. The
 store opens its page in a-Shell's web view; the terminal stays behind it and
 `quit` in the terminal closes the store.
 
@@ -25,14 +48,6 @@ same from inside the store. `sidestore updated` shows the running store's
 page again (a window that has gone reopens it): an install that finished runs
 it by itself. A store whose window was closed stops on its own rather than
 holding the port with nothing to show.
-
-Two channels exist: `beta` (this branch, the newest builds) and `public` (the
-`main` branch, stable releases). `sidestore -v` shows which one is running and
-`sidestore update` follows it; `sidestore update beta` and `sidestore update
-public` switch to one, and `sidestore update --check` only asks what is out
-there. `sidestore --uninstall` closes the store and removes it, its settings,
-its pairing and its command; the apps it installed stay on the device and the
-files it exported stay in `~/Documents/sidestore`.
 
 ## Why a-Shell, and not rootshell behind Safari
 
@@ -68,6 +83,11 @@ without being told. `sidestore update beta` and `sidestore update public`
 pick one instead, so the choice is always the user's; the page says the same
 under Settings › Update channel.
 
+Two channels exist: `beta` (this branch, the newest builds) and `public` (the
+`main` branch, stable releases). `sidestore --uninstall` closes the store and
+removes it, its settings, its pairing and its command; the apps it installed
+stay on the device and the files it exported stay in `~/Documents/sidestore`.
+
 Typed in the store's own window: `quit` closes it, `log` prints the report,
 `--log` prints the log.
 
@@ -79,8 +99,8 @@ page, and `sidestore --log` prints the same lines in the terminal.
 ## Releases
 
 Every push to `beta` or `main` runs the checks and publishes a release named
-after the version in `sidestore/__init__.py`: `v1.40-beta.2` on beta,
-`v1.3.9-public.1` on main. The beta release is a pre-release, the public one
+after the version it holds and its channel: `v1.40-beta.2` on beta,
+`v1.4.0-public` on main. The beta release is a pre-release, the public one
 is the latest. Each release holds the sources as a tarball and the notes of
 what changed since the last release of that channel; a push that does not
 change the version refreshes the release instead of making a new one.
@@ -98,16 +118,20 @@ the device.
 ## In this repository
 
 ```
-sidestore/             The store (the a-Shell build, named sidestore)
-  page.html            Its page: Browse, My Apps, Settings
-  web.py               The page's server on 127.0.0.1, under a random path
-  main.py, install.py  Commands, the checklist, the install step
-  pairing/, device/    Pairing, the tunnel, signing
-  update.py            The newest build from this repo, swapped in place
-install.sh             The line above: download, install, print the version
-index.html, css/, js/, assets/
-                       A SideStore-styled page: the interface study, with
-                       demo state (js/data.js) — not what the store serves
+index.html               The project's website: what it is, and the pictures
+study.html               The interface study: SideStore's own page, with demo
+                         state (js/data.js) — not what the store serves
+docs/                    The documentation (docs/README.md is the index)
+artifacts/site/          The pictures the website shows
+css/site.css             The website's own stylesheet
+css/, js/, assets/       The interface study's stylesheet, script and icons
+sidestore/               The store (the a-Shell build, named sidestore)
+  page.html              Its page: Browse, My Apps, Settings
+  web.py                 The page's server on 127.0.0.1, under a random path
+  main.py, install.py    Commands, the checklist, the install step
+  pairing/, device/      Pairing, the tunnel, signing
+  update.py              The newest build from this repo, swapped in place
+install.sh               The line above: download, install, print the version
 ```
 
 The store serves BariStore's own page, renamed: it is the page that drives
