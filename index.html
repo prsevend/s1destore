@@ -1,606 +1,398 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="auto">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#7b16b6" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta
-      name="apple-mobile-web-app-status-bar-style"
-      content="black-translucent"
-    />
-    <meta name="apple-mobile-web-app-title" content="SideStore" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>sidestorewasm — an app store for iPhone and iPad, inside a-Shell</title>
     <meta
       name="description"
-      content="SideStore's interface, in the browser: news, sources, browse, my apps and settings, with the store's session kept alive."
+      content="sidestorewasm pairs with the iPhone or iPad it runs on, signs apps with your own free Apple ID and installs them. No computer, no AltServer, no account of ours."
     />
-    <title>sidestorewasm — SideStore UI</title>
+    <meta name="theme-color" content="#0d0713" />
+    <meta property="og:title" content="sidestorewasm" />
+    <meta
+      property="og:description"
+      content="An app store for iPhone and iPad that runs inside a-Shell: pairs with the device, signs with your own Apple ID, installs on the device itself."
+    />
+    <meta property="og:type" content="website" />
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237B16B6'/%3E%3Cpath d='M18 40V24h10c6 0 9 3 9 8s-3 8-9 8H18z' fill='%23FFF3CE'/%3E%3C/svg%3E"
     />
-    <link rel="stylesheet" href="css/sidestore.css" />
+    <link rel="stylesheet" href="css/site.css" />
   </head>
   <body>
-    <div class="app" id="app">
-      <div class="screens">
-        <!-- ============ News ============================================ -->
-        <section
-          class="screen is-active"
-          id="screen-news"
-          data-screen="news"
-          aria-label="News"
-        >
-          <header class="nav">
-            <h1 class="nav-title">News</h1>
-          </header>
-          <div class="news-list" id="news-list"></div>
-        </section>
+    <a class="skip" href="#main">Skip to the content</a>
 
-        <!-- ============ Sources ========================================= -->
-        <section
-          class="screen"
-          id="screen-sources"
-          data-screen="sources"
-          aria-label="Sources"
-        >
-          <header class="large-nav" data-collapse>
-            <span class="large-nav-title">Sources</span>
-            <div class="large-nav-row">
-              <h1 class="large-title">Sources</h1>
-              <button class="nav-icon" id="add-source" aria-label="Add a source">
-                +
-              </button>
+    <header class="top">
+      <div class="wrap top-in">
+        <a class="brand" href="index.html">
+          <img src="assets/icons/sidestore.png" alt="" width="30" height="30" />
+          <span>sidestore<b>wasm</b></span>
+        </a>
+        <nav class="nav" aria-label="Main">
+          <a href="#how">How it works</a>
+          <a href="#look">The page</a>
+          <a href="#install">Install</a>
+          <a href="#docs">Docs</a>
+        </nav>
+        <a class="btn small" href="https://github.com/prsevend/sidestorewasm">GitHub</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ============ Hero =========================================== -->
+      <section class="hero">
+        <div class="wrap hero-in">
+          <div class="hero-text">
+            <p class="eyebrow">For iPhone and iPad · runs inside a-Shell</p>
+            <h1>An app store that lives on the device itself.</h1>
+            <p class="lead">
+              sidestorewasm pairs with the iPhone or iPad it is running on, signs
+              apps with <em>your own</em> free Apple ID and installs them — no
+              computer, no AltServer, no account of ours, nothing but the phone
+              in your hand.
+            </p>
+
+            <div class="install" id="install">
+              <p class="install-label">Install it in a-Shell (one line):</p>
+              <div class="codebox">
+                <code id="installline">curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh | sh</code>
+                <button class="copy" type="button" data-copy="#installline">Copy</button>
+              </div>
+              <p class="install-note">
+                Two channels:
+                <a href="https://github.com/prsevend/sidestorewasm/tree/main">public</a>
+                (stable, <code>1.4.0-public</code>) ·
+                <a href="https://github.com/prsevend/sidestorewasm/tree/beta">beta</a>
+                (the newest builds, <code>1.40-beta.2</code>). The line above
+                installs the public one; swap <code>main</code> for
+                <code>beta</code> in the address for the other.
+              </p>
             </div>
-          </header>
 
-          <div class="settings-body">
-            <div class="group" id="sources-list"></div>
-            <p class="explainer">
-              Sources list the apps SideStore can install. Tap one to enable or
-              remove it; the list is kept by the store, not on a server.
+            <p class="hero-links">
+              <a class="btn" href="docs/README.md">Read the docs</a>
+              <a class="btn ghost" href="#how">See how it works</a>
+              <a class="btn ghost" href="study.html">The interface study</a>
             </p>
           </div>
-        </section>
 
-        <!-- ============ Browse ========================================== -->
-        <section
-          class="screen"
-          id="screen-browse"
-          data-screen="browse"
-          aria-label="Browse"
-        >
-          <header class="nav">
-            <button
-              class="nav-icon"
-              id="search-toggle"
-              aria-label="Search apps"
-              aria-expanded="false"
-            >
-              <svg
-                width="21"
-                height="21"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-              >
-                <circle cx="10.5" cy="10.5" r="6.5" />
-                <path d="M15.5 15.5 20 20" />
-              </svg>
-            </button>
-            <h1 class="nav-title">Browse</h1>
-            <button class="nav-link" data-goto="sources">Sources</button>
-          </header>
-
-          <div class="searchbar hidden" id="searchbar">
-            <label class="search-field">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                aria-hidden="true"
-              >
-                <circle cx="10.5" cy="10.5" r="6.5" />
-                <path d="M15.5 15.5 20 20" />
-              </svg>
-              <input
-                id="search-input"
-                type="search"
-                placeholder="Search apps"
-                autocomplete="off"
-                autocapitalize="off"
-                spellcheck="false"
-                aria-label="Search apps"
-              />
-            </label>
-          </div>
-
-          <div class="browse-hero" id="featured"></div>
-          <p class="caption" id="browse-caption"></p>
-          <div class="shots" id="browse-shots" aria-label="Screenshots"></div>
-          <div id="browse-list"></div>
-        </section>
-
-        <!-- ============ My Apps ======================================== -->
-        <section
-          class="screen"
-          id="screen-myapps"
-          data-screen="myapps"
-          aria-label="My Apps"
-        >
-          <header class="large-nav" data-collapse>
-            <span class="large-nav-title">My Apps</span>
-            <div class="large-nav-row">
-              <h1 class="large-title">My Apps<span class="title-dot"></span></h1>
-              <button
-                class="nav-icon"
-                id="import-ipa"
-                aria-label="Install an IPA from Files"
-              >
-                +
-              </button>
+          <div class="hero-shot">
+            <div class="phone">
+              <img src="artifacts/site/apps.png" alt="sidestore's My Apps screen: five apps, each with the days its certificate has left." />
             </div>
-          </header>
-
-          <div class="myapps-head">
-            <button class="updates-pill" id="updates-pill">
-              No Updates Available
-            </button>
           </div>
+        </div>
+      </section>
 
-          <div class="section-head">
-            <h2 class="section-title">Installed</h2>
-            <button class="section-action" id="refresh-all">Refresh All</button>
-          </div>
-          <p class="limit-note" id="apps-limit-note"></p>
-          <div class="stack" id="installed-list"></div>
-
-          <p class="myapps-foot" id="myapps-foot">
-            Profiles renew with your own free Apple ID; nothing is sent to a
-            server.
+      <!-- ============ What it is ====================================== -->
+      <section class="band">
+        <div class="wrap">
+          <h2 class="h2">Nothing leaves the phone</h2>
+          <p class="sub">
+            The store is a page and a small server, both of them inside a-Shell.
+            It talks to Apple, to the device's own services and to the sources
+            you add — and to nobody else.
           </p>
-        </section>
-
-        <!-- ============ Settings ======================================= -->
-        <section
-          class="screen"
-          id="screen-settings"
-          data-screen="settings"
-          aria-label="Settings"
-        >
-          <header class="large-nav" data-collapse>
-            <span class="large-nav-title">Settings</span>
-            <div class="large-nav-row">
-              <h1 class="large-title">Settings</h1>
-            </div>
-          </header>
-
-          <div class="settings-body">
-            <!-- ACCOUNT -->
-            <p class="group-label">Account</p>
-            <div class="group">
-              <button
-                class="row row--tap"
-                data-toast="Sign-in runs through the store; the password never leaves the device."
-              >
-                <span class="row-label">Sign in with Apple ID</span>
-              </button>
-              <button
-                class="row row--tap row--value"
-                id="account-device-row"
-                aria-label="Show device"
-              >
-                <span class="row-label">Device</span>
-                <span class="row-value is-private" id="account-device">—</span>
-              </button>
-              <button
-                class="row row--tap row--value"
-                id="account-name-row"
-                aria-label="Show Apple ID"
-              >
-                <span class="row-label">Apple ID</span>
-                <span class="row-value is-private" id="account-name">—</span>
-              </button>
-              <button
-                class="row row--tap row--value"
-                id="account-email-row"
-                aria-label="Show email"
-              >
-                <span class="row-label">Email</span>
-                <span class="row-value is-private" id="account-email">—</span>
-              </button>
-              <button
-                class="row row--tap row--value"
-                id="account-team-row"
-                aria-label="Show team"
-              >
-                <span class="row-label">Team</span>
-                <span class="row-value is-private" id="account-team">—</span>
-              </button>
-              <button
-                class="row row--tap row--value"
-                id="account-cert-row"
-                aria-label="Show certificate"
-              >
-                <span class="row-label">Certificate</span>
-                <span class="row-value is-private" id="account-certificate">—</span>
-              </button>
-            </div>
-            <p class="explainer">
-              Sign in with your Apple ID to download apps from SideStore.
-            </p>
-
-            <!-- SUPPORT US -->
-            <p class="group-label">Support Us</p>
-            <div class="group">
-              <button
-                class="row row--tap"
-                data-toast="Support links open in the host app."
-              >
-                <span class="row-label">Support the team</span>
-                <i class="chev"></i>
-              </button>
-            </div>
-            <p class="explainer">
-              Support the SideStore Team by following our socials or becoming a
-              patron!
-            </p>
-
-            <!-- DISPLAY -->
-            <p class="group-label">Display</p>
-            <div class="group">
-              <button class="row row--tap" data-sheet="icons">
-                <span class="row-label">Change App Icon</span>
-                <i class="chev"></i>
-              </button>
-              <label class="row">
-                <span class="row-label">Appearance</span>
-                <select class="select" id="theme-select" aria-label="Appearance">
-                  <option value="auto">Automatic</option>
-                  <option value="dark">Dark</option>
-                  <option value="light">Light</option>
-                </select>
-              </label>
-            </div>
-            <p class="explainer">
-              Personalize your SideStore experience by choosing an alternate app
-              icon.
-            </p>
-
-            <!-- REFRESHING APPS -->
-            <p class="group-label">Refreshing Apps</p>
-            <div class="group">
-              <div class="row">
-                <span class="row-label">Background Refresh</span>
-                <button
-                  class="switch"
-                  id="silence-switch"
-                  role="switch"
-                  aria-checked="false"
-                  aria-label="Background Refresh"
-                ></button>
-              </div>
-              <div class="row">
-                <span class="row-label">Disable Idle Timeout</span>
-                <button
-                  class="switch"
-                  id="wake-switch"
-                  role="switch"
-                  aria-checked="false"
-                  aria-label="Disable Idle Timeout"
-                ></button>
-              </div>
-              <label class="row">
-                <span class="row-label">Idle Timeout</span>
-                <select class="select" id="idle-select" aria-label="Idle Timeout">
-                  <option value="3m">3 minutes</option>
-                  <option value="15m">15 minutes</option>
-                  <option value="30m">30 minutes</option>
-                  <option value="1h">1 hour</option>
-                  <option value="never">Never</option>
-                </select>
-              </label>
-              <button
-                class="row row--tap"
-                data-toast="Siri refresh is set up in the Shortcuts app."
-              >
-                <span class="row-label">Allow Siri To Refresh Apps…</span>
-              </button>
-            </div>
-            <p class="explainer">
-              Enable Background Refresh to automatically refresh apps in the
-              background when connected to Wi-Fi.
-            </p>
-            <p class="explainer">
-              Enable Disable Idle Timeout to allow SideStore to keep your device
-              awake during a refresh or install of any apps.
-            </p>
-            <button class="card-button" data-sheet="how">
-              How it works
-              <i class="chev"></i>
-            </button>
-
-            <!-- TECHY THINGS -->
-            <p class="group-label">Techy Things</p>
-            <div class="group">
-              <button class="row row--tap" data-sheet="health">
-                <span class="row-label">Health Check</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap" data-sheet="log">
-                <span class="row-label">View Error Log</span>
-                <i class="chev"></i>
-              </button>
-              <button
-                class="row row--tap"
-                data-toast="Storage Explorer lists the store's own folder in Files."
-              >
-                <span class="row-label">Storage Explorer</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap" data-action="clear-cache">
-                <span class="row-label">Clear Data Cache…</span>
-              </button>
-            </div>
-            <p class="explainer">
-              Free up disk space by removing non-essential data, such as
-              temporary files and backups for uninstalled apps.
-            </p>
-
-            <!-- SESSION -->
-            <p class="group-label">Session</p>
-            <div class="group">
-              <div class="row">
-                <span class="row-label">Session</span>
-                <span class="row-value" id="session-value">—</span>
-              </div>
-              <button class="row row--tap" id="quit-session">
-                <span class="row-label">Quit session</span>
-              </button>
-            </div>
-            <p class="explainer">
-              Closing the page ends the store's open session; the host may quit
-              it after that.
-            </p>
-
-            <!-- CREDITS -->
-            <p class="group-label">Credits</p>
-            <div class="group">
-              <button class="row row--tap row--value" data-toast="SideStore is by the SideStore Team.">
-                <span class="row-label">Developers</span>
-                <span class="row-value">SideStore Team</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap row--value" data-toast="Interface design by Fabian (thdev).">
-                <span class="row-label">UI Designer</span>
-                <span class="row-value">Fabian (thdev)</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap row--value" data-toast="Icon and asset design by Chris (LitRitt).">
-                <span class="row-label">Asset Designer</span>
-                <span class="row-value">Chris (LitRitt)</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap" data-sheet="licenses">
-                <span class="row-label">Licenses</span>
-                <i class="chev"></i>
-              </button>
-            </div>
-
-            <!-- BETA TESTING -->
-            <p class="group-label">Beta Testing</p>
-            <div class="group">
-              <div class="row">
-                <span class="row-label">Enable Beta Updates</span>
-                <button
-                  class="switch"
-                  id="beta-switch"
-                  role="switch"
-                  aria-checked="false"
-                  aria-label="Enable Beta Updates"
-                ></button>
-              </div>
-            </div>
-
-            <!-- ADVANCED SETTINGS -->
-            <p class="group-label">Advanced Settings</p>
-            <div class="group">
-              <button
-                class="row row--tap"
-                data-toast="Feedback opens in the host app."
-              >
-                <span class="row-label">Send Feedback</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap" data-sheet="attempts">
-                <span class="row-label">View Refresh Attempts</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap" data-toast="SideJITServer hands JIT to emulators over your network.">
-                <span class="row-label">SideJITServer</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap" data-toast="The pairing record and file live in the store's private folder.">
-                <span class="row-label">Pairing File Management</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap" data-toast="The tunnel uses the pairing record on this device.">
-                <span class="row-label">Connection Config</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap" data-toast="mDNS discovery finds the device's tunnel on the local network.">
-                <span class="row-label">Network Discovery (mDNS)</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap" data-toast="Developer Portal Services talk to Apple instead of a computer.">
-                <span class="row-label">Developer Portal Services</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap" data-toast="Profiles Management lists what the store has installed.">
-                <span class="row-label">Profiles Management</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap" data-toast="A free Apple ID holds one certificate; export it to sign elsewhere.">
-                <span class="row-label">Certificate Management</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap" data-toast="Backup keeps the pairing record, certificate and app list.">
-                <span class="row-label">Backup &amp; Restore</span>
-                <i class="chev"></i>
-              </button>
-              <button class="row row--tap" data-toast="User customisations are kept in the store's own folder.">
-                <span class="row-label">User Customizations</span>
-                <i class="chev"></i>
-              </button>
-            </div>
-            <p class="explainer">
-              These act on the store running behind this page. Anything that
-              needs Apple's servers runs on the device, not here.
-            </p>
-
-            <p class="settings-foot">
-              sidestorewasm · BariStore 1.4.0-public · MIT<br />
-              Not affiliated with Apple or the SideStore Team.
-            </p>
+          <div class="cards">
+            <article class="card">
+              <h3>On the device</h3>
+              <p>
+                Pairing, signing and installing all happen on the phone. There
+                is no server of ours in the middle, so your Apple ID password
+                never goes anywhere but Apple's own servers.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Your Apple ID</h3>
+              <p>
+                A free Apple ID signs up to three apps at a time. sidestore
+                renews their certificates for you, so the seven-day limit is
+                the only limit there is.
+              </p>
+            </article>
+            <article class="card">
+              <h3>It looks after itself</h3>
+              <p>
+                <code>sidestore update</code> brings the newest build of your
+                channel; the page shows the days each app has left and refreshes
+                it quietly when you ask.
+              </p>
+            </article>
           </div>
-        </section>
-      </div>
-
-      <!-- ============ Tab bar ========================================== -->
-      <nav class="tabbar" id="tabbar" aria-label="Main">
-        <div class="tabbar-inner">
-          <button class="tab is-active" data-tab="news" aria-selected="true">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="3.2" y="4.6" width="13.6" height="15" rx="3.2" />
-              <path d="M16.8 8.6h2.2a1.8 1.8 0 0 1 1.8 1.8v6.6a2.2 2.2 0 0 1-2.2 2.2h-1.8" />
-              <path d="M6.8 8.4h6M6.8 11.6h6M6.8 14.8h4" />
-            </svg>
-            <span>News</span>
-          </button>
-
-          <button class="tab" data-tab="sources" aria-selected="false">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M3.6 12h5.2" />
-              <path d="M8.8 12c3.4 0 3-6.2 7-6.2h1.6" />
-              <path d="M8.8 12c3.4 0 3 6.2 7 6.2h1.6" />
-              <path d="M14.6 3.4 17.6 5.8l-3 2.4" />
-              <path d="M14.6 14.2l3 2.4-3 2.4" />
-            </svg>
-            <span>Sources</span>
-          </button>
-
-          <button class="tab" data-tab="browse" aria-selected="false">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5.3 8.3h13.4l-1.1 10.9a1.7 1.7 0 0 1-1.7 1.5H8.1a1.7 1.7 0 0 1-1.7-1.5z" />
-              <path d="M9 8.3V6.5a3 3 0 0 1 6 0v1.8" />
-            </svg>
-            <span>Browse</span>
-          </button>
-
-          <button class="tab" data-tab="myapps" aria-selected="false">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="4.2" y="4.2" width="15.6" height="15.6" rx="4.4" />
-              <circle cx="16.2" cy="7.8" r="1.5" />
-            </svg>
-            <span>My Apps</span>
-          </button>
-
-          <button class="tab" data-tab="settings" aria-selected="false">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="3.1" />
-              <path d="M19.5 13.4a7.7 7.7 0 0 0 0-2.8l1.9-1.5-2-3.4-2.3.9a7.6 7.6 0 0 0-2.4-1.4L14.2 2.6h-4.4l-.5 2.6a7.6 7.6 0 0 0-2.4 1.4l-2.3-.9-2 3.4 1.9 1.5a7.7 7.7 0 0 0 0 2.8l-1.9 1.5 2 3.4 2.3-.9a7.6 7.6 0 0 0 2.4 1.4l.5 2.6h4.4l.5-2.6a7.6 7.6 0 0 0 2.4-1.4l2.3.9 2-3.4z" />
-            </svg>
-            <span>Settings</span>
-          </button>
         </div>
-      </nav>
+      </section>
 
-      <!-- ============ Sheet layer ===================================== -->
-      <div class="sheet-layer" id="sheet-layer" aria-hidden="true">
-        <div class="scrim" id="scrim"></div>
-        <div
-          class="sheet"
-          id="sheet"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="sheet-title"
-        >
-          <div class="sheet-grabber"></div>
-          <div class="sheet-head">
-            <h2 id="sheet-title">App</h2>
-            <button class="sheet-close" id="sheet-close" aria-label="Close">
-              ✕
-            </button>
-          </div>
-          <div class="sheet-body" id="sheet-body"></div>
-        </div>
-      </div>
-
-      <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-      <div class="idle-overlay" id="idle-overlay" aria-hidden="true">
-        <div class="idle-card" role="alertdialog" aria-labelledby="idle-title">
-          <h2 id="idle-title">Session paused</h2>
-          <p id="idle-text">
-            The store went idle. BariStore would have quit here.
+      <!-- ============ How it works =================================== -->
+      <section class="band alt" id="how">
+        <div class="wrap">
+          <h2 class="h2">Four steps, on the phone</h2>
+          <ol class="steps">
+            <li>
+              <h3>Run one line in a-Shell</h3>
+              <p>
+                The line above downloads sidestore, puts it in
+                <code>~/Documents/.sidestore</code> and leaves a
+                <code>sidestore</code> command in your path. Type
+                <code>sidestore</code> and the store opens inside a-Shell's own
+                web view.
+              </p>
+            </li>
+            <li>
+              <h3>Turn on Developer Mode</h3>
+              <p>
+                Settings › Privacy &amp; Security › Developer Mode. On iOS 16 and
+                later the phone asks for a restart; after that, Settings ›
+                Privacy &amp; Security › Developer Mode lists
+                <em>Pair with sidestore</em>.
+              </p>
+            </li>
+            <li>
+              <h3>Pair</h3>
+              <p>
+                Tap <em>Pair with sidestore</em>, read the code that appears in
+                a small Picture in Picture window above Settings, and type it
+                in. sidestore pairs the device with itself, over LocalDevVPN.
+              </p>
+            </li>
+            <li>
+              <h3>Sign in and install</h3>
+              <p>
+                Give sidestore your free Apple ID once. It makes the
+                certificate, asks Apple for the profiles and installs what you
+                asked for — with LiveContainer, straight into it.
+              </p>
+            </li>
+          </ol>
+          <p class="more">
+            The details are in <a href="docs/pairing.md">Pairing</a> and
+            <a href="docs/how-it-works.md">How it works</a>.
           </p>
-          <button class="btn-primary" id="idle-resume">Resume session</button>
         </div>
+      </section>
+
+      <!-- ============ The page ======================================== -->
+      <section class="band" id="look">
+        <div class="wrap">
+          <h2 class="h2">The store’s page</h2>
+          <p class="sub">
+            Browse what your sources list, and keep what you installed in My
+            Apps: the days each certificate has left, a quiet refresh per app,
+            the App IDs when you ask for them.
+          </p>
+          <div class="shots">
+            <figure>
+              <img src="artifacts/site/browse.png" alt="The Browse screen: a Featured shelf with app tiles, and the categories above." />
+              <figcaption><b>Browse</b> — every source in one list, searchable.</figcaption>
+            </figure>
+            <figure>
+              <img src="artifacts/site/apps.png" alt="The My Apps screen: installed apps, each with the days its certificate has left." />
+              <figcaption><b>My Apps</b> — the days left, and a refresh that keeps quiet.</figcaption>
+            </figure>
+            <figure>
+              <img src="artifacts/site/settings.png" alt="The Settings screen: the device, the Apple ID, the certificate and the pairing." />
+              <figcaption><b>Settings</b> — the device, the account, the pairing, the log.</figcaption>
+            </figure>
+          </div>
+          <p class="note">
+            The pictures show the store’s own page with made-up data.
+          </p>
+        </div>
+      </section>
+
+      <!-- ============ Commands ======================================== -->
+      <section class="band alt">
+        <div class="wrap two">
+          <div>
+            <h2 class="h2">A command you can lean on</h2>
+            <p class="sub">
+              The store also runs from the terminal, in a-Shell or in the
+              Shortcuts app. These are the ones people use most:
+            </p>
+            <ul class="cmds">
+              <li><code>sidestore</code><span>open the store</span></li>
+              <li><code>sidestore refresh</code><span>refresh every installed app</span></li>
+              <li><code>sidestore update</code><span>install the newest build of your channel</span></li>
+              <li><code>sidestore update --check</code><span>say what is out there, change nothing</span></li>
+              <li><code>sidestore --log</code><span>print the log, its tags in colour</span></li>
+              <li><code>sidestore -v</code><span>the version, the channel and the build</span></li>
+            </ul>
+            <p class="more"><a href="docs/commands.md">Every command</a></p>
+          </div>
+          <div class="logbox">
+            <p class="loghead">sidestore --log</p>
+            <pre><code>[INFO]  store: sidestore 1.40-beta.2 (hash 19f794)
+[OK]    device: the pairing service answers on 49213
+[INFO]  task: Asking Apple for new profiles
+[OK]    profiles: 4 renewed
+[INFO]  task: New profiles installed
+[ERROR] install: LiveContainer: the app is already installed</code></pre>
+            <p class="logfoot">
+              Every line carries a tag. The terminal colours the tag alone;
+              the same lines are under Settings › Techy Things › Error Log.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Docs ============================================ -->
+      <section class="band" id="docs">
+        <div class="wrap">
+          <h2 class="h2">The docs</h2>
+          <p class="sub">
+            Six short pages: what to do, and what to do when something does not
+            work.
+          </p>
+          <div class="docs">
+            <a class="doc" href="docs/README.md">
+              <b>Start here</b>
+              <span>What sidestorewasm is, and where to begin.</span>
+            </a>
+            <a class="doc" href="docs/install.md">
+              <b>Install and update</b>
+              <span>The one line, the two channels, updating, removing it.</span>
+            </a>
+            <a class="doc" href="docs/pairing.md">
+              <b>Pairing</b>
+              <span>Developer Mode, LocalDevVPN, the pairing code, Wi-Fi.</span>
+            </a>
+            <a class="doc" href="docs/how-it-works.md">
+              <b>How it works</b>
+              <span>From the pairing code to the installed app, step by step.</span>
+            </a>
+            <a class="doc" href="docs/commands.md">
+              <b>Commands</b>
+              <span>Everything the terminal takes, and what it says.</span>
+            </a>
+            <a class="doc" href="docs/shortcut.md">
+              <b>The Shortcut</b>
+              <span>Refreshing from the Shortcuts app, in the background.</span>
+            </a>
+            <a class="doc" href="docs/troubleshooting.md">
+              <b>When it does not work</b>
+              <span>The messages, and what each of them means.</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Questions ====================================== -->
+      <section class="band alt">
+        <div class="wrap">
+          <h2 class="h2">Questions people ask</h2>
+          <div class="qa">
+            <details>
+              <summary>Do I need a computer?</summary>
+              <p>
+                No. That is the point of it. sidestorewasm runs entirely on the
+                phone or tablet: pairing, signing and installing all happen
+                there. A computer is useful only for the very first time, if
+                you would rather read the guide than tap through Settings.
+              </p>
+            </details>
+            <details>
+              <summary>Is it safe to use my Apple ID?</summary>
+              <p>
+                Your password goes to Apple's servers and stays in a-Shell's
+                memory while sidestore signs; it is never written to disk and
+                never sent to us. The certificate it makes is stored on the
+                device, in <code>~/Documents/.sidestore</code>, where you can
+                read it and delete it.
+              </p>
+            </details>
+            <details>
+              <summary>Why does it need Wi-Fi?</summary>
+              <p>
+                LocalDevVPN carries the connection to the device's own service,
+                but the device refuses those requests over mobile data. So
+                installing and refreshing want Wi-Fi; everything else — reading
+                the catalog, exporting a file, the page itself — works anywhere.
+              </p>
+            </details>
+            <details>
+              <summary>How long do the apps last?</summary>
+              <p>
+                A free Apple ID signs up to three apps at a time, and each
+                certificate is good for seven days. My Apps shows the days each
+                one has left, and a tap on it refreshes that app quietly.
+              </p>
+            </details>
+            <details>
+              <summary>Does it work on an iPad?</summary>
+              <p>
+                Yes. The page lays out for a tablet, the Picture in Picture
+                window that shows the pairing code works on iPadOS as well,
+                and the store installs to the iPad the same way.
+              </p>
+            </details>
+            <details>
+              <summary>Can I look at the code first?</summary>
+              <p>
+                Of course. It is MIT-licensed, the whole store is a few
+                thousand lines of Python and one page of HTML, and the
+                <a href="https://github.com/prsevend/sidestorewasm">repository</a>
+                has the code, the releases and the issues.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ End ============================================ -->
+      <section class="end">
+        <div class="wrap end-in">
+          <img src="assets/icons/sidestore.png" alt="" width="56" height="56" />
+          <h2 class="h2">Your phone is the computer.</h2>
+          <p class="sub">
+            One line, and the store is yours.
+          </p>
+          <div class="codebox wide">
+            <code id="installline2">curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install.sh | sh</code>
+            <button class="copy" type="button" data-copy="#installline2">Copy</button>
+          </div>
+          <p class="end-links">
+            <a href="https://github.com/prsevend/sidestorewasm">Source</a> ·
+            <a href="https://github.com/prsevend/sidestorewasm/releases">Releases</a> ·
+            <a href="https://github.com/prsevend/sidestorewasm/issues">Issues</a> ·
+            <a href="docs/README.md">Docs</a>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-in">
+        <p>
+          sidestorewasm · MIT · a-Shell is by
+          <a href="https://apps.apple.com/app/id1473805438">Nicolas Holzmann</a>.
+          Built on BariStore by
+          <a href="https://github.com/barismd">barismd</a> (MIT) and the
+          SideStore team’s ideas (AGPL-3.0). Not affiliated with Apple or the
+          SideStore team.
+        </p>
       </div>
-    </div>
+    </footer>
 
-    <noscript>
-      <p style="padding: 24px; color: #fff; font-family: sans-serif">
-        sidestorewasm needs JavaScript. The store page is served by the host,
-        which runs it with scripting on.
-      </p>
-    </noscript>
-
-    <script src="js/data.js"></script>
-    <script src="js/app.js"></script>
+    <script>
+      // Copying the install line: the clipboard, or the text itself when the
+      // page is not served over https.
+      for (const b of document.querySelectorAll(".copy")) {
+        b.addEventListener("click", async () => {
+          const text = document.querySelector(b.dataset.copy).textContent.trim();
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch (e) {
+            const r = document.createRange();
+            r.selectNode(document.querySelector(b.dataset.copy));
+            getSelection().removeAllRanges();
+            getSelection().addRange(r);
+          }
+          const was = b.textContent;
+          b.textContent = "Copied";
+          setTimeout(() => { b.textContent = was; }, 1400);
+        });
+      }
+    </script>
   </body>
 </html>

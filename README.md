@@ -6,8 +6,33 @@ them, all on the device itself — no computer, no AltServer, no account of
 ours. Python 3, running in [a-Shell](https://apps.apple.com/app/id1473805438)
 (or a-Shell mini), with its page in a-Shell's own web view.
 
+<<<<<<< HEAD
 This is the **public** channel: the stable release (version 1.4.0-public). The
 **beta** channel (the `beta` branch) holds the newest builds.
+=======
+This is the **public** channel: the stable release (version 1.4.0-public). The
+**beta** channel (the `beta` branch) holds the newest builds.
+
+## The website
+
+The project's page is [index.html](index.html) — what it is, how to install
+it, and the pictures of the store's own page. It is the repository's front
+door.
+
+## The docs
+
+Seven short pages, in [docs/](docs/README.md):
+
+| | |
+|---|---|
+| [Start here](docs/README.md) | what sidestorewasm is, and where to begin |
+| [Install and update](docs/install.md) | the one line, the two channels, updating, removing it |
+| [Pairing](docs/pairing.md) | Developer Mode, LocalDevVPN, the pairing code, Wi-Fi |
+| [How it works](docs/how-it-works.md) | from the pairing code to the installed app |
+| [Commands](docs/commands.md) | everything the terminal takes |
+| [The Shortcut](docs/shortcut.md) | refreshing from the Shortcuts app, in the background |
+| [When it does not work](docs/troubleshooting.md) | the messages, and what each of them means |
+>>>>>>> beta
 
 ## Install it
 
@@ -19,7 +44,11 @@ curl -fsSL https://raw.githubusercontent.com/prsevend/sidestorewasm/main/install
 
 It downloads the branch, puts the store in `Documents/.sidestore/app` and the
 `sidestore` command in `Documents/bin` (a-Shell looks for commands there),
+<<<<<<< HEAD
 and prints `sidestore 1.4.0-public`. Then type `sidestore` and press Return. The
+=======
+and prints `sidestore 1.4.0-public`. Then type `sidestore` and press Return. The
+>>>>>>> beta
 store opens its page in a-Shell's web view; the terminal stays behind it and
 `quit` in the terminal closes the store.
 
@@ -63,11 +92,18 @@ without being told. `sidestore update beta` and `sidestore update public`
 pick one instead, so the choice is always the user's; the page says the same
 under Settings › Update channel.
 
+<<<<<<< HEAD
 Two channels exist: `public` (this branch, the stable releases) and `beta`
 (the `beta` branch, the newest builds). `sidestore --uninstall` closes the
 store and removes it, its settings, its pairing and its command; the apps it
 installed stay on the device and the files it exported stay in
 `~/Documents/sidestore`.
+=======
+Two channels exist: `beta` (this branch, the newest builds) and `public` (the
+`main` branch, stable releases). `sidestore --uninstall` closes the store and
+removes it, its settings, its pairing and its command; the apps it installed
+stay on the device and the files it exported stay in `~/Documents/sidestore`.
+>>>>>>> beta
 
 Typed in the store's own window: `quit` closes it, `log` prints the report,
 `--log` prints the log.
@@ -99,16 +135,20 @@ the device.
 ## In this repository
 
 ```
-sidestore/             The store (the a-Shell build, named sidestore)
-  page.html            Its page: Browse, My Apps, Settings
-  web.py               The page's server on 127.0.0.1, under a random path
-  main.py, install.py  Commands, the checklist, the install step
-  pairing/, device/    Pairing, the tunnel, signing
-  update.py            The newest build from this repo, swapped in place
-install.sh             The line above: download, install, print the version
-index.html, css/, js/, assets/
-                       A SideStore-styled page: the interface study, with
-                       demo state (js/data.js) — not what the store serves
+index.html               The project's website: what it is, and the pictures
+study.html               The interface study: SideStore's own page, with demo
+                         state (js/data.js) — not what the store serves
+docs/                    The documentation (docs/README.md is the index)
+artifacts/site/          The pictures the website shows
+css/site.css             The website's own stylesheet
+css/, js/, assets/       The interface study's stylesheet, script and icons
+sidestore/               The store (the a-Shell build, named sidestore)
+  page.html              Its page: Browse, My Apps, Settings
+  web.py                 The page's server on 127.0.0.1, under a random path
+  main.py, install.py    Commands, the checklist, the install step
+  pairing/, device/      Pairing, the tunnel, signing
+  update.py              The newest build from this repo, swapped in place
+install.sh               The line above: download, install, print the version
 ```
 
 The store serves BariStore's own page, renamed: it is the page that drives
