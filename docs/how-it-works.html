@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How it works, s1destore docs</title>
+    <meta name="description" content="Pairing, signing, Apple's answers and the tunnel, step by step, in the order they happen." />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#08040d" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcf9ff" />
+    <link rel="canonical" href="https://prsevend.github.io/s1destore/docs/how-it-works.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="s1destore" />
+    <meta property="og:url" content="https://prsevend.github.io/s1destore/docs/how-it-works.html" />
+    <meta property="og:title" content="How it works, s1destore docs" />
+    <meta property="og:description" content="Pairing, signing, Apple's answers and the tunnel, step by step, in the order they happen." />
+    <meta property="og:image" content="https://prsevend.github.io/s1destore/artifacts/site/og.png?v=2" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="628" />
+    <meta property="og:image:alt" content="s1destore: a sideloader for iPhone and iPad, without a computer." />
+    <meta property="og:locale" content="en_GB" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="How it works, s1destore docs" />
+    <meta name="twitter:description" content="Pairing, signing, Apple's answers and the tunnel, step by step, in the order they happen." />
+    <meta name="twitter:image" content="https://prsevend.github.io/s1destore/artifacts/site/og.png?v=2" />
+    <meta name="twitter:image:alt" content="s1destore: a sideloader for iPhone and iPad, without a computer." />
+    <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+    <link rel="manifest" href="../site.webmanifest" />
+    <link rel="stylesheet" href="../css/docs/fonts.css" />
+    <link rel="stylesheet" href="../css/docs.css" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How it works","description":"Pairing, signing, Apple's answers and the tunnel, step by step, in the order they happen.","url":"https://prsevend.github.io/s1destore/docs/how-it-works.html","publisher":{"@type":"Organization","name":"s1destore","logo":{"@type":"ImageObject","url":"https://prsevend.github.io/s1destore/assets/icon-512.png"}},"isPartOf":{"@type":"WebSite","name":"s1destore docs","url":"https://prsevend.github.io/s1destore/docs/"}}</script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the page</a>
+
+    <header class="dhead">
+      <a class="brand" href="../index.html">
+        <img src="../assets/icons/sidestore.png" alt="" width="30" height="30" />
+        <span>s1destore</span>
+      </a>
+      <span class="dsep" aria-hidden="true">/</span>
+      <a class="dcrumb" href="index.html">Docs</a>
+      <div class="dactions">
+        <button class="dfind" type="button" data-find>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+          Find a page
+          <kbd>/</kbd>
+        </button>
+        <a class="dghost" href="https://github.com/prsevend/s1destore">GitHub</a>
+        <a class="dinstall" href="../index.html#install">Install</a>
+      </div>
+      <button class="dmenu" type="button" data-menu aria-expanded="false" aria-controls="rail">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <span>Docs menu</span>
+      </button>
+    </header>
+
+    <div class="dshell">
+      <aside class="dside" id="rail" data-side>
+        <label class="dsearch">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+          <input type="search" placeholder="Find a page" aria-label="Find a page" data-filter autocomplete="off" />
+        </label>
+        <nav class="dnav" aria-label="Docs">
+        <p>Start here</p>
+        <a href="index.html" data-text="start here everything s1destore does, from the first line you paste into a-shell to the last entry in its log."><span>Start here</span></a>
+        <p>Getting started</p>
+        <a href="install.html" data-text="install and update one line in a-shell, one line to update, and what goes where on the device."><span>Install and update</span></a>
+        <a href="pairing.html" data-text="pairing why the device pairs with itself, what the six-digit code is for, and what localdevvpn does."><span>Pairing</span></a>
+        <p>Under the hood</p>
+        <a href="how-it-works.html" aria-current="page" data-text="how it works pairing, signing, apple&#x27;s answers and the tunnel, step by step, in the order they happen."><span>How it works</span></a>
+        <a href="commands.html" data-text="commands every word the terminal takes, and the few worth memorising."><span>Commands</span></a>
+        <p>Day to day</p>
+        <a href="shortcut.html" data-text="the shortcut refresh without opening a terminal: a home screen button and a shortcut."><span>The Shortcut</span></a>
+        <a href="troubleshooting.html" data-text="when it does not work the failures people actually hit, what they mean, and what to do about them."><span>When it does not work</span></a>
+        </nav>
+        <p class="dempty" data-empty hidden>No page matches that.</p>
+      </aside>
+
+      <main class="dmain" id="main">
+        <p class="deyebrow">Under the hood</p>
+        <h1>How it works</h1>
+        <p class="dlede"></p>
+        <article class="dbody">
+<p>What s1destore actually does, from the moment you tap <em>Install</em> to the moment the app is on the phone. Every step runs on the device, in a-Shell. The one place it leaves the phone is Apple: signing in, asking Apple who you are, and asking Apple for an App ID and a profile. There is no server of ours in any of it.</p>
+<h2 id="the-parts">The parts</h2>
+<table><thead><tr><th>Part</th><th>Where</th><th>What it does</th></tr></thead><tbody><tr><td data-label="Part">the page</td><td data-label="Where">a-Shell's web view</td><td data-label="What it does">Browse, My Apps, Settings, the store's interface</td></tr><tr><td data-label="Part">the server</td><td data-label="Where"><code>~/Documents/.sidestore/app</code>, Python</td><td data-label="What it does">the work: pairing, signing, installing</td></tr><tr><td data-label="Part">the tunnel</td><td data-label="Where">LocalDevVPN</td><td data-label="What it does">carries the connection to the phone's own services</td></tr><tr><td data-label="Part">the store</td><td data-label="Where"><code>~/Documents/.sidestore/state</code></td><td data-label="What it does">the settings, the certificates, the pairing, the log</td></tr></tbody></table>
+<p>The page and the server talk over the device's own loopback, on a port and a path that change from run to run (they are written to <code>running</code> in the state folder, so a page that was left open finds the store again). Nothing listens outside the device.</p>
+<h2 id="installing-an-app">Installing an app</h2>
+<ol><li><strong>The page asks.</strong> You tap <em>GET</em> on an app in Browse (or <em>+</em> to add an IPA of your own). The page sends the request to the server.</li><li><strong>The server gets a job.</strong> It opens the tunnel to the device's pairing service (LocalDevVPN, <code>10.7.0.1</code>), and asks Apple who you are: your Apple ID, your team, and the device's UDID, the last one from the pairing.</li><li><strong>Apple is asked what it will give.</strong> The server calls Apple's portal and asks for a <em>shared</em> set of App IDs, the IDs the apps need. This is the step that can ask you a question (an App ID that is taken, or two apps that want the same one), and the question is shown in the page as a sheet.</li><li><strong>The app is downloaded.</strong> The IPA comes from the source it was listed in (Apple's own catalog, a source you added, or a sidestore release) and is kept in <code>~/Documents/.sidestore/state/ipas</code>.</li><li><strong>The app is signed.</strong> s1destore signs the app itself, on the device: it makes the App ID, asks Apple for the profile, signs the bundle with the certificate it made for your team, and puts the profile in. The progress is shown in the page (and, if you asked for it, in a Picture in Picture window).</li><li><strong>The app is installed.</strong> The signed IPA is uploaded to the device's installation service over the same tunnel, and iOS puts the app on the Home Screen.</li><li><strong>It is remembered.</strong> The store writes down what it installed, with which certificate, until when, and which App IDs the app uses, so My Apps can show it and refresh it later.</li></ol>
+<h3 id="the-limits-of-a-free-apple-id">The limits of a free Apple ID</h3>
+<ul><li><strong>Three apps</strong> at a time are signed by one free Apple ID.</li><li>Each certificate is good for <strong>seven days</strong>.</li></ul>
+<p>s1destore keeps an eye on both: My Apps shows the days each app has left, and <em>Refresh all</em> renews them before they run out. When a free Apple ID has signed three apps, s1destore says so and stops, rather than signing an app that Apple would refuse.</p>
+<h3 id="app-ids">App IDs</h3>
+<p>An App ID is the name a signed app carries (it is often the app's bundle identifier, but it can be different). s1destore asks Apple for the App IDs it needs, and shows them under <strong>Show App IDs</strong> in My Apps, they are only asked for when you want to see them, not at start-up.</p>
+<h2 id="refreshing">Refreshing</h2>
+<p>A refresh is the same work, without the download: the profiles are renewed, and an app whose certificate is nearly over is signed again.</p>
+<ul><li><strong>Refresh all</strong> renews the profiles for every installed app.</li><li><strong>The pill on an app</strong> refreshes that one app, quietly: no sheet, no waiting, the pill fills as the work goes and turns green when it is done.</li><li>If it fails, the page says what went wrong and offers <strong>Retry</strong>.</li></ul>
+<h2 id="the-tunnel-in-one-paragraph">The tunnel, in one paragraph</h2>
+<p>LocalDevVPN gives the phone an address (<code>10.7.0.1</code>) that leads back to the device's own pairing service. The store connects there, asks the device to pair (that is the <em>pairing</em> step, once), and afterwards uses the same route for signing and installing. The device's services refuse requests that did not come over Wi-Fi, so installing and refreshing want Wi-Fi. The port the pairing service listens on is normally 49152, but iOS sometimes takes it to another dynamic port; sidestore looks for it there too, and remembers where it found it.</p>
+<h2 id="what-is-stored-where">What is stored where</h2>
+<table><thead><tr><th>Where</th><th>What</th></tr></thead><tbody><tr><td data-label="Where"><code>~/Documents/.sidestore/state</code></td><td data-label="What">settings, pairing record, certificates, App IDs, the installed apps, the log</td></tr><tr><td data-label="Where"><code>~/Documents/.sidestore/state/ipas</code></td><td data-label="What">the IPAs it downloaded, so a refresh does not download again</td></tr><tr><td data-label="Where"><code>~/Documents/.sidestore/state/icons</code></td><td data-label="What">the app icons it fetched, made small</td></tr><tr><td data-label="Where"><code>~/Documents/sidestore</code></td><td data-label="What">what you exported: pairing files, IPAs</td></tr></tbody></table>
+<p>The Apple ID password is used while signing and is never written down.</p>
+<h2 id="the-log">The log</h2>
+<p>Every line the store writes carries a tag:</p>
+<pre><code>[INFO]  store: sidestore 1.40-beta.2 (hash 19f794)
+[OK]    device: the pairing service answers on 49213
+[INFO]  task: Asking Apple for new profiles
+[OK]    profiles: 4 renewed
+[ERROR] install: LiveContainer: the app is already installed</code></pre>
+<p><code>[ERROR]</code> is red, <code>[OK]</code> green, <code>[INFO]</code> grey, in the terminal and in the page (Settings › Techy Things › <strong>Error Log</strong>). <code>sidestore --log</code> prints the same lines; <code>sidestore log</code> prints the diagnostics report instead.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="pairing.html">Pairing</a>, the step everything else waits for.</li><li><a href="commands.html">Commands</a>, the terminal's side of all this.</li><li><a href="shortcut.html">The Shortcut</a>, refreshing without opening the store.</li></ul>
+        </article>
+<nav class="dpager" aria-label="Docs pages"><a class="prev" href="pairing.html"><small>Previous</small><b>Pairing</b></a><a class="next" href="commands.html"><small>Next</small><b>Commands</b></a></nav>
+      </main>
+
+<aside class="donpage" aria-label="On this page"><p>On this page</p><nav data-toc><a href="#the-parts">The parts</a><a href="#installing-an-app">Installing an app</a><a href="#refreshing">Refreshing</a><a href="#the-tunnel-in-one-paragraph">The tunnel, in one paragraph</a><a href="#what-is-stored-where">What is stored where</a><a href="#the-log">The log</a><a href="#see-also">See also</a></nav></aside>
+    </div>
+
+    <footer class="dfoot">
+      <div class="dfoot-in">
+        <span>s1destore, MIT licensed, built on BariStore. Not affiliated with Apple.</span>
+        <a class="sp" href="../index.html">The site</a>
+        <a href="../study.html">The interface study</a>
+        <a href="https://github.com/prsevend/s1destore">Source</a>
+      </div>
+    </footer>
+
+    <script src="../js/site.js"></script>
+    <script src="../js/docs.js"></script>
+  </body>
+</html>

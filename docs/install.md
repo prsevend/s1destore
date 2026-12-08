@@ -18,7 +18,9 @@ Nothing else. There is no computer in the loop, and no account of ours.
 Open a-Shell, and in its terminal run one line:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/prsevend/s1destore/main/install.sh | sh
+curl -fsSL \
+  https://raw.githubusercontent.com/prsevend/s1destore/main/install.sh \
+  | sh
 ```
 
 That downloads the store, puts it in `~/Documents/.sidestore/app`, puts the
@@ -32,7 +34,7 @@ sidestore
 opens the store. The terminal stays behind it; `quit` in the terminal closes
 the store.
 
-> If your terminal is not a-Shell's, the line says so and stops — sidestore
+> If your terminal is not a-Shell's, the line says so and stops, sidestore
 > needs a-Shell's own Python, not the system's.
 
 ### The beta channel
@@ -123,6 +125,6 @@ ls -a ~/Documents/.sidestore
 
 ## See also
 
-- [Pairing](pairing.md) — the first thing to do after installing.
-- [Commands](commands.md) — everything else the terminal takes.
-- [When it does not work](troubleshooting.md) — if the line above does not run.
+- [Pairing](pairing.md), the first thing to do after installing.
+- [Commands](commands.md), everything else the terminal takes.
+- [When it does not work](troubleshooting.md), if the line above does not run.

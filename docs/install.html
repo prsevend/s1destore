@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Install and update, s1destore docs</title>
+    <meta name="description" content="One line in a-Shell, one line to update, and what goes where on the device." />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#08040d" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcf9ff" />
+    <link rel="canonical" href="https://prsevend.github.io/s1destore/docs/install.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="s1destore" />
+    <meta property="og:url" content="https://prsevend.github.io/s1destore/docs/install.html" />
+    <meta property="og:title" content="Install and update, s1destore docs" />
+    <meta property="og:description" content="One line in a-Shell, one line to update, and what goes where on the device." />
+    <meta property="og:image" content="https://prsevend.github.io/s1destore/artifacts/site/og.png?v=2" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="628" />
+    <meta property="og:image:alt" content="s1destore: a sideloader for iPhone and iPad, without a computer." />
+    <meta property="og:locale" content="en_GB" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Install and update, s1destore docs" />
+    <meta name="twitter:description" content="One line in a-Shell, one line to update, and what goes where on the device." />
+    <meta name="twitter:image" content="https://prsevend.github.io/s1destore/artifacts/site/og.png?v=2" />
+    <meta name="twitter:image:alt" content="s1destore: a sideloader for iPhone and iPad, without a computer." />
+    <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+    <link rel="manifest" href="../site.webmanifest" />
+    <link rel="stylesheet" href="../css/docs/fonts.css" />
+    <link rel="stylesheet" href="../css/docs.css" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Install and update","description":"One line in a-Shell, one line to update, and what goes where on the device.","url":"https://prsevend.github.io/s1destore/docs/install.html","publisher":{"@type":"Organization","name":"s1destore","logo":{"@type":"ImageObject","url":"https://prsevend.github.io/s1destore/assets/icon-512.png"}},"isPartOf":{"@type":"WebSite","name":"s1destore docs","url":"https://prsevend.github.io/s1destore/docs/"}}</script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the page</a>
+
+    <header class="dhead">
+      <a class="brand" href="../index.html">
+        <img src="../assets/icons/sidestore.png" alt="" width="30" height="30" />
+        <span>s1destore</span>
+      </a>
+      <span class="dsep" aria-hidden="true">/</span>
+      <a class="dcrumb" href="index.html">Docs</a>
+      <div class="dactions">
+        <button class="dfind" type="button" data-find>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+          Find a page
+          <kbd>/</kbd>
+        </button>
+        <a class="dghost" href="https://github.com/prsevend/s1destore">GitHub</a>
+        <a class="dinstall" href="../index.html#install">Install</a>
+      </div>
+      <button class="dmenu" type="button" data-menu aria-expanded="false" aria-controls="rail">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <span>Docs menu</span>
+      </button>
+    </header>
+
+    <div class="dshell">
+      <aside class="dside" id="rail" data-side>
+        <label class="dsearch">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+          <input type="search" placeholder="Find a page" aria-label="Find a page" data-filter autocomplete="off" />
+        </label>
+        <nav class="dnav" aria-label="Docs">
+        <p>Start here</p>
+        <a href="index.html" data-text="start here everything s1destore does, from the first line you paste into a-shell to the last entry in its log."><span>Start here</span></a>
+        <p>Getting started</p>
+        <a href="install.html" aria-current="page" data-text="install and update one line in a-shell, one line to update, and what goes where on the device."><span>Install and update</span></a>
+        <a href="pairing.html" data-text="pairing why the device pairs with itself, what the six-digit code is for, and what localdevvpn does."><span>Pairing</span></a>
+        <p>Under the hood</p>
+        <a href="how-it-works.html" data-text="how it works pairing, signing, apple&#x27;s answers and the tunnel, step by step, in the order they happen."><span>How it works</span></a>
+        <a href="commands.html" data-text="commands every word the terminal takes, and the few worth memorising."><span>Commands</span></a>
+        <p>Day to day</p>
+        <a href="shortcut.html" data-text="the shortcut refresh without opening a terminal: a home screen button and a shortcut."><span>The Shortcut</span></a>
+        <a href="troubleshooting.html" data-text="when it does not work the failures people actually hit, what they mean, and what to do about them."><span>When it does not work</span></a>
+        </nav>
+        <p class="dempty" data-empty hidden>No page matches that.</p>
+      </aside>
+
+      <main class="dmain" id="main">
+        <p class="deyebrow">Getting started</p>
+        <h1>Install and update</h1>
+        <p class="dlede"></p>
+        <article class="dbody">
+<h2 id="what-you-need">What you need</h2>
+<ul><li>An iPhone or iPad with iOS 16 or later (Developer Mode, which the pairing needs, arrived in iOS 16).</li><li><a href="https://apps.apple.com/app/id1473805438">a-Shell</a> or <a href="https://apps.apple.com/app/id1495419828">a-Shell mini</a>, both free on the App Store. s1destore runs <em>inside</em> a-Shell: it is a Python program that a-Shell carries, with its page in a-Shell's own web view.</li><li>For the first pairing: <strong>LocalDevVPN</strong> (free, from the App Store), and Developer Mode turned on.</li></ul>
+<p>Nothing else. There is no computer in the loop, and no account of ours.</p>
+<h2 id="install">Install</h2>
+<p>Open a-Shell, and in its terminal run one line:</p>
+<pre><code>curl -fsSL \
+  https://raw.githubusercontent.com/prsevend/s1destore/main/install.sh \
+  | sh</code></pre>
+<p>That downloads the store, puts it in <code>~/Documents/.sidestore/app</code>, puts the <code>sidestore</code> command in <code>~/Documents/bin</code> (a-Shell looks for commands there), and prints the version it installed. Then:</p>
+<pre><code>sidestore</code></pre>
+<p>opens the store. The terminal stays behind it; <code>quit</code> in the terminal closes the store.</p>
+<blockquote><p>If your terminal is not a-Shell's, the line says so and stops, sidestore needs a-Shell's own Python, not the system's.</p></blockquote>
+<h3 id="the-beta-channel">The beta channel</h3>
+<p>The line above installs the <strong>public</strong> channel. For the newest builds, use the <code>beta</code> branch instead:</p>
+<pre><code>curl -fsSL https://raw.githubusercontent.com/prsevend/s1destore/beta/install.sh | sh</code></pre>
+<p>The two channels differ in the version they carry, not in what they do. See <a href="#the-two-channels">The two channels</a> below.</p>
+<h2 id="update">Update</h2>
+<p>An installed store updates itself:</p>
+<pre><code>sidestore update</code></pre>
+<p>That installs the newest build <strong>of the channel the running build belongs to</strong>: a beta build stays on beta, a public build stays on public. To see what is out there without changing anything:</p>
+<pre><code>sidestore update --check</code></pre>
+<p>It answers with the version and the build hash it found, and whether that is newer than the one you are running:</p>
+<pre><code>sidestore 1.40-beta.2 (hash 19f794) is up to date.
+Another channel: sidestore 1.40-beta.2 (hash 36c24e). Type &#x27;sidestore update beta&#x27; to switch to it.</code></pre>
+<p>To move to the other channel:</p>
+<pre><code>sidestore update public
+sidestore update beta</code></pre>
+<p>The store swaps the new build in place and starts it again; the page comes back by itself.</p>
+<h2 id="which-version-am-i-running">Which version am I running?</h2>
+<pre><code>sidestore -v</code></pre>
+<pre><code>sidestore 1.40-beta.2 (hash 19f794)</code></pre>
+<p>The version names the channel and the build; the hash is the first six characters of the commit the build came from. The page says the same under <strong>Settings › About › Version</strong>.</p>
+<h2 id="uninstall">Uninstall</h2>
+<pre><code>sidestore --uninstall</code></pre>
+<p>That closes the store and removes it, its settings, its pairing and its command. The apps it installed <strong>stay on the device</strong>, and the files it exported stay in <code>~/Documents/sidestore</code>.</p>
+<h2 id="what-the-installer-puts-where">What the installer puts where</h2>
+<table><thead><tr><th>Where</th><th>What</th></tr></thead><tbody><tr><td data-label="Where"><code>~/Documents/.sidestore/app</code></td><td data-label="What">the store itself</td></tr><tr><td data-label="Where"><code>~/Documents/.sidestore/state</code></td><td data-label="What">the settings, the pairing, the certificates, the log</td></tr><tr><td data-label="Where"><code>~/Documents/bin/sidestore</code></td><td data-label="What">the command</td></tr><tr><td data-label="Where"><code>~/Documents/sidestore</code></td><td data-label="What">what you save: exported IPAs, pairing files</td></tr></tbody></table>
+<p><code>~/Documents/.sidestore</code> is a dot-folder, which the Files app does not show. To see what is in it, in a-Shell:</p>
+<pre><code>ls -a ~/Documents/.sidestore</code></pre>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="pairing.html">Pairing</a>, the first thing to do after installing.</li><li><a href="commands.html">Commands</a>, everything else the terminal takes.</li><li><a href="troubleshooting.html">When it does not work</a>, if the line above does not run.</li></ul>
+        </article>
+<nav class="dpager" aria-label="Docs pages"><a class="prev" href="index.html"><small>Previous</small><b>Start here</b></a><a class="next" href="pairing.html"><small>Next</small><b>Pairing</b></a></nav>
+      </main>
+
+<aside class="donpage" aria-label="On this page"><p>On this page</p><nav data-toc><a href="#what-you-need">What you need</a><a href="#install">Install</a><a href="#update">Update</a><a href="#which-version-am-i-running">Which version am I running?</a><a href="#uninstall">Uninstall</a><a href="#what-the-installer-puts-where">What the installer puts where</a><a href="#see-also">See also</a></nav></aside>
+    </div>
+
+    <footer class="dfoot">
+      <div class="dfoot-in">
+        <span>s1destore, MIT licensed, built on BariStore. Not affiliated with Apple.</span>
+        <a class="sp" href="../index.html">The site</a>
+        <a href="../study.html">The interface study</a>
+        <a href="https://github.com/prsevend/s1destore">Source</a>
+      </div>
+    </footer>
+
+    <script src="../js/site.js"></script>
+    <script src="../js/docs.js"></script>
+  </body>
+</html>

@@ -38,15 +38,15 @@ but it wants the tunnel up and the phone on Wi-Fi.
 
 ### `sidestore openjit APP`
 
-Starts an app with the JIT entitlement at once — for the apps that need it
+Starts an app with the JIT entitlement at once, for the apps that need it
 (LiveContainer, most emulators). `APP` is the bundle identifier, as it is
 shown under *Show App IDs* in My Apps. The second word picks the JIT
 mechanism: `universal` (the default), `legacy` or `detach`.
 
 ### `sidestore update [beta|public]`
 
-Installs the newest build of the running build's channel, or — with a channel
-named — of that one:
+Installs the newest build of the running build's channel, or, with a channel
+named, of that one:
 
 ```sh
 sidestore update          # the channel this build belongs to
@@ -66,7 +66,7 @@ Another channel: sidestore 1.40-beta.2 (hash 36c24e). Type 'sidestore update bet
 
 ### `sidestore updated`
 
-Shows the store's page again — for when the window was closed and the store
+Shows the store's page again, for when the window was closed and the store
 is still running.
 
 ### `sidestore log` and `sidestore --log`
@@ -107,5 +107,5 @@ The store's window takes a few words of its own:
 
 ## See also
 
-- [Install and update](install.md) — the line that puts the command in place.
-- [When it does not work](troubleshooting.md) — what the answers mean.
+- [Install and update](install.md), the line that puts the command in place.
+- [When it does not work](troubleshooting.md), what the answers mean.

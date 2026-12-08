@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Commands, s1destore docs</title>
+    <meta name="description" content="Every word the terminal takes, and the few worth memorising." />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#08040d" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcf9ff" />
+    <link rel="canonical" href="https://prsevend.github.io/s1destore/docs/commands.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="s1destore" />
+    <meta property="og:url" content="https://prsevend.github.io/s1destore/docs/commands.html" />
+    <meta property="og:title" content="Commands, s1destore docs" />
+    <meta property="og:description" content="Every word the terminal takes, and the few worth memorising." />
+    <meta property="og:image" content="https://prsevend.github.io/s1destore/artifacts/site/og.png?v=2" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="628" />
+    <meta property="og:image:alt" content="s1destore: a sideloader for iPhone and iPad, without a computer." />
+    <meta property="og:locale" content="en_GB" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Commands, s1destore docs" />
+    <meta name="twitter:description" content="Every word the terminal takes, and the few worth memorising." />
+    <meta name="twitter:image" content="https://prsevend.github.io/s1destore/artifacts/site/og.png?v=2" />
+    <meta name="twitter:image:alt" content="s1destore: a sideloader for iPhone and iPad, without a computer." />
+    <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+    <link rel="manifest" href="../site.webmanifest" />
+    <link rel="stylesheet" href="../css/docs/fonts.css" />
+    <link rel="stylesheet" href="../css/docs.css" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Commands","description":"Every word the terminal takes, and the few worth memorising.","url":"https://prsevend.github.io/s1destore/docs/commands.html","publisher":{"@type":"Organization","name":"s1destore","logo":{"@type":"ImageObject","url":"https://prsevend.github.io/s1destore/assets/icon-512.png"}},"isPartOf":{"@type":"WebSite","name":"s1destore docs","url":"https://prsevend.github.io/s1destore/docs/"}}</script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the page</a>
+
+    <header class="dhead">
+      <a class="brand" href="../index.html">
+        <img src="../assets/icons/sidestore.png" alt="" width="30" height="30" />
+        <span>s1destore</span>
+      </a>
+      <span class="dsep" aria-hidden="true">/</span>
+      <a class="dcrumb" href="index.html">Docs</a>
+      <div class="dactions">
+        <button class="dfind" type="button" data-find>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+          Find a page
+          <kbd>/</kbd>
+        </button>
+        <a class="dghost" href="https://github.com/prsevend/s1destore">GitHub</a>
+        <a class="dinstall" href="../index.html#install">Install</a>
+      </div>
+      <button class="dmenu" type="button" data-menu aria-expanded="false" aria-controls="rail">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <span>Docs menu</span>
+      </button>
+    </header>
+
+    <div class="dshell">
+      <aside class="dside" id="rail" data-side>
+        <label class="dsearch">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+          <input type="search" placeholder="Find a page" aria-label="Find a page" data-filter autocomplete="off" />
+        </label>
+        <nav class="dnav" aria-label="Docs">
+        <p>Start here</p>
+        <a href="index.html" data-text="start here everything s1destore does, from the first line you paste into a-shell to the last entry in its log."><span>Start here</span></a>
+        <p>Getting started</p>
+        <a href="install.html" data-text="install and update one line in a-shell, one line to update, and what goes where on the device."><span>Install and update</span></a>
+        <a href="pairing.html" data-text="pairing why the device pairs with itself, what the six-digit code is for, and what localdevvpn does."><span>Pairing</span></a>
+        <p>Under the hood</p>
+        <a href="how-it-works.html" data-text="how it works pairing, signing, apple&#x27;s answers and the tunnel, step by step, in the order they happen."><span>How it works</span></a>
+        <a href="commands.html" aria-current="page" data-text="commands every word the terminal takes, and the few worth memorising."><span>Commands</span></a>
+        <p>Day to day</p>
+        <a href="shortcut.html" data-text="the shortcut refresh without opening a terminal: a home screen button and a shortcut."><span>The Shortcut</span></a>
+        <a href="troubleshooting.html" data-text="when it does not work the failures people actually hit, what they mean, and what to do about them."><span>When it does not work</span></a>
+        </nav>
+        <p class="dempty" data-empty hidden>No page matches that.</p>
+      </aside>
+
+      <main class="dmain" id="main">
+        <p class="deyebrow">Under the hood</p>
+        <h1>Commands</h1>
+        <p class="dlede"></p>
+        <article class="dbody">
+<p>Everything the terminal takes. They work in a-Shell's own terminal, and in the Shortcuts app's <em>Execute Command</em> (see <a href="shortcut.html">The Shortcut</a>).</p>
+<h2 id="the-list">The list</h2>
+<pre><code>sidestore           open the store
+sidestore refresh   refresh apps
+sidestore openjit APP [universal|legacy|detach]
+                    open an app with JIT
+sidestore update [beta|public]
+                    update sidestore, or switch to that channel
+sidestore update --check
+                    only say what is out there
+sidestore updated   show the store&#x27;s page again
+sidestore log       print the log
+sidestore --log     print the log with its tags
+sidestore -v        show the version, channel and build hash
+sidestore --uninstall
+                    remove sidestore, its settings and its command</code></pre>
+<h2 id="the-ones-worth-knowing">The ones worth knowing</h2>
+<h3 id="sidestore"><code>sidestore</code></h3>
+<p>Opens the store: the page in a-Shell's web view, the server behind it. If a store is already running, this one is told to show its page again instead of starting a second one.</p>
+<h3 id="sidestore-refresh"><code>sidestore refresh</code></h3>
+<p>Renews every installed app for another seven days. It works with no store running (and in the background, where a-Shell gives the output to Shortcuts), but it wants the tunnel up and the phone on Wi-Fi.</p>
+<h3 id="sidestore-openjit-app"><code>sidestore openjit APP</code></h3>
+<p>Starts an app with the JIT entitlement at once, for the apps that need it (LiveContainer, most emulators). <code>APP</code> is the bundle identifier, as it is shown under <em>Show App IDs</em> in My Apps. The second word picks the JIT mechanism: <code>universal</code> (the default), <code>legacy</code> or <code>detach</code>.</p>
+<h3 id="sidestore-update-beta-public"><code>sidestore update [beta|public]</code></h3>
+<p>Installs the newest build of the running build's channel, or, with a channel named, of that one:</p>
+<pre><code>sidestore update          # the channel this build belongs to
+sidestore update public   # the public channel
+sidestore update beta     # the beta channel</code></pre>
+<p>The new build is swapped in place and started again; the page comes back by itself.</p>
+<p><code>sidestore update --check</code> says what is out there and changes nothing:</p>
+<pre><code>sidestore 1.40-beta.2 (hash 19f794) is up to date.
+Another channel: sidestore 1.40-beta.2 (hash 36c24e). Type &#x27;sidestore update beta&#x27; to switch to it.</code></pre>
+<h3 id="sidestore-updated"><code>sidestore updated</code></h3>
+<p>Shows the store's page again, for when the window was closed and the store is still running.</p>
+<h3 id="sidestore-log-and-sidestore-log"><code>sidestore log</code> and <code>sidestore --log</code></h3>
+<p>Two different things:</p>
+<ul><li><code>sidestore log</code> prints the <strong>diagnostics report</strong>: what the store is, how it was installed, what it can see.</li><li><code>sidestore --log</code> (or <code>-log</code>) prints the <strong>log</strong>, with its tags coloured: <code>[ERROR]</code> red, <code>[OK]</code> green, <code>[INFO]</code> grey.</li></ul>
+<p>The same log is in the page, under Settings › Techy Things › <strong>Error Log</strong>.</p>
+<h3 id="sidestore-v"><code>sidestore -v</code></h3>
+<pre><code>sidestore 1.40-beta.2 (hash 19f794)</code></pre>
+<p>The version, the channel and the first six characters of the commit the build came from.</p>
+<h3 id="sidestore-uninstall"><code>sidestore --uninstall</code></h3>
+<p>Closes the store and removes it, its settings, its pairing and its command. The apps it installed stay on the device; the files it exported stay in <code>~/Documents/sidestore</code>.</p>
+<h2 id="in-the-store-s-own-window">In the store's own window</h2>
+<p>The store's window takes a few words of its own:</p>
+<table><thead><tr><th>Typed in the window</th><th>What it does</th></tr></thead><tbody><tr><td data-label="Typed in the window"><code>quit</code></td><td data-label="What it does">closes the store</td></tr><tr><td data-label="Typed in the window"><code>log</code></td><td data-label="What it does">prints the diagnostics report</td></tr><tr><td data-label="Typed in the window"><code>--log</code></td><td data-label="What it does">prints the log, with its tags</td></tr></tbody></table>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="install.html">Install and update</a>, the line that puts the command in place.</li><li><a href="troubleshooting.html">When it does not work</a>, what the answers mean.</li></ul>
+        </article>
+<nav class="dpager" aria-label="Docs pages"><a class="prev" href="how-it-works.html"><small>Previous</small><b>How it works</b></a><a class="next" href="shortcut.html"><small>Next</small><b>The Shortcut</b></a></nav>
+      </main>
+
+<aside class="donpage" aria-label="On this page"><p>On this page</p><nav data-toc><a href="#the-list">The list</a><a href="#the-ones-worth-knowing">The ones worth knowing</a><a href="#in-the-store-s-own-window">In the store&#x27;s own window</a><a href="#see-also">See also</a></nav></aside>
+    </div>
+
+    <footer class="dfoot">
+      <div class="dfoot-in">
+        <span>s1destore, MIT licensed, built on BariStore. Not affiliated with Apple.</span>
+        <a class="sp" href="../index.html">The site</a>
+        <a href="../study.html">The interface study</a>
+        <a href="https://github.com/prsevend/s1destore">Source</a>
+      </div>
+    </footer>
+
+    <script src="../js/site.js"></script>
+    <script src="../js/docs.js"></script>
+  </body>
+</html>

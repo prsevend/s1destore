@@ -1,9 +1,9 @@
-# s1destore — the docs
+# s1destore, the docs
 
 **s1destore** is a sideloader for iPhone and iPad that runs inside
 [a-Shell](https://apps.apple.com/app/id1473805438) (or a-Shell mini). It pairs
 the device with itself, signs apps with your own free Apple ID and installs
-them — no computer, no AltServer, and no account of ours anywhere in the
+them, no computer, no AltServer, and no account of ours anywhere in the
 middle. Its command is `sidestore`.
 
 ## Start here
@@ -16,6 +16,10 @@ middle. Its command is `sidestore`.
 | [Commands](commands.md) | Everything the terminal takes, and what it answers. |
 | [The Shortcut](shortcut.md) | Refreshing from the Shortcuts app, in the background. |
 | [When it does not work](troubleshooting.md) | The messages, and what each of them means. |
+
+The same pages, laid out for reading, are on the site:
+<https://prsevend.github.io/s1destore/docs/>. They are built from the
+Markdown in this folder, so the two say the same thing.
 
 ## The short version
 
@@ -40,11 +44,11 @@ Full detail: [Install and update](install.md) and [Pairing](pairing.md).
 
 The store is a page and a small server, both inside a-Shell:
 
-- **the page** — a web view a-Shell opens on the phone, with the store's
+- **the page**, a web view a-Shell opens on the phone, with the store's
   interface: Browse, My Apps, Settings;
-- **the server** — a small Python program that listens on the device's own
+- **the server**, a small Python program that listens on the device's own
   loopback, and does the work: pairing, signing, installing, refreshing;
-- **the tunnel** — LocalDevVPN, which carries the connection from the store
+- **the tunnel**, LocalDevVPN, which carries the connection from the store
   to the phone's own pairing service.
 
 Everything the store keeps is in `~/Documents/.sidestore`, which the Files app

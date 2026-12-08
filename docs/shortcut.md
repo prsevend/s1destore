@@ -13,7 +13,7 @@ that starts with JIT, with one tap on the Home Screen.
 - The **Shortcuts** app (free, on the App Store).
 - s1destore installed in a-Shell (see
   [Install and update](install.md)).
-- **LocalDevVPN** — every recipe below either connects it first or tells you
+- **LocalDevVPN**, every recipe below either connects it first or tells you
   to.
 
 The Shortcuts app runs a-Shell's commands with *Execute Command*:
@@ -25,7 +25,7 @@ and the command as the text.
 Opens the store with one tap, like an app of its own.
 
 1. *Execute Command* → `sidestore` → *Show More* › *Open the app*: **Yes**.
-2. (Optional) *Connect LocalDevVPN* first, then *Wait: 1 second* — then
+2. (Optional) *Connect LocalDevVPN* first, then *Wait: 1 second*, then
    LocalDevVPN needs no tap of its own.
 3. Name the shortcut `sidestore`, then ⓘ › **Add to Home Screen**.
 
@@ -40,7 +40,7 @@ window in the way.
 1. *Connect LocalDevVPN*
 2. *Wait: 3 seconds*
 3. *Execute Command* → `sidestore refresh` → *Open the app*: **No**
-4. (Optional) *Show Result* — sidestore's answer.
+4. (Optional) *Show Result*, sidestore's answer.
 
 It needs Wi-Fi. If Apple asks something only you can answer (which App ID to
 use, say), the question waits for the store's page: open the store to answer
@@ -60,7 +60,7 @@ Runs *Refresh all* every day, without you thinking about it.
 
 ## 4. Open an app with JIT
 
-Starts an app with the JIT entitlement at once — LiveContainer and most
+Starts an app with the JIT entitlement at once, LiveContainer and most
 emulators want it.
 
 1. *Connect LocalDevVPN*
@@ -77,10 +77,10 @@ command, and paste it into the Shortcut.
 Because a Shortcut can run **in the background**, while the store's page
 cannot: iOS stops a-Shell when it is not in front, and the Picture in Picture
 window is what keeps it alive. A Shortcut that runs a command is enough to
-keep a-Shell going for the length of the command ✓ — which is why the recipes
+keep a-Shell going for the length of the command ✓, which is why the recipes
 connect LocalDevVPN and wait a moment before the command runs.
 
 ## See also
 
-- [Commands](commands.md) — what the commands in the recipes do.
-- [Pairing](pairing.md) — what LocalDevVPN is for.
+- [Commands](commands.md), what the commands in the recipes do.
+- [Pairing](pairing.md), what LocalDevVPN is for.

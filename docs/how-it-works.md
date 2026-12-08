@@ -1,14 +1,16 @@
 # How it works
 
 What s1destore actually does, from the moment you tap *Install* to the
-moment the app is on the phone. Nothing here happens on a server of ours:
-every step happens on the device, in a-Shell.
+moment the app is on the phone. Every step runs on the device, in a-Shell.
+The one place it leaves the phone is Apple: signing in, asking Apple who you
+are, and asking Apple for an App ID and a profile. There is no server of ours
+in any of it.
 
 ## The parts
 
 | Part | Where | What it does |
 |---|---|---|
-| the page | a-Shell's web view | Browse, My Apps, Settings — the store's interface |
+| the page | a-Shell's web view | Browse, My Apps, Settings, the store's interface |
 | the server | `~/Documents/.sidestore/app`, Python | the work: pairing, signing, installing |
 | the tunnel | LocalDevVPN | carries the connection to the phone's own services |
 | the store | `~/Documents/.sidestore/state` | the settings, the certificates, the pairing, the log |
@@ -25,10 +27,10 @@ outside the device.
 
 2. **The server gets a job.** It opens the tunnel to the device's pairing
    service (LocalDevVPN, `10.7.0.1`), and asks Apple who you are: your Apple
-   ID, your team, and the device's UDID — the last one from the pairing.
+   ID, your team, and the device's UDID, the last one from the pairing.
 
 3. **Apple is asked what it will give.** The server calls Apple's portal and
-   asks for a *shared* set of App IDs — the IDs the apps need. This is the
+   asks for a *shared* set of App IDs, the IDs the apps need. This is the
    step that can ask you a question (an App ID that is taken, or two apps that
    want the same one), and the question is shown in the page as a sheet.
 
@@ -47,7 +49,7 @@ outside the device.
    Home Screen.
 
 7. **It is remembered.** The store writes down what it installed, with which
-   certificate, until when, and which App IDs the app uses — so My Apps can
+   certificate, until when, and which App IDs the app uses, so My Apps can
    show it and refresh it later.
 
 ### The limits of a free Apple ID
@@ -64,7 +66,7 @@ that Apple would refuse.
 
 An App ID is the name a signed app carries (it is often the app's bundle
 identifier, but it can be different). s1destore asks Apple for the App IDs
-it needs, and shows them under **Show App IDs** in My Apps — they are only
+it needs, and shows them under **Show App IDs** in My Apps, they are only
 asked for when you want to see them, not at start-up.
 
 ## Refreshing
@@ -74,7 +76,7 @@ and an app whose certificate is nearly over is signed again.
 
 - **Refresh all** renews the profiles for every installed app.
 - **The pill on an app** refreshes that one app, quietly: no sheet, no
-  waiting — the pill fills as the work goes and turns green when it is done.
+  waiting, the pill fills as the work goes and turns green when it is done.
 - If it fails, the page says what went wrong and offers **Retry**.
 
 ## The tunnel, in one paragraph
@@ -111,12 +113,12 @@ Every line the store writes carries a tag:
 [ERROR] install: LiveContainer: the app is already installed
 ```
 
-`[ERROR]` is red, `[OK]` green, `[INFO]` grey — in the terminal and in the
+`[ERROR]` is red, `[OK]` green, `[INFO]` grey, in the terminal and in the
 page (Settings › Techy Things › **Error Log**). `sidestore --log` prints the
 same lines; `sidestore log` prints the diagnostics report instead.
 
 ## See also
 
-- [Pairing](pairing.md) — the step everything else waits for.
-- [Commands](commands.md) — the terminal's side of all this.
-- [The Shortcut](shortcut.md) — refreshing without opening the store.
+- [Pairing](pairing.md), the step everything else waits for.
+- [Commands](commands.md), the terminal's side of all this.
+- [The Shortcut](shortcut.md), refreshing without opening the store.

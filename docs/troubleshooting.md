@@ -46,13 +46,13 @@ A free Apple ID signs **three** apps at a time, each for **seven days**.
 | sidestore did not install this app. | The device refused the install. | Check the log (`sidestore --log`) for the line just before it; usually the app was signed with a certificate that has run out. |
 | Its source does not offer that track. | The source has changed: the version asked for is gone. | Pick another version of the app. |
 | The IPA this app was installed from is gone. | The store's copy was deleted. | Add the IPA again (*+* in My Apps), or install it from its source. |
-| Cancelled. | You answered "Cancel" to a question. | — |
+| Cancelled. | You answered "Cancel" to a question. |, |
 
 ## The store itself
 
 | Message | What it means | What to do |
 |---|---|---|
-| sidestore does not answer. | The server is not there — a-Shell was stopped, or the store was closed. | Run `sidestore` again. |
+| sidestore does not answer. | The server is not there, a-Shell was stopped, or the store was closed. | Run `sidestore` again. |
 | The store's window shows a white page. | The page could not load. | Close the window and run `sidestore` again. |
 | The page works but nothing installs. | The tunnel is off, or the phone is on mobile data. | Connect LocalDevVPN, join Wi-Fi. |
 
@@ -68,7 +68,7 @@ page as well, and the store's log says what it saw.
 
 | Message | What it means | What to do |
 |---|---|---|
-| Another channel: … Type 'sidestore update beta' to switch to it. | You are on one channel and the other has something newer. | Run the command it names, if that is what you want. |
+| Another channel: ... Type 'sidestore update beta' to switch to it. | You are on one channel and the other has something newer. | Run the command it names, if that is what you want. |
 | the branch holds sidestore 1.4.0, which this build cannot read: install the new one by hand | The build you are running is too old to read the new version's name. | Install the new build by hand: the line in [Install and update](install.md). |
 | The device does not answer through LocalDevVPN (during an update) | The updater talks to the device too. | Connect LocalDevVPN and try again. |
 
