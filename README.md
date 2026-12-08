@@ -17,6 +17,10 @@ without a Mac, how to install it, and the pictures of the store's own page. It
 is the repository's front door, served from `main` at
 [prsevend.github.io/s1destore](https://prsevend.github.io/s1destore/).
 
+A 43-second promo animation, drawn from a single HTML file, is at
+[artifacts/promo](artifacts/promo/index.html). It plays on load and takes
+`?t=12.5` to freeze a frame.
+
 ## The docs
 
 Seven short pages, in [docs/](docs/README.md):
