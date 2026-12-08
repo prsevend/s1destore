@@ -47,7 +47,7 @@
         <button class="dfind" type="button" data-find>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
           Find a page
-          <kbd>/</kbd>
+<kbd>/</kbd>
         </button>
         <a class="dghost" href="https://github.com/prsevend/s1destore">GitHub</a>
         <a class="dinstall" href="../index.html#install">Install</a>
@@ -78,12 +78,12 @@
         <a href="troubleshooting.html" data-text="when it does not work the failures people actually hit, what they mean, and what to do about them."><span>When it does not work</span></a>
         </nav>
         <p class="dempty" data-empty hidden>No page matches that.</p>
+        <p class="dsr" role="status" aria-live="polite" data-status></p>
       </aside>
 
       <main class="dmain" id="main">
         <p class="deyebrow">Getting started</p>
         <h1>Pairing</h1>
-        <p class="dlede"></p>
         <article class="dbody">
 <p>Before sidestore can sign or install anything, it has to be <em>paired</em> with the device it runs on. This page says what that means, how to do it, and why it sometimes needs Wi-Fi.</p>
 <h2 id="what-pairing-is">What pairing is</h2>
@@ -104,7 +104,7 @@
 <p>LocalDevVPN (free, on the App Store) is the tunnel. It gives the phone an address on <code>10.7.0.1</code> that leads back to the device's own services: the pairing service answers there, on port 49152 by default.</p>
 <ul><li>Open LocalDevVPN and tap <strong>Connect</strong> before pairing, and keep it connected while sidestore signs or installs.</li><li>If the phone is on mobile data, LocalDevVPN still carries the connection, but the device's own services refuse requests that did not come over Wi-Fi. So <strong>installing and refreshing want Wi-Fi</strong>; reading the catalog, exporting a file and looking at the page work anywhere.</li></ul>
 <h2 id="when-it-does-not-work">When it does not work</h2>
-<table><thead><tr><th>What you see</th><th>What it means</th></tr></thead><tbody><tr><td data-label="What you see"><em>Pair with sidestore</em> is not in Settings</td><td data-label="What it means">Developer Mode is off, or the announcement did not arrive: check Wi-Fi, and that s1destore is running.</td></tr><tr><td data-label="What you see">The code is refused</td><td data-label="What it means">A wrong code: a new one is made and shown. After three tries the run stops, tap <strong>Pair with sidestore</strong> again.</td></tr><tr><td data-label="What you see">"Not on Wi-Fi. Join Wi-Fi and try again."</td><td data-label="What it means">The phone is on mobile data.</td></tr><tr><td data-label="What you see">"LocalDevVPN is not connected. Open it and tap Connect."</td><td data-label="What it means">The tunnel is off.</td></tr><tr><td data-label="What you see">"The device does not answer through LocalDevVPN. Try again in a moment."</td><td data-label="What it means">The tunnel is up but the device's pairing service did not answer. Sidestore looks for it on the other dynamic ports, which takes a moment; try again.</td></tr></tbody></table>
+<table><thead><tr><th>What you see</th><th>What it means</th></tr></thead><tbody><tr><td><b class="dck">What you see</b><em>Pair with sidestore</em> is not in Settings</td><td><b class="dck">What it means</b>Developer Mode is off, or the announcement did not arrive: check Wi-Fi, and that s1destore is running.</td></tr><tr><td><b class="dck">What you see</b>The code is refused</td><td><b class="dck">What it means</b>A wrong code: a new one is made and shown. After three tries the run stops, tap <strong>Pair with sidestore</strong> again.</td></tr><tr><td><b class="dck">What you see</b>"Not on Wi-Fi. Join Wi-Fi and try again."</td><td><b class="dck">What it means</b>The phone is on mobile data.</td></tr><tr><td><b class="dck">What you see</b>"LocalDevVPN is not connected. Open it and tap Connect."</td><td><b class="dck">What it means</b>The tunnel is off.</td></tr><tr><td><b class="dck">What you see</b>"The device does not answer through LocalDevVPN. Try again in a moment."</td><td><b class="dck">What it means</b>The tunnel is up but the device's pairing service did not answer. Sidestore looks for it on the other dynamic ports, which takes a moment; try again.</td></tr></tbody></table>
 <p>More in <a href="troubleshooting.html">When it does not work</a>.</p>
 <h2 id="the-pairing-file">The pairing file</h2>
 <p>Once paired, the record is kept in <code>~/Documents/.sidestore/state</code> and the device stays paired for good. <strong>Settings › Privacy &amp; Security › Developer Mode › Pairing Options</strong> still shows the pairing; the page can export the pairing file (Settings › Export Pairing File) if you want to keep a copy or move it to another device.</p>
@@ -112,7 +112,7 @@
 <h2 id="see-also">See also</h2>
 <ul><li><a href="how-it-works.html">How it works</a>, what happens after the pairing.</li><li><a href="shortcut.html">The Shortcut</a>, connecting LocalDevVPN from a Shortcut.</li></ul>
         </article>
-<nav class="dpager" aria-label="Docs pages"><a class="prev" href="install.html"><small>Previous</small><b>Install and update</b></a><a class="next" href="how-it-works.html"><small>Next</small><b>How it works</b></a></nav>
+<nav class="dpager" aria-label="Previous and next page"><a class="prev" href="install.html"><small>Previous</small><b>Install and update</b></a><a class="next" href="how-it-works.html"><small>Next</small><b>How it works</b></a></nav>
       </main>
 
 <aside class="donpage" aria-label="On this page"><p>On this page</p><nav data-toc><a href="#what-pairing-is">What pairing is</a><a href="#how-to-do-it">How to do it</a><a href="#why-it-can-take-a-moment">Why it can take a moment</a><a href="#localdevvpn">LocalDevVPN</a><a href="#when-it-does-not-work">When it does not work</a><a href="#the-pairing-file">The pairing file</a><a href="#see-also">See also</a></nav></aside>

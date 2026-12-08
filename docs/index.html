@@ -47,7 +47,7 @@
         <button class="dfind" type="button" data-find>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
           Find a page
-          <kbd>/</kbd>
+<kbd>/</kbd>
         </button>
         <a class="dghost" href="https://github.com/prsevend/s1destore">GitHub</a>
         <a class="dinstall" href="../index.html#install">Install</a>
@@ -78,6 +78,7 @@
         <a href="troubleshooting.html" data-text="when it does not work the failures people actually hit, what they mean, and what to do about them."><span>When it does not work</span></a>
         </nav>
         <p class="dempty" data-empty hidden>No page matches that.</p>
+        <p class="dsr" role="status" aria-live="polite" data-status></p>
       </aside>
 
       <main class="dmain" id="main">
@@ -87,11 +88,11 @@
         <article class="dbody">
 <p><strong>s1destore</strong> is a sideloader for iPhone and iPad that runs inside <a href="https://apps.apple.com/app/id1473805438">a-Shell</a> (or a-Shell mini). It pairs the device with itself, signs apps with your own free Apple ID and installs them, no computer, no AltServer, and no account of ours anywhere in the middle. Its command is <code>sidestore</code>.</p>
 <nav class="dcards" aria-label="Docs pages"><a class="dcard" href="install.html"><b>Install and update</b><span>One line in a-Shell, one line to update, and what goes where on the device.</span></a><a class="dcard" href="pairing.html"><b>Pairing</b><span>Why the device pairs with itself, what the six-digit code is for, and what LocalDevVPN does.</span></a><a class="dcard" href="how-it-works.html"><b>How it works</b><span>Pairing, signing, Apple&#x27;s answers and the tunnel, step by step, in the order they happen.</span></a><a class="dcard" href="commands.html"><b>Commands</b><span>Every word the terminal takes, and the few worth memorising.</span></a><a class="dcard" href="shortcut.html"><b>The Shortcut</b><span>Refresh without opening a terminal: a Home Screen button and a Shortcut.</span></a><a class="dcard" href="troubleshooting.html"><b>When it does not work</b><span>The failures people actually hit, what they mean, and what to do about them.</span></a></nav><h2 id="start-here">Start here</h2>
-<table><thead><tr><th>Page</th><th>What it is for</th></tr></thead><tbody><tr><td data-label="Page"><a href="install.html">Install and update</a></td><td data-label="What it is for">The one line, the two channels, updating, removing it.</td></tr><tr><td data-label="Page"><a href="pairing.html">Pairing</a></td><td data-label="What it is for">Developer Mode, LocalDevVPN, the pairing code, and why Wi-Fi matters.</td></tr><tr><td data-label="Page"><a href="how-it-works.html">How it works</a></td><td data-label="What it is for">From the pairing code to the installed app, step by step.</td></tr><tr><td data-label="Page"><a href="commands.html">Commands</a></td><td data-label="What it is for">Everything the terminal takes, and what it answers.</td></tr><tr><td data-label="Page"><a href="shortcut.html">The Shortcut</a></td><td data-label="What it is for">Refreshing from the Shortcuts app, in the background.</td></tr><tr><td data-label="Page"><a href="troubleshooting.html">When it does not work</a></td><td data-label="What it is for">The messages, and what each of them means.</td></tr></tbody></table>
+<table><thead><tr><th>Page</th><th>What it is for</th></tr></thead><tbody><tr><td><b class="dck">Page</b><a href="install.html">Install and update</a></td><td><b class="dck">What it is for</b>The one line, the two channels, updating, removing it.</td></tr><tr><td><b class="dck">Page</b><a href="pairing.html">Pairing</a></td><td><b class="dck">What it is for</b>Developer Mode, LocalDevVPN, the pairing code, and why Wi-Fi matters.</td></tr><tr><td><b class="dck">Page</b><a href="how-it-works.html">How it works</a></td><td><b class="dck">What it is for</b>From the pairing code to the installed app, step by step.</td></tr><tr><td><b class="dck">Page</b><a href="commands.html">Commands</a></td><td><b class="dck">What it is for</b>Everything the terminal takes, and what it answers.</td></tr><tr><td><b class="dck">Page</b><a href="shortcut.html">The Shortcut</a></td><td><b class="dck">What it is for</b>Refreshing from the Shortcuts app, in the background.</td></tr><tr><td><b class="dck">Page</b><a href="troubleshooting.html">When it does not work</a></td><td><b class="dck">What it is for</b>The messages, and what each of them means.</td></tr></tbody></table>
 <p>The same pages, laid out for reading, are on the site: &lt;https://prsevend.github.io/s1destore/docs/&gt;. They are built from the Markdown in this folder, so the two say the same thing.</p>
 <h2 id="the-short-version">The short version</h2>
 <ol><li>Install <a href="https://apps.apple.com/app/id1473805438">a-Shell</a> (free).</li><li>In a-Shell's terminal, run:</li></ol>
-<pre><code>   curl -fsSL https://raw.githubusercontent.com/prsevend/s1destore/main/install.sh | sh</code></pre>
+<div class="dcode"><pre><code>   curl -fsSL https://raw.githubusercontent.com/prsevend/s1destore/main/install.sh | sh</code></pre></div>
 <ol><li>Type <code>sidestore</code> and press Return. The store opens in a-Shell's own web view.</li><li>Turn on <strong>Settings › Privacy &amp; Security › Developer Mode</strong>, restart if iOS asks, then come back and tap <strong>Pair with sidestore</strong>.</li><li>Read the code in the little Picture in Picture window, type it in, and sidestore pairs the device with itself.</li><li>Sign in with a free Apple ID, and install what you want.</li></ol>
 <p>Full detail: <a href="install.html">Install and update</a> and <a href="pairing.html">Pairing</a>.</p>
 <h2 id="what-it-is-made-of">What it is made of</h2>
@@ -99,12 +100,12 @@
 <ul><li><strong>the page</strong>, a web view a-Shell opens on the phone, with the store's interface: Browse, My Apps, Settings;</li><li><strong>the server</strong>, a small Python program that listens on the device's own loopback, and does the work: pairing, signing, installing, refreshing;</li><li><strong>the tunnel</strong>, LocalDevVPN, which carries the connection from the store to the phone's own pairing service.</li></ul>
 <p>Everything the store keeps is in <code>~/Documents/.sidestore</code>, which the Files app does not show. What you save goes to <code>~/Documents/sidestore</code>, where Files can show it.</p>
 <h2 id="the-two-channels">The two channels</h2>
-<table><thead><tr><th>Channel</th><th>Branch</th><th>What it is</th></tr></thead><tbody><tr><td data-label="Channel">public</td><td data-label="Branch"><code>main</code></td><td data-label="What it is">the stable release (<code>1.4.0-public</code>)</td></tr><tr><td data-label="Channel">beta</td><td data-label="Branch"><code>beta</code></td><td data-label="What it is">the newest builds (<code>1.40-beta.2</code>)</td></tr></tbody></table>
+<table><thead><tr><th>Channel</th><th>Branch</th><th>What it is</th></tr></thead><tbody><tr><td><b class="dck">Channel</b>public</td><td><b class="dck">Branch</b><code>main</code></td><td><b class="dck">What it is</b>the stable release (<code>1.4.0-public</code>)</td></tr><tr><td><b class="dck">Channel</b>beta</td><td><b class="dck">Branch</b><code>beta</code></td><td><b class="dck">What it is</b>the newest builds (<code>1.40-beta.2</code>)</td></tr></tbody></table>
 <p><code>sidestore update</code> follows the channel of the build that is running, so a beta build stays on beta and a public build stays on public. <code>sidestore update public</code> and <code>sidestore update beta</code> switch. See <a href="install.html">Install and update</a>.</p>
 <h2 id="licence-and-credits">Licence and credits</h2>
 <p>s1destore is MIT. It is built on <a href="https://github.com/barismd/BariStore">BariStore</a> (MIT) by barismd, with ideas from <a href="https://sidestore.io">SideStore</a> (AGPL-3.0) and <a href="https://github.com/FrizzleM/siboot">siboot</a>. Not affiliated with Apple or the SideStore team.</p>
         </article>
-<nav class="dpager" aria-label="Docs pages"><a class="next" href="install.html"><small>Next</small><b>Install and update</b></a></nav>
+<nav class="dpager" aria-label="Previous and next page"><a class="next" href="install.html"><small>Next</small><b>Install and update</b></a></nav>
       </main>
 
 <aside class="donpage" aria-label="On this page"><p>On this page</p><nav data-toc><a href="#start-here">Start here</a><a href="#the-short-version">The short version</a><a href="#what-it-is-made-of">What it is made of</a><a href="#the-two-channels">The two channels</a><a href="#licence-and-credits">Licence and credits</a></nav></aside>

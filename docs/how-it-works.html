@@ -47,7 +47,7 @@
         <button class="dfind" type="button" data-find>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
           Find a page
-          <kbd>/</kbd>
+<kbd>/</kbd>
         </button>
         <a class="dghost" href="https://github.com/prsevend/s1destore">GitHub</a>
         <a class="dinstall" href="../index.html#install">Install</a>
@@ -78,16 +78,16 @@
         <a href="troubleshooting.html" data-text="when it does not work the failures people actually hit, what they mean, and what to do about them."><span>When it does not work</span></a>
         </nav>
         <p class="dempty" data-empty hidden>No page matches that.</p>
+        <p class="dsr" role="status" aria-live="polite" data-status></p>
       </aside>
 
       <main class="dmain" id="main">
         <p class="deyebrow">Under the hood</p>
         <h1>How it works</h1>
-        <p class="dlede"></p>
         <article class="dbody">
 <p>What s1destore actually does, from the moment you tap <em>Install</em> to the moment the app is on the phone. Every step runs on the device, in a-Shell. The one place it leaves the phone is Apple: signing in, asking Apple who you are, and asking Apple for an App ID and a profile. There is no server of ours in any of it.</p>
 <h2 id="the-parts">The parts</h2>
-<table><thead><tr><th>Part</th><th>Where</th><th>What it does</th></tr></thead><tbody><tr><td data-label="Part">the page</td><td data-label="Where">a-Shell's web view</td><td data-label="What it does">Browse, My Apps, Settings, the store's interface</td></tr><tr><td data-label="Part">the server</td><td data-label="Where"><code>~/Documents/.sidestore/app</code>, Python</td><td data-label="What it does">the work: pairing, signing, installing</td></tr><tr><td data-label="Part">the tunnel</td><td data-label="Where">LocalDevVPN</td><td data-label="What it does">carries the connection to the phone's own services</td></tr><tr><td data-label="Part">the store</td><td data-label="Where"><code>~/Documents/.sidestore/state</code></td><td data-label="What it does">the settings, the certificates, the pairing, the log</td></tr></tbody></table>
+<table><thead><tr><th>Part</th><th>Where</th><th>What it does</th></tr></thead><tbody><tr><td><b class="dck">Part</b>the page</td><td><b class="dck">Where</b>a-Shell's web view</td><td><b class="dck">What it does</b>Browse, My Apps, Settings, the store's interface</td></tr><tr><td><b class="dck">Part</b>the server</td><td><b class="dck">Where</b><code>~/Documents/.sidestore/app</code>, Python</td><td><b class="dck">What it does</b>the work: pairing, signing, installing</td></tr><tr><td><b class="dck">Part</b>the tunnel</td><td><b class="dck">Where</b>LocalDevVPN</td><td><b class="dck">What it does</b>carries the connection to the phone's own services</td></tr><tr><td><b class="dck">Part</b>the store</td><td><b class="dck">Where</b><code>~/Documents/.sidestore/state</code></td><td><b class="dck">What it does</b>the settings, the certificates, the pairing, the log</td></tr></tbody></table>
 <p>The page and the server talk over the device's own loopback, on a port and a path that change from run to run (they are written to <code>running</code> in the state folder, so a page that was left open finds the store again). Nothing listens outside the device.</p>
 <h2 id="installing-an-app">Installing an app</h2>
 <ol><li><strong>The page asks.</strong> You tap <em>GET</em> on an app in Browse (or <em>+</em> to add an IPA of your own). The page sends the request to the server.</li><li><strong>The server gets a job.</strong> It opens the tunnel to the device's pairing service (LocalDevVPN, <code>10.7.0.1</code>), and asks Apple who you are: your Apple ID, your team, and the device's UDID, the last one from the pairing.</li><li><strong>Apple is asked what it will give.</strong> The server calls Apple's portal and asks for a <em>shared</em> set of App IDs, the IDs the apps need. This is the step that can ask you a question (an App ID that is taken, or two apps that want the same one), and the question is shown in the page as a sheet.</li><li><strong>The app is downloaded.</strong> The IPA comes from the source it was listed in (Apple's own catalog, a source you added, or a sidestore release) and is kept in <code>~/Documents/.sidestore/state/ipas</code>.</li><li><strong>The app is signed.</strong> s1destore signs the app itself, on the device: it makes the App ID, asks Apple for the profile, signs the bundle with the certificate it made for your team, and puts the profile in. The progress is shown in the page (and, if you asked for it, in a Picture in Picture window).</li><li><strong>The app is installed.</strong> The signed IPA is uploaded to the device's installation service over the same tunnel, and iOS puts the app on the Home Screen.</li><li><strong>It is remembered.</strong> The store writes down what it installed, with which certificate, until when, and which App IDs the app uses, so My Apps can show it and refresh it later.</li></ol>
@@ -102,20 +102,20 @@
 <h2 id="the-tunnel-in-one-paragraph">The tunnel, in one paragraph</h2>
 <p>LocalDevVPN gives the phone an address (<code>10.7.0.1</code>) that leads back to the device's own pairing service. The store connects there, asks the device to pair (that is the <em>pairing</em> step, once), and afterwards uses the same route for signing and installing. The device's services refuse requests that did not come over Wi-Fi, so installing and refreshing want Wi-Fi. The port the pairing service listens on is normally 49152, but iOS sometimes takes it to another dynamic port; sidestore looks for it there too, and remembers where it found it.</p>
 <h2 id="what-is-stored-where">What is stored where</h2>
-<table><thead><tr><th>Where</th><th>What</th></tr></thead><tbody><tr><td data-label="Where"><code>~/Documents/.sidestore/state</code></td><td data-label="What">settings, pairing record, certificates, App IDs, the installed apps, the log</td></tr><tr><td data-label="Where"><code>~/Documents/.sidestore/state/ipas</code></td><td data-label="What">the IPAs it downloaded, so a refresh does not download again</td></tr><tr><td data-label="Where"><code>~/Documents/.sidestore/state/icons</code></td><td data-label="What">the app icons it fetched, made small</td></tr><tr><td data-label="Where"><code>~/Documents/sidestore</code></td><td data-label="What">what you exported: pairing files, IPAs</td></tr></tbody></table>
+<table><thead><tr><th>Where</th><th>What</th></tr></thead><tbody><tr><td><b class="dck">Where</b><code>~/Documents/.sidestore/state</code></td><td><b class="dck">What</b>settings, pairing record, certificates, App IDs, the installed apps, the log</td></tr><tr><td><b class="dck">Where</b><code>~/Documents/.sidestore/state/ipas</code></td><td><b class="dck">What</b>the IPAs it downloaded, so a refresh does not download again</td></tr><tr><td><b class="dck">Where</b><code>~/Documents/.sidestore/state/icons</code></td><td><b class="dck">What</b>the app icons it fetched, made small</td></tr><tr><td><b class="dck">Where</b><code>~/Documents/sidestore</code></td><td><b class="dck">What</b>what you exported: pairing files, IPAs</td></tr></tbody></table>
 <p>The Apple ID password is used while signing and is never written down.</p>
 <h2 id="the-log">The log</h2>
 <p>Every line the store writes carries a tag:</p>
-<pre><code>[INFO]  store: sidestore 1.40-beta.2 (hash 19f794)
+<div class="dcode"><pre><code>[INFO]  store: sidestore 1.40-beta.2 (hash 19f794)
 [OK]    device: the pairing service answers on 49213
 [INFO]  task: Asking Apple for new profiles
 [OK]    profiles: 4 renewed
-[ERROR] install: LiveContainer: the app is already installed</code></pre>
+[ERROR] install: LiveContainer: the app is already installed</code></pre></div>
 <p><code>[ERROR]</code> is red, <code>[OK]</code> green, <code>[INFO]</code> grey, in the terminal and in the page (Settings › Techy Things › <strong>Error Log</strong>). <code>sidestore --log</code> prints the same lines; <code>sidestore log</code> prints the diagnostics report instead.</p>
 <h2 id="see-also">See also</h2>
 <ul><li><a href="pairing.html">Pairing</a>, the step everything else waits for.</li><li><a href="commands.html">Commands</a>, the terminal's side of all this.</li><li><a href="shortcut.html">The Shortcut</a>, refreshing without opening the store.</li></ul>
         </article>
-<nav class="dpager" aria-label="Docs pages"><a class="prev" href="pairing.html"><small>Previous</small><b>Pairing</b></a><a class="next" href="commands.html"><small>Next</small><b>Commands</b></a></nav>
+<nav class="dpager" aria-label="Previous and next page"><a class="prev" href="pairing.html"><small>Previous</small><b>Pairing</b></a><a class="next" href="commands.html"><small>Next</small><b>Commands</b></a></nav>
       </main>
 
 <aside class="donpage" aria-label="On this page"><p>On this page</p><nav data-toc><a href="#the-parts">The parts</a><a href="#installing-an-app">Installing an app</a><a href="#refreshing">Refreshing</a><a href="#the-tunnel-in-one-paragraph">The tunnel, in one paragraph</a><a href="#what-is-stored-where">What is stored where</a><a href="#the-log">The log</a><a href="#see-also">See also</a></nav></aside>
